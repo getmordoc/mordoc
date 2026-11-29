@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
 
-const TRANSLATIONS_DIR = join('config', 'navigation', 'translations');
+export const TRANSLATIONS_DIR = join('config', 'navigation', 'translations');
 
 async function loadTranslationFile(
   filePath: string,

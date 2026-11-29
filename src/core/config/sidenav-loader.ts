@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import * as yaml from 'js-yaml';
 import type { SidenavConfig, SidenavItem } from '../../types/navigation.js';
 
-const NAV_DIR = join('config', 'navigation');
-const DEFAULT_SIDENAV = 'sidenav.yaml';
+/** The folder of the navigation files, relative to the project. */
+export const NAV_DIR = join('config', 'navigation');
+/** The side navigation of a site without a top navigation. */
+export const DEFAULT_SIDENAV = 'sidenav.yaml';
 
 function validateItem(item: unknown, location: string, fileName: string): SidenavItem {
   if (typeof item !== 'object' || item === null) {

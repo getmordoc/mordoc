@@ -12,6 +12,7 @@ import { parseContent } from './content/parse.js';
 import { transformContent } from './content/transform.js';
 import { ContentValidator } from './content/content-validator.js';
 import { BuildReport, ValidationFailedError } from './build-report.js';
+import { prepareContentLinks } from './content/content-links.js';
 import { findPublicFiles } from './public-files.js';
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -177,6 +178,10 @@ async function runStages(
         ? findApiPrefixes(api, registry, contentMap.languages, site.defaultLanguage)
         : [],
   };
+  const linkConfig = { navigation, headerLinks, footer, translations };
+  for (const problem of prepareContentLinks(linkConfig, linkTargets, projectRoot)) {
+    report.add(problem);
+  }
 
   const variables = await loadVariables(projectRoot);
   const parsedContent = await parseContent(contentMap);

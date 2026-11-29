@@ -19,6 +19,7 @@ import type { MordocData } from '../../types/pipeline.js';
 import type { PageData, TransformedPage } from '../../types/content.js';
 import { beginStep } from '../../core/reporter.js';
 import { BuildReport, describeError } from '../../core/build-report.js';
+import { prepareContentLinks } from '../../core/content/content-links.js';
 
 /**
  * The set of "eager" virtual module IDs this plugin exposes.
@@ -507,6 +508,8 @@ async function applyTargetedUpdate(
   configEvents: { abs: string; rel: string }[],
 ): Promise<boolean> {
   let changed = false;
+  // One report for the files saved together, so the author gets one list.
+  const report = new BuildReport(projectRoot);
 
   const siteRel = 'config/site.json';
   if (configEvents.some(({ rel }) => rel === siteRel)) {
@@ -527,22 +530,24 @@ async function applyTargetedUpdate(
     rel.startsWith('config/navigation/translations/'),
   );
 
-  if (isNavStructureChange) {
+  // The links in the navigation, the header, the footer and the footer lines
+  // in the translations are prepared together, because a footer line is also
+  // a key in the translations; so all four are loaded again.
+  if (isNavStructureChange || isTranslationsChange) {
     data.navigation = await loadNavigation(projectRoot);
     data.headerLinks = await loadHeaderLinks(projectRoot);
     data.footer = await loadFooterConfig(projectRoot);
-    invalidateVirtualModule(server, 'virtual:mordoc/navigation');
-    invalidateVirtualModule(server, 'virtual:mordoc/header-links');
-    invalidateVirtualModule(server, 'virtual:mordoc/footer');
-    changed = true;
-  }
-
-  if (isTranslationsChange) {
     data.translations = await loadNavTranslations(
       projectRoot,
       data.language?.languages ?? [data.site.defaultLanguage],
       data.site.defaultLanguage,
     );
+    for (const problem of prepareContentLinks(data, data.linkTargets, projectRoot)) {
+      report.add(problem);
+    }
+    invalidateVirtualModule(server, 'virtual:mordoc/navigation');
+    invalidateVirtualModule(server, 'virtual:mordoc/header-links');
+    invalidateVirtualModule(server, 'virtual:mordoc/footer');
     invalidateVirtualModule(server, 'virtual:mordoc/translations');
     changed = true;
   }
@@ -554,8 +559,6 @@ async function applyTargetedUpdate(
     changed = true;
   }
 
-  // One report for the pages saved together, so the author gets one list.
-  const report = new BuildReport(projectRoot);
   for (const { abs, rel } of contentEvents) {
     if (batch.get(abs) !== 'change') continue;
     if (!rel.toLowerCase().endsWith('.md')) continue;

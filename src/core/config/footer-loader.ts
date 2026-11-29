@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import * as yaml from 'js-yaml';
 import type { FooterConfig } from '../../types/navigation.js';
 
-const FOOTER_CONFIG_PATH = join('config', 'navigation', 'footer.yaml');
+export const FOOTER_CONFIG_PATH = join('config', 'navigation', 'footer.yaml');
 
 const ZONE_KEYS = ['start', 'center', 'end'] as const;
 
