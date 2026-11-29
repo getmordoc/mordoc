@@ -5,7 +5,7 @@ import type { LinkTargets } from '../../../types/content.js';
 /**
  * The link targets that `transformContent` puts in the config's variables.
  * The texts for the API reference don't get them yet, so their links stay
- * as written.
+ * as written; the API ticket passes them too, and this exception goes.
  */
 function linkTargets(config: Config): LinkTargets | undefined {
   return config.variables?.linkTargets as LinkTargets | undefined;

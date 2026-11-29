@@ -22,7 +22,6 @@ import { contentLinkProblems, preparedContentLink } from '../link-attributes.js'
  * with the `link` node.
  */
 export const link: Schema = {
-  render: 'ContentLink',
   inline: undefined,
   children: ['strong', 'em', 's', 'code', 'text', 'tag'],
   attributes: {

@@ -22,7 +22,6 @@ import { contentLinkProblems, preparedContentLink } from '../link-attributes.js'
  * `/guide`; see `prepareContentLink`.
  */
 export const link: Schema = {
-  render: 'ContentLink',
   children: ['strong', 'em', 's', 'code', 'text', 'tag'],
   attributes: {
     href: { type: String, required: true },

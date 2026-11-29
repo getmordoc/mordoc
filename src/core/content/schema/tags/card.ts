@@ -12,7 +12,6 @@ import { contentLinkProblems, preparedContentLink } from '../link-attributes.js'
  * A content link in `path` is checked and written in lowercase.
  */
 export const card: Schema = {
-  render: 'Card',
   inline: false,
   children: ['paragraph', 'inline', 'list'],
   attributes: {
