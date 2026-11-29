@@ -13,19 +13,25 @@ export function detectCurrentLang(
   defaultLanguage: string,
 ): string {
   if (!language || language.languages.length <= 1) return defaultLanguage;
-  const firstSegment = pathname.split('/').filter(Boolean)[0] ?? '';
+  // Paths have the language in lowercase, such as `/pt-br` for `pt-BR`, so
+  // it is found without letter case and given as configured.
+  const firstSegment = (pathname.split('/').filter(Boolean)[0] ?? '').toLowerCase();
   const nonDefault = language.languages.filter((l) => l !== defaultLanguage);
-  return nonDefault.includes(firstSegment) ? firstSegment : defaultLanguage;
+  return nonDefault.find((l) => l.toLowerCase() === firstSegment) ?? defaultLanguage;
 }
 
+/** The start of the paths in a language, in lowercase, such as `/pt-br`; none for the default language. */
 export function buildLangPrefix(lang: string, defaultLanguage: string): string {
-  return lang === defaultLanguage ? '' : `/${lang}`;
+  return lang === defaultLanguage ? '' : `/${lang.toLowerCase()}`;
 }
 
+/** Removes the language from the start of a path, in any letter case. */
 export function stripLangPrefix(pathname: string, lang: string, defaultLanguage: string): string {
   if (lang === defaultLanguage) return pathname;
-  const prefix = `/${lang}`;
-  const stripped = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname;
+  const prefix = buildLangPrefix(lang, defaultLanguage);
+  const stripped = pathname.toLowerCase().startsWith(prefix)
+    ? pathname.slice(prefix.length)
+    : pathname;
   return stripped || '/';
 }
 

@@ -2,7 +2,7 @@ import Markdoc from '@markdoc/markdoc';
 import type { Config, RenderableTreeNode } from '@markdoc/markdoc';
 import { createSlugger } from './slug.js';
 import { createArticleMarkdocConfig, createLandingMarkdocConfig } from './schema/index.js';
-import type { ParsedPage, TransformedPage, TocEntry } from '../../types/content.js';
+import type { LinkTargets, ParsedPage, TransformedPage, TocEntry } from '../../types/content.js';
 import type { ContentValidator } from './content-validator.js';
 
 /**
@@ -73,11 +73,14 @@ function extractToc(root: RenderableTreeNode): TocEntry[] {
  *
  * @param variables - Flat key-value map from config/variables.yaml. Merged
  *   before `slugger` so internal variables always take precedence.
+ * @param linkTargets - What a content link can lead to; the link schemas
+ *   read it from the variables, as `linkTargets`, to check and lowercase it.
  * @param validator - Validates every page of this run.
  */
 export function transformContent(
   pages: ParsedPage[],
   variables: Record<string, unknown>,
+  linkTargets: LinkTargets,
   validator: ContentValidator,
 ): TransformedPage[] {
   // A page is a landing page when its frontmatter says `layout: landing`;
@@ -91,11 +94,11 @@ export function transformContent(
   for (const page of pages) {
     const base = page.frontmatter.layout === 'landing' ? bases.landing : bases.article;
     const slugger = createSlugger();
-    // `slugger` is spread last so a user variable named "slugger" can't
-    // accidentally shadow the internal heading-ID generator.
+    // `linkTargets` and `slugger` are spread last so a user variable with
+    // their name can't shadow them.
     const config: Config = {
       ...base,
-      variables: { ...(base.variables ?? {}), ...variables, slugger },
+      variables: { ...(base.variables ?? {}), ...variables, linkTargets, slugger },
     };
 
     if (!page.entry.isFallback) validator.validate(page.ast, config);

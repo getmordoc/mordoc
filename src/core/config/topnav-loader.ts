@@ -5,7 +5,7 @@ import type { TopnavConfig, ResolvedTopnavConfig } from '../../types/navigation.
 import { loadSidenavFile } from './sidenav-loader.js';
 
 const NAV_DIR = join('config', 'navigation');
-const TOPNAV_CONFIG_PATH = join(NAV_DIR, 'topnav.yaml');
+export const TOPNAV_CONFIG_PATH = join(NAV_DIR, 'topnav.yaml');
 
 function validateTopnavConfig(raw: unknown): TopnavConfig {
   if (!Array.isArray(raw)) {
@@ -93,6 +93,7 @@ export async function loadTopnavConfig(projectRoot: string): Promise<ResolvedTop
       label: item.label,
       path: item.path,
       sidenav,
+      sidenavSource: item.sidenav,
     });
   }
 
