@@ -12,12 +12,13 @@ import { parseContent } from './content/parse.js';
 import { transformContent } from './content/transform.js';
 import { ContentValidator } from './content/content-validator.js';
 import { BuildReport, ValidationFailedError } from './build-report.js';
+import { findPublicFiles } from './public-files.js';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 export { loadNavTranslations, loadHeaderLinks, loadFooterConfig };
-import type { ContentEntry, PageMeta, TransformedPage } from '../types/content.js';
+import type { ContentEntry, LinkTargets, PageMeta, TransformedPage } from '../types/content.js';
 import type { MordocData, NavigationConfig, ShellData } from '../types/pipeline.js';
-import type { OperationView } from '../types/api.js';
+import type { ApiRegistry, OperationView } from '../types/api.js';
 import { beginStep } from './reporter.js';
 
 /**
@@ -43,6 +44,23 @@ async function loadApiModule(projectRoot: string): Promise<ApiModule | null> {
     return null;
   }
   return import('./openapi/index.js');
+}
+
+/**
+ * The start of the paths of the API pages, such as `/api/shop`, also in each
+ * other language, such as `/de/api/shop`, as the API pages get them.
+ */
+function findApiPrefixes(
+  api: ApiModule,
+  registry: ApiRegistry,
+  languages: string[],
+  defaultLanguage: string,
+): string[] {
+  return registry.entries.flatMap((entry) => {
+    const prefix = api.routePrefixFor(entry.id, entry.routePrefix);
+    const others = languages.filter((lang) => lang !== defaultLanguage);
+    return [prefix, ...others.map((lang) => `/${lang}${prefix}`)];
+  });
 }
 
 /**
@@ -147,10 +165,23 @@ async function runStages(
   const headerLinks = await loadHeaderLinks(projectRoot);
   const footer = await loadFooterConfig(projectRoot);
 
+  // The API registry is read before the pages, because a link to an API
+  // page stays as written.
+  const api = await loadApiModule(projectRoot);
+  const registry = api ? await api.loadApiRegistry(projectRoot) : null;
+  const linkTargets: LinkTargets = {
+    pagePaths: contentMap.entries.map((entry) => entry.routePath),
+    publicFiles: await findPublicFiles(projectRoot),
+    apiPrefixes:
+      api && registry
+        ? findApiPrefixes(api, registry, contentMap.languages, site.defaultLanguage)
+        : [],
+  };
+
   const variables = await loadVariables(projectRoot);
   const parsedContent = await parseContent(contentMap);
   const validator = new ContentValidator(report);
-  const transformedContent = transformContent(parsedContent, variables, validator);
+  const transformedContent = transformContent(parsedContent, variables, linkTargets, validator);
   configStep.done('config & content loaded');
 
   // Runs after navigation and content are both in hand, because the
@@ -158,8 +189,6 @@ async function runStages(
   // tree and resolve `operation:` references into routes. `navigation` is
   // mutated in place by that pass; `loadNavigation` itself is untouched and
   // keeps its independent-HMR contract.
-  const api = await loadApiModule(projectRoot);
-  const registry = api ? await api.loadApiRegistry(projectRoot) : null;
   const apiResult =
     api && registry
       ? await api.runApiStages({
@@ -196,6 +225,7 @@ async function runStages(
     headerLinks,
     footer,
     variables,
+    linkTargets,
     customHead,
     apiWarnings,
   };
@@ -215,11 +245,14 @@ async function runStages(
  * @param variables - Current variables map from `MordocData.variables`.
  *   Must match what was used in the last full pipeline run so that
  *   `{{ $VAR }}` expressions resolve consistently during HMR.
+ * @param linkTargets - `MordocData.linkTargets`, so the page's links are
+ *   checked against the pages of the last full run.
  * @param report - Collects the problems of the page; the caller prints it.
  */
 export async function reparsePage(
   entry: ContentEntry,
   variables: Record<string, unknown>,
+  linkTargets: LinkTargets,
   report: BuildReport,
 ): Promise<TransformedPage> {
   const parsed = await parseContent({
@@ -227,7 +260,7 @@ export async function reparsePage(
     languages: [entry.language],
   });
   const validator = new ContentValidator(report);
-  const [transformed] = transformContent(parsed, variables, validator);
+  const [transformed] = transformContent(parsed, variables, linkTargets, validator);
   if (!transformed) {
     // parseContent + transformContent both produce one output per input
     // entry, so this branch should be unreachable. Guarded so a future

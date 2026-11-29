@@ -1,5 +1,5 @@
 import Markdoc from '@markdoc/markdoc';
-import type { Config, Node, Schema, ValidateError } from '@markdoc/markdoc';
+import type { Config, Node, ValidateError, ValidationError } from '@markdoc/markdoc';
 import type { BuildProblem, BuildReport } from '../build-report.js';
 
 /*
@@ -15,10 +15,12 @@ import type { BuildProblem, BuildReport } from '../build-report.js';
  * A link or button can't sit inside another link or button: one click can
  * only go to one place, and HTML doesn't allow it either. Markdoc lets any
  * tag sit inside a link, so the link node, the link tag and the button tag
- * each use this rule as their `validate()`, which gets the parents Markdoc
+ * each use this rule in their `validate()`, which gets the parents Markdoc
  * passes along as `config.validation.parents`.
  */
-export function notInsideClickable(what: string): Schema['validate'] {
+export function notInsideClickable(
+  what: string,
+): (node: Node, config: Config) => ValidationError[] {
   return (_node, config) => {
     const parents = config.validation?.parents ?? [];
     const insideClickable = parents.some(

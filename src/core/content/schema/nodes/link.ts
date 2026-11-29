@@ -1,5 +1,7 @@
+import Markdoc from '@markdoc/markdoc';
 import type { Schema } from '@markdoc/markdoc';
 import { notInsideClickable } from '../../content-validator.js';
+import { contentLinkProblems, preparedContentLink } from '../content-link.js';
 
 /**
  * Custom link node — routes all Markdoc inline links to the ContentLink
@@ -15,6 +17,9 @@ import { notInsideClickable } from '../../content-validator.js';
  * Markdoc allows, no more and no less. So a tag (such as `{% image /%}`) may
  * sit inside a link, and a Markdown image inside a link is reported as a
  * warning, as Markdoc reports it.
+ *
+ * A content link is checked and written in lowercase, such as `/Guide` as
+ * `/guide`; see `prepareContentLink`.
  */
 export const link: Schema = {
   render: 'ContentLink',
@@ -23,5 +28,13 @@ export const link: Schema = {
     href: { type: String, required: true },
     title: { type: String },
   },
-  validate: notInsideClickable('link'),
+  validate: (node, config) => [
+    ...notInsideClickable('link')(node, config),
+    ...contentLinkProblems(node, config, 'href'),
+  ],
+  transform(node, config) {
+    const attributes = node.transformAttributes(config);
+    const href = preparedContentLink(attributes.href, config);
+    return new Markdoc.Tag('ContentLink', { ...attributes, href }, node.transformChildren(config));
+  },
 };

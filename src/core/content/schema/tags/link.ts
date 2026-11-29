@@ -1,6 +1,7 @@
 import Markdoc from '@markdoc/markdoc';
 import type { Schema } from '@markdoc/markdoc';
 import { notInsideClickable } from '../../content-validator.js';
+import { contentLinkProblems, preparedContentLink } from '../content-link.js';
 
 /**
  * Link tag — variable-capable counterpart to the plain `[text](url)` syntax.
@@ -17,7 +18,8 @@ import { notInsideClickable } from '../../content-validator.js';
  * than `href`, so it's renamed back to `href` here before building the Tag.
  *
  * Allows the same children as the `link` node, so both syntaxes accept
- * the same content.
+ * the same content. A content link is checked and written in lowercase, as
+ * with the `link` node.
  */
 export const link: Schema = {
   render: 'ContentLink',
@@ -30,7 +32,14 @@ export const link: Schema = {
   transform(node, config) {
     const { path, ...rest } = node.transformAttributes(config) as Record<string, unknown>;
     const children = node.transformChildren(config);
-    return new Markdoc.Tag('ContentLink', { ...rest, href: path }, children);
+    return new Markdoc.Tag(
+      'ContentLink',
+      { ...rest, href: preparedContentLink(path, config) },
+      children,
+    );
   },
-  validate: notInsideClickable('link'),
+  validate: (node, config) => [
+    ...notInsideClickable('link')(node, config),
+    ...contentLinkProblems(node, config, 'path'),
+  ],
 };

@@ -567,7 +567,7 @@ async function applyTargetedUpdate(
     const matchingPages = data.pages.filter((p) => path.normalize(p.entry.filePath) === abs);
     if (matchingPages.length === 0) return false;
     for (const page of matchingPages) {
-      const reparsed = await reparsePage(page.entry, data.variables, report);
+      const reparsed = await reparsePage(page.entry, data.variables, data.linkTargets, report);
       replaceTransformedPage(data, reparsed);
       invalidateVirtualModule(server, `${PAGE_MODULE_PREFIX}${reparsed.entry.routePath}`);
     }
