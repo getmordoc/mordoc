@@ -1,8 +1,8 @@
-import { readdir, access } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import { join, sep } from 'node:path';
+import { CONTENT_DIR, findContentFiles, prepareContentFiles } from './content-files.js';
+import type { BuildReport } from '../build-report.js';
 import type { ContentEntry, ContentMap } from '../../types/content.js';
-
-const CONTENT_DIR = 'content';
 
 /**
  * Checks whether a directory exists on disk.
@@ -14,25 +14,6 @@ async function dirExists(dirPath: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-/**
- * Recursively finds all .md files in a directory and returns their paths
- * relative to that directory, using forward slashes.
- */
-async function findMarkdownFiles(dir: string): Promise<string[]> {
-  let entries: string[];
-  try {
-    entries = (await readdir(dir, { recursive: true })) as unknown as string[];
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code === 'ENOENT') return [];
-    throw new Error(`Failed to read directory ${dir}: ${(err as Error).message}`);
-  }
-
-  return entries
-    .filter((entry) => entry.endsWith('.md'))
-    .map((entry) => entry.replaceAll(sep, '/'));
 }
 
 /**
@@ -69,27 +50,11 @@ function buildEntry(
 }
 
 /**
- * Detects route collisions — e.g. both "prerequisites.md" and
- * "prerequisites/index.md" claiming the same route path.
- */
-function detectCollisions(entries: ContentEntry[], language: string): void {
-  const seen = new Map<string, string>();
-  for (const entry of entries) {
-    const existing = seen.get(entry.routePath);
-    if (existing) {
-      throw new Error(
-        `Route collision for "${entry.routePath}" in language "${language}": ` +
-          `"${existing}" and "${entry.filePath}" both resolve to the same route.`,
-      );
-    }
-    seen.set(entry.routePath, entry.filePath);
-  }
-}
-
-/**
  * Discovers all markdown content files and builds a route manifest.
  *
- * - Scans content/<lang>/ for each language.
+ * - Scans content/<lang>/ for each language, the default language first, and
+ *   prepares its files with `prepareContentFiles`: their errors go into the
+ *   report, and only a file without an error becomes a page.
  * - Default language routes have no prefix ("/overview"); other languages are prefixed ("/de/overview").
  * - If a declared language has no content directory, it is skipped with a warning (falls back to default at runtime).
  * - Errors if the default language has no content directory or no index.md.
@@ -97,18 +62,26 @@ function detectCollisions(entries: ContentEntry[], language: string): void {
  * @param projectRoot - Absolute path to the project's root directory.
  * @param defaultLanguage - The defaultLanguage value from site.json.
  * @param languages - Array of declared languages from language.json, or null for single-language projects.
+ * @param report - The run's report, for the errors in the content files.
  * @returns The content manifest with all discovered entries.
  */
 export async function loadContent(
   projectRoot: string,
   defaultLanguage: string,
   languages: string[] | null,
+  report: BuildReport,
 ): Promise<ContentMap> {
   const contentRoot = join(projectRoot, CONTENT_DIR);
-  const langCodes = languages ?? [defaultLanguage];
+  // The default language first: a translation is checked against its files.
+  const declared = languages ?? [defaultLanguage];
+  const langCodes = [
+    ...declared.filter((lang) => lang === defaultLanguage),
+    ...declared.filter((lang) => lang !== defaultLanguage),
+  ];
 
   const allEntries: ContentEntry[] = [];
   const activeLanguages: string[] = [];
+  let defaultFiles: Set<string> | undefined;
 
   for (const lang of langCodes) {
     const langDir = join(contentRoot, lang);
@@ -127,9 +100,21 @@ export async function loadContent(
       continue;
     }
 
-    const mdFiles = await findMarkdownFiles(langDir);
+    const contentFiles = await findContentFiles(langDir);
+    if (lang === defaultLanguage) defaultFiles = new Set(contentFiles);
 
-    if (mdFiles.length === 0) {
+    const prepared = prepareContentFiles({
+      files: contentFiles,
+      langDir,
+      language: lang,
+      defaultLanguage,
+      defaultFiles: lang === defaultLanguage ? undefined : defaultFiles,
+    });
+    for (const problem of prepared.problems) report.add(problem);
+
+    // These checks look at the found files, so that a file with an error
+    // doesn't hide its error behind them.
+    if (!contentFiles.some((file) => file.endsWith('.md'))) {
       if (lang === defaultLanguage) {
         throw new Error(
           `No markdown files found in ${langDir}.\n` +
@@ -143,17 +128,14 @@ export async function loadContent(
       continue;
     }
 
-    const entries = mdFiles.map((file) => buildEntry(file, lang, langDir, defaultLanguage));
-    detectCollisions(entries, lang);
-
-    const hasIndex = entries.some((e) => e.isIndex && e.segments.length === 0);
-    if (lang === defaultLanguage && !hasIndex) {
+    if (lang === defaultLanguage && !contentFiles.includes('index.md')) {
       throw new Error(
         `Missing content/${defaultLanguage}/index.md.\n` +
           `The default language must have a root index.md — it serves as the landing page.`,
       );
     }
 
+    const entries = prepared.files.map((file) => buildEntry(file, lang, langDir, defaultLanguage));
     allEntries.push(...entries);
     activeLanguages.push(lang);
   }
