@@ -20,7 +20,12 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
   const columnX = (i: number) => theme.marginX + i * theme.columnWidth;
 
   const width = theme.marginX * 2 + Math.max(0, actors.length - 1) * theme.columnWidth;
-  const lifelineTop = theme.headerHeight;
+  // The header grows with the actor name that has the most lines (author-
+  // controlled via literal `\n` in `as "<label>"`), so a second line never
+  // overlaps the first message. `headerHeight` stays the minimum, which keeps
+  // diagrams without `\n` in an actor name unchanged.
+  const maxActorLines = Math.max(1, ...actors.map((actor) => actor.lines.length));
+  const lifelineTop = theme.headerHeight + (maxActorLines - 1) * theme.labelLineHeight;
 
   // Each row's height grows with how many lines its label breaks into
   // (author-controlled via literal `\n` in the message text — see
@@ -78,9 +83,10 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
       type: 'text',
       x,
       y: labelY,
-      lines: [actor.label],
+      lines: actor.lines,
       fill: theme.labelColor,
       fontSize: theme.actorLabelFontSize,
+      lineHeight: theme.labelLineHeight,
       fontWeight: 'bold',
       anchor: 'middle',
     });

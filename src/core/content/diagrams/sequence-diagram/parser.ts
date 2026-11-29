@@ -13,6 +13,9 @@
  * engine never wraps text automatically; the author decides where labels
  * break, typically after spotting an overflow in the preview.
  *
+ * An actor's `as "<label>"` follows the same rule: a literal `\n` in it
+ * starts a new line in the actor's header.
+ *
  * Declaring actors up front is optional — an actor mentioned in a message
  * that was never declared is auto-registered with no icon, label = its id.
  * Column order in the rendered diagram is the order actors are first seen,
@@ -25,7 +28,8 @@
 
 export interface Actor {
   id: string;
-  label: string;
+  /** The name in the actor's header, split at the author's literal `\n` line breaks. Always at least one entry. */
+  lines: string[];
   icon?: string;
 }
 
@@ -42,6 +46,14 @@ export interface Message {
 export interface SequenceDiagramAst {
   actors: Actor[];
   messages: Message[];
+}
+
+/** Splits author text at literal `\n` sequences and trims each line. */
+function splitLines(text: string): string[] {
+  return text
+    .trim()
+    .split('\\n')
+    .map((textLine) => textLine.trim());
 }
 
 const IDENTIFIER = '[A-Za-z_][A-Za-z0-9_]*';
@@ -64,7 +76,7 @@ export function parse(content: string): SequenceDiagramAst {
 
   function ensureActor(id: string): void {
     if (!actorsById.has(id)) {
-      actorsById.set(id, { id, label: id });
+      actorsById.set(id, { id, lines: [id] });
     }
   }
 
@@ -81,7 +93,7 @@ export function parse(content: string): SequenceDiagramAst {
       const existing = actorsById.get(id);
       actorsById.set(id, {
         id,
-        label: label ?? existing?.label ?? id,
+        lines: label === undefined ? (existing?.lines ?? [id]) : splitLines(label),
         icon: icon ?? existing?.icon,
       });
       continue;
@@ -92,11 +104,12 @@ export function parse(content: string): SequenceDiagramAst {
       const [, from, arrow, to, text] = messageMatch;
       ensureActor(from);
       ensureActor(to);
-      const lines = text
-        .trim()
-        .split('\\n')
-        .map((textLine) => textLine.trim());
-      messages.push({ from, to, lines, style: arrow === '-->' ? 'dashed' : 'solid' });
+      messages.push({
+        from,
+        to,
+        lines: splitLines(text),
+        style: arrow === '-->' ? 'dashed' : 'solid',
+      });
       continue;
     }
 
