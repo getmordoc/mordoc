@@ -136,6 +136,7 @@ async function runStages(
     projectRoot,
     site.defaultLanguage,
     language?.languages ?? null,
+    report,
   );
 
   const translations = await loadNavTranslations(
@@ -303,7 +304,8 @@ export function toShellData(data: MordocData): ShellData {
 
 /**
  * Replaces one page in an in-memory `MordocData` after `reparsePage`.
- * Matches by `routePath`, which is always unique (enforced by detectCollisions).
+ * Matches by `routePath`, which is always unique: `prepareContentFiles` makes
+ * no page of files with the same path.
  * Using filePath would be ambiguous once synthetic fallback entries share the
  * same filePath as the real default-language entry.
  */
