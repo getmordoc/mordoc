@@ -17,6 +17,14 @@ async function dirExists(dirPath: string): Promise<boolean> {
 }
 
 /**
+ * The start of the paths of the pages in a language, in lowercase, such as
+ * `/pt-br` for `pt-BR`; none for the default language.
+ */
+function languagePrefix(language: string, defaultLanguage: string): string {
+  return language === defaultLanguage ? '' : `/${language.toLowerCase()}`;
+}
+
+/**
  * Converts a relative .md file path into a ContentEntry.
  *
  * @param relativePath - Forward-slash path relative to the language dir (e.g. "prerequisites/install-code-editor.md").
@@ -35,15 +43,18 @@ function buildEntry(
   const withoutExt = relativePath.replace(/\.md$/, '');
   const isIndex = withoutExt.endsWith('/index') || withoutExt === 'index';
 
-  const segments = isIndex
+  const names = isIndex
     ? withoutExt === 'index'
       ? []
       : withoutExt.replace(/\/index$/, '').split('/')
     : withoutExt.split('/');
 
-  const slug = isIndex ? 'index' : segments[segments.length - 1];
+  const slug = isIndex ? 'index' : names[names.length - 1];
 
-  const prefix = language === defaultLanguage ? '' : `/${language}`;
+  // The path of a page is lowercase, also its language: `pt-BR/Guide.md`
+  // gets `/pt-br/guide`. The file keeps its name.
+  const segments = names.map((name) => name.toLowerCase());
+  const prefix = languagePrefix(language, defaultLanguage);
   const routePath = segments.length === 0 ? prefix || '/' : `${prefix}/${segments.join('/')}`;
 
   return { language, segments, routePath, filePath, slug, isIndex };
@@ -56,6 +67,7 @@ function buildEntry(
  *   prepares its files with `prepareContentFiles`: their errors go into the
  *   report, and only a file without an error becomes a page.
  * - Default language routes have no prefix ("/overview"); other languages are prefixed ("/de/overview").
+ * - Routes are lowercase, also the language: content/pt-BR/Guide.md gets "/pt-br/guide".
  * - If a declared language has no content directory, it is skipped with a warning (falls back to default at runtime).
  * - Errors if the default language has no content directory or no index.md.
  *
@@ -156,7 +168,7 @@ export async function loadContent(
       );
 
       for (const defaultEntry of defaultEntries) {
-        const prefix = `/${lang}`;
+        const prefix = languagePrefix(lang, defaultLanguage);
         const langRoutePath =
           defaultEntry.routePath === '/' ? prefix : `${prefix}${defaultEntry.routePath}`;
 
