@@ -219,3 +219,59 @@ test('the preview lists an error once, without a stack, when a quick update fail
   assert.doesNotMatch(failed, STACK_LINE);
   assert.ok(await preview.answers());
 });
+
+test('pages get their path in lowercase, also the language', (t) => {
+  const dir = copySite(t, 'links');
+  const { exitCode, problems } = build(dir);
+
+  assert.deepEqual(problems, []);
+  assert.equal(exitCode, 0);
+  const built = (file: string): string => readFileSync(path.join(dir, 'dist', file), 'utf-8');
+  assert.match(
+    built('guide/image_sizes/index.html'),
+    /<link rel="canonical" href="https:\/\/links\.example\.com\/guide\/image_sizes">/,
+  );
+  assert.match(built('pt-br/guide/image_sizes/index.html'), /<html lang="pt-BR"/);
+  const sitemap = built('sitemap.xml');
+  assert.match(sitemap, /<loc>https:\/\/links\.example\.com\/guide\/image_sizes<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/links\.example\.com\/pt-br\/guide\/image_sizes<\/loc>/);
+});
+
+test('content links in pages are lowercase in the built site', (t) => {
+  const dir = copySite(t, 'links');
+  const { exitCode, problems } = build(dir);
+
+  assert.deepEqual(problems, []);
+  assert.equal(exitCode, 0);
+  const page = partOf(
+    readFileSync(path.join(dir, 'dist', 'links', 'index.html'), 'utf-8'),
+    'article',
+  );
+  // The Markdown link, the one with a slash at the end, the link tag, the button and the card.
+  assert.equal(page.match(/href="\/guide\/image_sizes"/g)?.length, 5);
+  assert.match(page, /href="\/guide\/image_sizes#Top"/);
+  assert.match(page, /href="\/images\/Logo\.png"/);
+  assert.match(page, /href="\/api\/shop\/list-items"/);
+  assert.doesNotMatch(page, /href="[^"]*Image_Sizes/);
+});
+
+/** The part of a built page in the first element with this tag, such as `footer`. */
+function partOf(page: string, tag: string): string {
+  return page.match(new RegExp(`<${tag}\\b[\\s\\S]*?</${tag}>`))?.[0] ?? '';
+}
+
+test('content links in the navigation, the header and the footer are lowercase in the built site', (t) => {
+  const dir = copySite(t, 'links');
+  const { exitCode, problems } = build(dir);
+
+  assert.deepEqual(problems, []);
+  assert.equal(exitCode, 0);
+  const home = readFileSync(path.join(dir, 'dist', 'index.html'), 'utf-8');
+  for (const part of ['header', 'aside', 'footer']) {
+    assert.match(partOf(home, part), /href="\/guide\/image_sizes"/, part);
+  }
+  // The footer in pt-BR shows the translated line, with its link in lowercase.
+  const homeInPortuguese = readFileSync(path.join(dir, 'dist', 'pt-br', 'index.html'), 'utf-8');
+  assert.match(partOf(homeInPortuguese, 'footer'), /Leia sobre/);
+  assert.match(partOf(homeInPortuguese, 'footer'), /href="\/pt-br\/guide\/image_sizes"/);
+});

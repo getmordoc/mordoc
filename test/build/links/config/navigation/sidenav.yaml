@@ -1,0 +1,8 @@
+- label: Home
+  path: /
+- label: Image sizes
+  path: /Guide/Image_Sizes
+- label: Links
+  path: /Links
+- label: List items
+  operation: listItems
