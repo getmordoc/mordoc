@@ -28,8 +28,7 @@
 
 export interface Actor {
   id: string;
-  label: string;
-  /** Rendered label, pre-split on the author's literal `\n` line breaks. Always at least one entry. */
+  /** The name in the actor's header, split at the author's literal `\n` line breaks. Always at least one entry. */
   lines: string[];
   icon?: string;
 }
@@ -77,7 +76,7 @@ export function parse(content: string): SequenceDiagramAst {
 
   function ensureActor(id: string): void {
     if (!actorsById.has(id)) {
-      actorsById.set(id, { id, label: id, lines: [id] });
+      actorsById.set(id, { id, lines: [id] });
     }
   }
 
@@ -92,10 +91,8 @@ export function parse(content: string): SequenceDiagramAst {
     if (actorMatch) {
       const [, id, label, icon] = actorMatch;
       const existing = actorsById.get(id);
-      const actorLabel = label ?? existing?.label ?? id;
       actorsById.set(id, {
         id,
-        label: actorLabel,
         lines: label === undefined ? (existing?.lines ?? [id]) : splitLines(label),
         icon: icon ?? existing?.icon,
       });
@@ -107,7 +104,12 @@ export function parse(content: string): SequenceDiagramAst {
       const [, from, arrow, to, text] = messageMatch;
       ensureActor(from);
       ensureActor(to);
-      messages.push({ from, to, lines: splitLines(text), style: arrow === '-->' ? 'dashed' : 'solid' });
+      messages.push({
+        from,
+        to,
+        lines: splitLines(text),
+        style: arrow === '-->' ? 'dashed' : 'solid',
+      });
       continue;
     }
 
