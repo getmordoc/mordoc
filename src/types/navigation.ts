@@ -63,7 +63,7 @@ export interface ResolvedTopnavItem {
   path: string;
   sidenav: SidenavConfig;
   /** The file in config/navigation/ that `sidenav` comes from (e.g. "payments.yaml"), for errors in it. */
-  sidenavFile: string;
+  sidenavSource: string;
 }
 
 export type ResolvedTopnavConfig = ResolvedTopnavItem[];

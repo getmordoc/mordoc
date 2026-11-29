@@ -82,7 +82,7 @@ test('the top navigation and its side navigations are prepared, and a problem na
         {
           label: 'Guide',
           path: '/Guide/Image_Sizes',
-          sidenavFile: 'guide.yaml',
+          sidenavSource: 'guide.yaml',
           sidenav: [{ label: 'Group', children: [{ label: 'Old', path: '/Old-Page' }] }],
         },
       ],

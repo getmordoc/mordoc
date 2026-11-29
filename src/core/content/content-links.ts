@@ -19,10 +19,10 @@ export type PreparedLink =
 
 /** Says whether a path leads to an API page: it is a prefix of an API, or starts with one and a slash. */
 function isApiPath(path: string, apiPrefixes: string[]): boolean {
-  const lower = path.toLowerCase();
+  const lowercasePath = path.toLowerCase();
   return apiPrefixes.some((prefix) => {
-    const start = prefix.toLowerCase();
-    return lower === start || lower.startsWith(`${start}/`);
+    const lowercasePrefix = prefix.toLowerCase();
+    return lowercasePath === lowercasePrefix || lowercasePath.startsWith(`${lowercasePrefix}/`);
   });
 }
 
@@ -47,16 +47,16 @@ export function prepareContentLink(link: string, targets: LinkTargets): Prepared
     };
   }
 
-  const end = link.search(/[?#]/);
-  const path = end === -1 ? link : link.slice(0, end);
-  const rest = end === -1 ? '' : link.slice(end);
+  const queryStart = link.search(/[?#]/);
+  const path = queryStart === -1 ? link : link.slice(0, queryStart);
+  const queryAndHash = queryStart === -1 ? '' : link.slice(queryStart);
   if (targets.publicFiles.includes(path) || isApiPath(path, targets.apiPrefixes)) return { link };
 
   const pagePath = (path.length > 1 ? path.replace(/\/+$/, '') : path).toLowerCase();
   if (!targets.pagePaths.includes(pagePath)) {
     return { problem: `The link '${link}' leads to no page.` };
   }
-  return { link: `${pagePath}${rest}` };
+  return { link: `${pagePath}${queryAndHash}` };
 }
 
 /** The configuration with links that `prepareContentLinks` prepares. */
@@ -90,7 +90,7 @@ function prepareNavigationLinks(navigation: NavigationConfig, prepare: PrepareLi
   }
   for (const item of navigation.topnav) {
     item.path = prepare(item.path, TOPNAV_CONFIG_PATH);
-    prepareSidenavLinks(item.sidenav, join(NAV_DIR, item.sidenavFile), prepare);
+    prepareSidenavLinks(item.sidenav, join(NAV_DIR, item.sidenavSource), prepare);
   }
 }
 
@@ -118,12 +118,12 @@ function prepareFooterTranslations(
   translations: LinkConfig['translations'],
   prepare: PrepareLink,
 ): void {
-  for (const [language, labels] of Object.entries(translations)) {
-    const translated = labels[line];
+  for (const [language, languageTranslations] of Object.entries(translations)) {
+    const translated = languageTranslations[line];
     if (translated === undefined) continue;
-    delete labels[line];
+    delete languageTranslations[line];
     const file = join(TRANSLATIONS_DIR, `${language}.yaml`);
-    labels[prepared] = prepareFooterLine(translated, file, prepare);
+    languageTranslations[prepared] = prepareFooterLine(translated, file, prepare);
   }
 }
 

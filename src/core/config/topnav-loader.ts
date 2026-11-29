@@ -93,7 +93,7 @@ export async function loadTopnavConfig(projectRoot: string): Promise<ResolvedTop
       label: item.label,
       path: item.path,
       sidenav,
-      sidenavFile: item.sidenav,
+      sidenavSource: item.sidenav,
     });
   }
 
