@@ -23,3 +23,10 @@ error  These pages get the same path '/setup' when letter case is ignored: conte
 error  These pages get the same path '/about' when letter case is ignored: content/en/about.md, content/en/about/index.md.
 content/de/anleitung.md  error  This page has no page in the default language 'en': add content/en/anleitung.md.
 content/de/Unknown-tag.md  error  This page has no page in the default language 'en': add content/en/Unknown-tag.md.
+content/en/broken-links.md:5  error  The link '/old-page' leads to no page.
+content/en/broken-links.md:6  error  The link './my-first-page.md' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
+content/en/broken-links.md:7  error  The link 'my-first-page' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
+content/en/broken-links.md:8  error  The link 'example.com' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
+config/navigation/sidenav.yaml  error  The link '/old-page' leads to no page.
+config/navigation/headernav.yaml  error  The link '/old-page' leads to no page.
+config/navigation/footer.yaml  error  The link '/old-page' leads to no page.

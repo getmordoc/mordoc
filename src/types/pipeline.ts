@@ -8,7 +8,7 @@ import type {
 } from './navigation.js';
 import type { ResolvedAssets } from './assets.js';
 import type { ResolvedFonts } from './fonts.js';
-import type { PageMeta, TransformedPage } from './content.js';
+import type { LinkTargets, PageMeta, TransformedPage } from './content.js';
 import type { OperationView } from './api.js';
 
 /**
@@ -73,6 +73,11 @@ export interface MordocData {
    * Empty object when the file is absent.
    */
   variables: Record<string, unknown>;
+  /**
+   * What a content link can lead to, made in the same run as the pages, so
+   * a page saved in the preview is checked against the same pages.
+   */
+  linkTargets: LinkTargets;
   /**
    * Raw HTML from config/custom-head.html, injected verbatim into every
    * page's <head> after Mordoc's own meta/title tags. Null when the file

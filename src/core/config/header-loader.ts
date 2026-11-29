@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import * as yaml from 'js-yaml';
 import type { HeaderLinksConfig } from '../../types/navigation.js';
 
-const HEADER_CONFIG_PATH = join('config', 'navigation', 'headernav.yaml');
+export const HEADER_CONFIG_PATH = join('config', 'navigation', 'headernav.yaml');
 
 const VALID_VARIANTS: ReadonlySet<string> = new Set(['link', 'primary', 'secondary']);
 

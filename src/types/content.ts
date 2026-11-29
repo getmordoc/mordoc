@@ -1,5 +1,18 @@
 import type { Node, RenderableTreeNode } from '@markdoc/markdoc';
 
+/**
+ * What a content link can lead to, as plain lists. Made once for each run,
+ * after the pages are known.
+ */
+export interface LinkTargets {
+  /** The path of every page, also the fallback pages, such as `/guide` or `/de/guide`. */
+  pagePaths: string[];
+  /** The path of every file in `public`, in its own letter case, such as `/images/Logo.png`. */
+  publicFiles: string[];
+  /** The start of the paths of the API pages in each language, such as `/api/shop` or `/de/api/shop`. */
+  apiPrefixes: string[];
+}
+
 /** A single content page discovered on disk. */
 export interface ContentEntry {
   /** Language code derived from the top-level directory (e.g. "en", "de"). */

@@ -19,6 +19,7 @@ import type { MordocData } from '../../types/pipeline.js';
 import type { PageData, TransformedPage } from '../../types/content.js';
 import { beginStep } from '../../core/reporter.js';
 import { BuildReport, describeError } from '../../core/build-report.js';
+import { prepareContentLinks } from '../../core/content/content-links.js';
 
 /**
  * The set of "eager" virtual module IDs this plugin exposes.
@@ -431,13 +432,11 @@ async function applyMordocWatchBatch(
 
   // Editing a nav file re-resolves `operation:` references, which needs the
   // specs — so once a project has operations, nav changes take the full path
-  // rather than the targeted `loadNavigation` branch below.
+  // rather than the targeted `loadNavigation` branch below. So do changes to
+  // the translations, because that branch loads the navigation with them.
   const navTouchesApi =
     data.operations.length > 0 &&
-    configEvents.some(
-      ({ rel }) =>
-        rel.startsWith('config/navigation/') && !rel.startsWith('config/navigation/translations/'),
-    );
+    configEvents.some(({ rel }) => rel.startsWith('config/navigation/'));
 
   // Structural content changes (route set may differ), language.json
   // (can add/remove fallback pages), and variables.yaml (invalidates every
@@ -507,6 +506,8 @@ async function applyTargetedUpdate(
   configEvents: { abs: string; rel: string }[],
 ): Promise<boolean> {
   let changed = false;
+  // One report for the files saved together, so the author gets one list.
+  const report = new BuildReport(projectRoot);
 
   const siteRel = 'config/site.json';
   if (configEvents.some(({ rel }) => rel === siteRel)) {
@@ -527,22 +528,24 @@ async function applyTargetedUpdate(
     rel.startsWith('config/navigation/translations/'),
   );
 
-  if (isNavStructureChange) {
+  // The links in the navigation, the header, the footer and the footer lines
+  // in the translations are prepared together, because a footer line is also
+  // a key in the translations; so all four are loaded again.
+  if (isNavStructureChange || isTranslationsChange) {
     data.navigation = await loadNavigation(projectRoot);
     data.headerLinks = await loadHeaderLinks(projectRoot);
     data.footer = await loadFooterConfig(projectRoot);
-    invalidateVirtualModule(server, 'virtual:mordoc/navigation');
-    invalidateVirtualModule(server, 'virtual:mordoc/header-links');
-    invalidateVirtualModule(server, 'virtual:mordoc/footer');
-    changed = true;
-  }
-
-  if (isTranslationsChange) {
     data.translations = await loadNavTranslations(
       projectRoot,
       data.language?.languages ?? [data.site.defaultLanguage],
       data.site.defaultLanguage,
     );
+    for (const problem of prepareContentLinks(data, data.linkTargets, projectRoot)) {
+      report.add(problem);
+    }
+    invalidateVirtualModule(server, 'virtual:mordoc/navigation');
+    invalidateVirtualModule(server, 'virtual:mordoc/header-links');
+    invalidateVirtualModule(server, 'virtual:mordoc/footer');
     invalidateVirtualModule(server, 'virtual:mordoc/translations');
     changed = true;
   }
@@ -554,8 +557,6 @@ async function applyTargetedUpdate(
     changed = true;
   }
 
-  // One report for the pages saved together, so the author gets one list.
-  const report = new BuildReport(projectRoot);
   for (const { abs, rel } of contentEvents) {
     if (batch.get(abs) !== 'change') continue;
     if (!rel.toLowerCase().endsWith('.md')) continue;
@@ -567,7 +568,7 @@ async function applyTargetedUpdate(
     const matchingPages = data.pages.filter((p) => path.normalize(p.entry.filePath) === abs);
     if (matchingPages.length === 0) return false;
     for (const page of matchingPages) {
-      const reparsed = await reparsePage(page.entry, data.variables, report);
+      const reparsed = await reparsePage(page.entry, data.variables, data.linkTargets, report);
       replaceTransformedPage(data, reparsed);
       invalidateVirtualModule(server, `${PAGE_MODULE_PREFIX}${reparsed.entry.routePath}`);
     }

@@ -32,3 +32,5 @@
 - label: Shop API
   children:
     - operation: listItems
+- label: Old page
+  path: /old-page
