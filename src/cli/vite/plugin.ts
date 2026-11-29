@@ -432,13 +432,11 @@ async function applyMordocWatchBatch(
 
   // Editing a nav file re-resolves `operation:` references, which needs the
   // specs — so once a project has operations, nav changes take the full path
-  // rather than the targeted `loadNavigation` branch below.
+  // rather than the targeted `loadNavigation` branch below. So do changes to
+  // the translations, because that branch loads the navigation with them.
   const navTouchesApi =
     data.operations.length > 0 &&
-    configEvents.some(
-      ({ rel }) =>
-        rel.startsWith('config/navigation/') && !rel.startsWith('config/navigation/translations/'),
-    );
+    configEvents.some(({ rel }) => rel.startsWith('config/navigation/'));
 
   // Structural content changes (route set may differ), language.json
   // (can add/remove fallback pages), and variables.yaml (invalidates every

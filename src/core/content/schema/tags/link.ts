@@ -1,7 +1,7 @@
 import Markdoc from '@markdoc/markdoc';
 import type { Schema } from '@markdoc/markdoc';
 import { notInsideClickable } from '../../content-validator.js';
-import { contentLinkProblems, preparedContentLink } from '../content-link.js';
+import { contentLinkProblems, preparedContentLink } from '../link-attributes.js';
 
 /**
  * Link tag — variable-capable counterpart to the plain `[text](url)` syntax.

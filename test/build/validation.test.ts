@@ -111,6 +111,8 @@ interface Preview {
   printedAfter: (change: () => void) => Promise<string>;
   /** Says whether the preview still serves the site. */
   answers: () => Promise<boolean>;
+  /** Gives what the preview serves at a path, such as a module. */
+  served: (servedPath: string) => Promise<string>;
 }
 
 /**
@@ -170,6 +172,7 @@ async function startPreview(t: TestContext, dir: string): Promise<Preview> {
       return printedUntil(CHANGE_HANDLED, start);
     },
     answers: async () => (await fetch(address)).ok,
+    served: async (servedPath) => (await fetch(`${address}${servedPath}`)).text(),
   };
 }
 
@@ -252,6 +255,8 @@ test('content links in pages are lowercase in the built site', (t) => {
   assert.match(page, /href="\/guide\/image_sizes#Top"/);
   assert.match(page, /href="\/images\/Logo\.png"/);
   assert.match(page, /href="\/api\/shop\/list-items"/);
+  // pt-BR has no links.md, so its page shows the English page.
+  assert.match(page, /href="\/pt-br\/links"/);
   assert.doesNotMatch(page, /href="[^"]*Image_Sizes/);
 });
 
@@ -274,4 +279,40 @@ test('content links in the navigation, the header and the footer are lowercase i
   const homeInPortuguese = readFileSync(path.join(dir, 'dist', 'pt-br', 'index.html'), 'utf-8');
   assert.match(partOf(homeInPortuguese, 'footer'), /Leia sobre/);
   assert.match(partOf(homeInPortuguese, 'footer'), /href="\/pt-br\/guide\/image_sizes"/);
+});
+
+/** The navigation the preview serves, as Vite serves a virtual module. */
+// It uses Vite's own name for the module, because the preview shows the
+// navigation only in a browser; the test breaks if that name changes.
+const NAVIGATION_MODULE = '/@id/__x00__virtual:mordoc/navigation';
+
+test('the preview reports the links in a navigation file again after it is saved', {
+  timeout: 60_000,
+}, async (t) => {
+  const dir = copySite(t, 'links');
+  const preview = await startPreview(t, dir);
+  assert.deepEqual(preview.startProblems, []);
+
+  const header = path.join(dir, 'config/navigation/headernav.yaml');
+  const saved = await preview.printedAfter(() =>
+    writeFileSync(header, '- label: Old page\n  path: /old-page\n'),
+  );
+  assert.deepEqual(problemsIn(saved), [
+    "config/navigation/headernav.yaml  error  The link '/old-page' leads to no page.",
+  ]);
+});
+
+test('the preview keeps the links to API pages in the navigation after a translation is saved', {
+  timeout: 60_000,
+}, async (t) => {
+  const dir = copySite(t, 'links');
+  const preview = await startPreview(t, dir);
+  const apiItem = '"operation":"listItems","path":"/api/shop/list-items"';
+  assert.ok((await preview.served(NAVIGATION_MODULE)).includes(apiItem));
+
+  const translations = path.join(dir, 'config/navigation/translations/pt-BR.yaml');
+  await preview.printedAfter(() =>
+    writeFileSync(translations, `${readFileSync(translations, 'utf-8')}Home: Início\n`),
+  );
+  assert.ok((await preview.served(NAVIGATION_MODULE)).includes(apiItem));
 });

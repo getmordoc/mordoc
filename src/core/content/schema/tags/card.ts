@@ -1,6 +1,6 @@
 import Markdoc from '@markdoc/markdoc';
 import type { Schema } from '@markdoc/markdoc';
-import { contentLinkProblems, preparedContentLink } from '../content-link.js';
+import { contentLinkProblems, preparedContentLink } from '../link-attributes.js';
 
 /**
  * Card tag — a single card with optional icon, image, link, and badge.

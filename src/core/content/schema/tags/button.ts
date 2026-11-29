@@ -1,7 +1,7 @@
 import Markdoc from '@markdoc/markdoc';
 import type { Schema } from '@markdoc/markdoc';
 import { notInsideClickable } from '../../content-validator.js';
-import { contentLinkProblems, preparedContentLink } from '../content-link.js';
+import { contentLinkProblems, preparedContentLink } from '../link-attributes.js';
 
 /**
  * Button tag — styled CTA link, usable in landing pages and content pages.

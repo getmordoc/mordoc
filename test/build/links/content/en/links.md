@@ -10,6 +10,7 @@ Each link leads to the page of `Guide/Image_Sizes.md`, written in another letter
 - The link tag with a variable: {% link path=$imageSizesPage %}Image sizes{% /link %}
 - A file in public: [Logo](/images/Logo.png)
 - An API page: [List items](/api/shop/list-items)
+- A page in pt-BR that shows this English page: [Links](/PT-BR/Links)
 
 {% button path="/Guide/Image_Sizes" %}Image sizes{% /button %}
 
