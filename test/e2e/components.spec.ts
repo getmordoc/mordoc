@@ -401,3 +401,95 @@ test.describe('interactions', () => {
     await expectTheme(page, start);
   });
 });
+
+/** Gives a CSS property of an element as the browser computes it. */
+function computed(element: Locator, property: string): Promise<string> {
+  return element.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property);
+}
+
+/** Gives a light-mode or a dark-mode value, for the theme of the project. */
+function byTheme<T>(light: T, dark: T): T {
+  return projectTheme() === 'dark' ? dark : light;
+}
+
+test.describe('font sizes and colors', () => {
+  test('the page title and the headings get smaller from h1 to h6', async ({ page }) => {
+    const content = await openPage(page, '/guide/text');
+
+    await expect.poll(() => computed(content.locator('h1').first(), 'font-size')).toBe('34px');
+    for (const [level, name, size] of [
+      [2, 'second', '26px'],
+      [3, 'third', '22px'],
+      [4, 'fourth', '19px'],
+      [5, 'fifth', '17px'],
+      [6, 'sixth', '16px'],
+    ] as const) {
+      const heading = content.getByRole('heading', { level, name: `A ${name}-level heading` });
+      expect(await computed(heading, 'font-size'), `h${level}`).toBe(size);
+    }
+  });
+
+  test('the side navigation shows pages in regular weight, and a top page in line with the pages in a category', async ({
+    page,
+  }) => {
+    await openPage(page, '/guide/callouts');
+    const sidenav = page.getByRole('navigation', { name: 'Side navigation' });
+    const current = sidenav.getByRole('link', { name: 'Callouts' });
+    const other = sidenav.getByRole('link', { name: 'Cards' });
+
+    expect(await computed(other, 'font-weight')).toBe('400');
+    expect(await computed(current, 'font-weight')).toBe('600');
+    // In dark mode the accent is mixed with white, so only light mode has the accent itself.
+    if (projectTheme() === 'light') {
+      expect(await computed(current, 'color')).toBe('rgb(216, 67, 21)');
+    }
+
+    // Where the text of a link starts: its left side and its padding.
+    const textStart = (link: Locator) =>
+      link.evaluate(
+        (el) =>
+          el.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(el).paddingLeft),
+      );
+    expect(await textStart(sidenav.getByRole('link', { name: 'Overview' }))).toBe(
+      await textStart(current),
+    );
+  });
+
+  test('a code block has a darker title bar above its code, in the code font of the system', async ({
+    page,
+  }) => {
+    const content = await openPage(page, '/guide/code');
+    const block = codeBlock(content, 'const stops');
+    const code = block.locator('pre');
+
+    expect(await computed(block.locator('> div').first(), 'background-color')).toBe(
+      byTheme('rgb(238, 238, 238)', 'rgb(18, 18, 18)'),
+    );
+    expect(await computed(code, 'background-color')).toBe(
+      byTheme('rgb(250, 250, 250)', 'rgb(30, 30, 30)'),
+    );
+    expect(await computed(code, 'font-size')).toBe('13px');
+    expect(await computed(code, 'font-family')).toBe('Menlo, Consolas, monospace');
+  });
+
+  test('the header and the search field have their colors, and the site keeps its own hero color', async ({
+    page,
+  }) => {
+    await openPage(page, '/');
+
+    expect(await computed(page.getByRole('banner'), 'background-color')).toBe(
+      byTheme('rgb(250, 250, 250)', 'rgb(18, 18, 18)'),
+    );
+    if (projectTheme() === 'light') {
+      const search = page.getByRole('button', { name: /Search/ }).first();
+      expect(await computed(search, 'background-color')).toBe('rgb(255, 255, 255)');
+    }
+    // The example site sets its own hero color in config/styles/hero.css.
+    const hero = page.locator('section').filter({
+      has: page.getByRole('heading', { level: 1, name: 'Every component, one journey.' }),
+    });
+    expect(await computed(hero.first(), 'background-color')).toBe(
+      byTheme('rgb(241, 242, 240)', 'rgb(36, 40, 43)'),
+    );
+  });
+});
