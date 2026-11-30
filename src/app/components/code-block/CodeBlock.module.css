@@ -2,7 +2,7 @@
    CODE BLOCK TOKENS
    ============================================================ */
 :root {
-  --cb-bg: #eeeeee; /* the title bar: a darker grey than the code under it */
+  --cb-bg: #f5f5f5; /* the title bar: a darker grey than the code under it */
   --cb-code-bg: #fafafa;
   --cb-hover-bg: rgba(0, 0, 0, 0.06);
   --cb-border: var(--color-border);

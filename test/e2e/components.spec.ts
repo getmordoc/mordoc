@@ -463,7 +463,7 @@ test.describe('font sizes and colors', () => {
     const code = block.locator('pre');
 
     expect(await computed(block.locator('> div').first(), 'background-color')).toBe(
-      byTheme('rgb(238, 238, 238)', 'rgb(18, 18, 18)'),
+      byTheme('rgb(245, 245, 245)', 'rgb(18, 18, 18)'),
     );
     expect(await computed(code, 'background-color')).toBe(
       byTheme('rgb(250, 250, 250)', 'rgb(30, 30, 30)'),
