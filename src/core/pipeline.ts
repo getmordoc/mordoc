@@ -13,7 +13,7 @@ import { transformContent } from './content/transform.js';
 import { ContentValidator } from './content/content-validator.js';
 import { BuildReport, ValidationFailedError } from './build-report.js';
 import { prepareContentLinks } from './content/content-links.js';
-import { checkDuplicatePaths } from './duplicate-paths.js';
+import { checkDuplicatePaths } from './page-paths.js';
 import { findPublicFiles } from './public-files.js';
 import path from 'node:path';
 import fs from 'node:fs/promises';
