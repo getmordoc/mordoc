@@ -84,7 +84,8 @@
     background-color 150ms ease;
 }
 
-.menuItem:first-child > .groupLabelTrigger {
+.menuItem:first-child > .groupLabelTrigger,
+.groupContent .groupLabelTrigger {
   margin-top: 0;
 }
 
@@ -121,7 +122,8 @@
     background-color 150ms ease;
 }
 
-.menuItem:first-child > .linkedGroupLabel {
+.menuItem:first-child > .linkedGroupLabel,
+.groupContent .linkedGroupLabel {
   margin-top: 0;
 }
 
