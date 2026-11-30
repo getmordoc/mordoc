@@ -73,6 +73,16 @@ test('a site with errors stops the build and reports every problem once', () => 
   assert.equal(exitCode, 1);
 });
 
+test('each path that two things claim is one error, and no page that claims it is built', () => {
+  const dir = testSite('duplicate-paths');
+  const { exitCode, problems } = build(dir);
+
+  // The links to /setup and /api/shop/create-payment lead to no page, because
+  // the pages that claim those paths aren't built; /images is built.
+  assert.deepEqual(sorted(problems), sorted(expectedProblems(dir)));
+  assert.equal(exitCode, 1);
+});
+
 test('an OpenAPI file that cannot be loaded is reported in the list, without a stack', () => {
   const dir = testSite('missing-api');
   const { exitCode, output, problems } = build(dir);

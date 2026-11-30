@@ -1,8 +1,9 @@
 import { access } from 'node:fs/promises';
-import { join, sep } from 'node:path';
+import { join } from 'node:path';
 import { CONTENT_DIR, findContentFiles, prepareContentFiles } from './content-files.js';
 import type { BuildReport } from '../build-report.js';
-import type { ContentEntry, ContentMap } from '../../types/content.js';
+import { prependLanguage } from '../page-paths.js';
+import type { ContentPage, ContentMap } from '../../types/content.js';
 
 /**
  * Checks whether a directory exists on disk.
@@ -17,49 +18,8 @@ async function dirExists(dirPath: string): Promise<boolean> {
 }
 
 /**
- * The start of the paths of the pages in a language, in lowercase, such as
- * `/pt-br` for `pt-BR`; none for the default language.
- */
-export function languagePrefix(language: string, defaultLanguage: string): string {
-  return language === defaultLanguage ? '' : `/${language.toLowerCase()}`;
-}
-
-/**
- * Converts a relative .md file path into a ContentEntry.
- *
- * @param relativePath - Forward-slash path relative to the language dir (e.g. "prerequisites/install-code-editor.md").
- * @param language - The language code (e.g. "en").
- * @param langDir - Absolute path to the language content directory.
- * @param defaultLanguage - The project's default language (no URL prefix for this language).
- */
-function buildEntry(
-  relativePath: string,
-  language: string,
-  langDir: string,
-  defaultLanguage: string,
-): ContentEntry {
-  const filePath = join(langDir, relativePath.replaceAll('/', sep));
-
-  const withoutExt = relativePath.replace(/\.md$/, '');
-  const isIndex = withoutExt.endsWith('/index') || withoutExt === 'index';
-
-  const names = isIndex
-    ? withoutExt === 'index'
-      ? []
-      : withoutExt.replace(/\/index$/, '').split('/')
-    : withoutExt.split('/');
-
-  // The path of a page is lowercase, also its language: `pt-BR/Guide.md`
-  // gets `/pt-br/guide`. The file keeps its name.
-  const segments = names.map((name) => name.toLowerCase());
-  const prefix = languagePrefix(language, defaultLanguage);
-  const routePath = segments.length === 0 ? prefix || '/' : `${prefix}/${segments.join('/')}`;
-
-  return { language, segments, routePath, filePath, isIndex };
-}
-
-/**
- * Discovers all markdown content files and builds a route manifest.
+ * Prepares the content pages: discovers all markdown content files and
+ * gives each page its path, the counterpart of `prepareApiPages`.
  *
  * - Scans content/<lang>/ for each language, the default language first, and
  *   prepares its files with `prepareContentFiles`: their errors go into the
@@ -73,9 +33,9 @@ function buildEntry(
  * @param defaultLanguage - The defaultLanguage value from site.json.
  * @param languages - Array of declared languages from language.json, or null for single-language projects.
  * @param report - The run's report, for the errors in the content files.
- * @returns The content manifest with all discovered entries.
+ * @returns The content pages, also the fallback pages, and the active languages.
  */
-export async function loadContent(
+export async function prepareContentPages(
   projectRoot: string,
   defaultLanguage: string,
   languages: string[] | null,
@@ -89,7 +49,7 @@ export async function loadContent(
     ...declared.filter((lang) => lang !== defaultLanguage),
   ];
 
-  const allEntries: ContentEntry[] = [];
+  const allPages: ContentPage[] = [];
   const activeLanguages: string[] = [];
   let defaultFiles: Set<string> | undefined;
 
@@ -145,38 +105,34 @@ export async function loadContent(
       );
     }
 
-    const entries = prepared.files.map((file) => buildEntry(file, lang, langDir, defaultLanguage));
-    allEntries.push(...entries);
+    allPages.push(...prepared.pages);
     activeLanguages.push(lang);
   }
 
-  // For multi-language projects, inject synthetic fallback entries for every
+  // For multi-language projects, inject synthetic fallback pages for every
   // default-language route that has no counterpart in an active non-default
   // language. The synthetic entry carries the non-default language route path
   // but points at the default-language file so the full pipeline (parse →
   // transform → virtual module → SSG) treats it as a real page.
   if (languages !== null) {
-    const defaultEntries = allEntries.filter((e) => e.language === defaultLanguage);
+    const defaultPages = allPages.filter((page) => page.language === defaultLanguage);
 
     for (const lang of activeLanguages) {
       if (lang === defaultLanguage) continue;
 
       const existingRoutePaths = new Set(
-        allEntries.filter((e) => e.language === lang).map((e) => e.routePath),
+        allPages.filter((page) => page.language === lang).map((page) => page.routePath),
       );
 
-      for (const defaultEntry of defaultEntries) {
-        const prefix = languagePrefix(lang, defaultLanguage);
-        const langRoutePath =
-          defaultEntry.routePath === '/' ? prefix : `${prefix}${defaultEntry.routePath}`;
+      for (const defaultPage of defaultPages) {
+        const langRoutePath = prependLanguage(defaultPage.routePath, lang, defaultLanguage);
 
         if (!existingRoutePaths.has(langRoutePath)) {
-          allEntries.push({
+          allPages.push({
             language: lang,
-            segments: defaultEntry.segments,
             routePath: langRoutePath,
-            filePath: defaultEntry.filePath,
-            isIndex: defaultEntry.isIndex,
+            filePath: defaultPage.filePath,
+            shownPath: defaultPage.shownPath,
             isFallback: true,
           });
         }
@@ -184,7 +140,7 @@ export async function loadContent(
     }
   }
 
-  allEntries.sort((a, b) => a.routePath.localeCompare(b.routePath));
+  allPages.sort((a, b) => a.routePath.localeCompare(b.routePath));
 
-  return { entries: allEntries, languages: activeLanguages };
+  return { entries: allPages, languages: activeLanguages };
 }

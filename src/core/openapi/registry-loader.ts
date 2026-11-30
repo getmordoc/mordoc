@@ -36,7 +36,7 @@ function validateEntry(raw: unknown, location: string): ApiRegistryEntry {
   }
 
   // The characters of the id are checked by `validateEntryNames`, which
-  // `prepareApiFiles` calls, with the route prefix it makes.
+  // `prepareApiPages` calls, with the route prefix it makes.
   const id = obj.id as string;
 
   return {

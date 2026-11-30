@@ -86,6 +86,20 @@ export interface ApiRegistry {
  */
 export type OpenApiDocument = Record<string, unknown>;
 
+/** One API page in one language, as `prepareApiPages` gives it, before it is built. */
+export interface ApiPage {
+  /** The path of the page, such as `/api/shop/create-payment` or `/de/api/shop/create-payment`. */
+  routePath: string;
+  language: string;
+  /** True for the page in another language, a copy of the one in the default language. */
+  isFallback: boolean;
+  /** The id of its API in `config/api.yaml`, such as `shop`. */
+  apiId: string;
+  /** The spec file as the author sees it, such as `api/specs/shop.yaml`. */
+  specPath: string;
+  operationId: string;
+}
+
 /** One registry entry after its spec has been loaded, validated and bundled. */
 export interface ResolvedSpec {
   id: string;
