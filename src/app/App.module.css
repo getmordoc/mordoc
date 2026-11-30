@@ -9,7 +9,7 @@
    App only reads them.
    ============================================================ */
 :root {
-  --header-area-bg: #ffffff;
+  --header-area-bg: #fafafa;
   --sidenav-area-bg: #ffffff;
   --sidenav-area-width: 16rem;
 }
