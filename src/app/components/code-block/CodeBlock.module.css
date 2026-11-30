@@ -5,6 +5,7 @@
 :root {
   --cb-bg: #eeeeee;
   --cb-code-bg: #fafafa;
+  --cb-hover-bg: rgba(0, 0, 0, 0.06);
   --cb-border: var(--color-border);
   --cb-radius: 10px;
   --cb-copy-button-radius: 4px;
@@ -14,6 +15,7 @@
 :global(.dark) {
   --cb-bg: #121212;
   --cb-code-bg: #1e1e1e;
+  --cb-hover-bg: rgba(255, 255, 255, 0.08);
 }
 
 /* ── Wrapper ────────────────────────────────────────────────── */
@@ -73,7 +75,7 @@
 }
 
 .copyButton:hover {
-  background-color: var(--color-bg-hover);
+  background-color: var(--cb-hover-bg);
   color: var(--color-fg);
 }
 
@@ -96,8 +98,8 @@
   flex: 1 1 auto;
   min-height: 0;
   font-family: var(--font-mono);
-  font-size: 0.875rem;
-  line-height: 1.7;
+  font-size: 0.8125rem;
+  line-height: 1.46;
 }
 
 .pre code {
@@ -122,8 +124,8 @@
   overflow-y: auto;
   max-height: var(--cb-max-height);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
-  line-height: 1.7;
+  font-size: 0.8125rem;
+  line-height: 1.46;
 }
 
 .plain code {

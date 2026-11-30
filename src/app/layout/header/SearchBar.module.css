@@ -92,7 +92,7 @@
   border: 1px solid var(--search-bar-border);
   border-radius: var(--search-bar-kbd-radius);
   background: var(--search-bar-kbd-bg);
-  font-family: ui-monospace, "JetBrains Mono", "Cascadia Code", "Fira Code", monospace;
+  font-family: var(--font-mono);
   font-size: var(--search-bar-kbd-font-size);
   font-weight: 500;
   color: var(--search-bar-fg);
