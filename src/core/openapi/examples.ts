@@ -3,7 +3,16 @@ import { join } from 'node:path';
 import type { ExampleView, OpenApiDocument } from '../../types/api.js';
 import type { Diagnostics } from './diagnostics.js';
 import { isObject, mergeAllOf, resolveSchema, type Schema } from './schema-walk.js';
-import { humanizeKey } from './slug.js';
+
+/**
+ * Turns an example key into a display label: `bank-transfer` → "Bank transfer",
+ * `402-declined` → "402 declined".
+ */
+function humanizeKey(key: string): string {
+  const words = key.replace(/[-_.]+/g, ' ').trim();
+  if (words === '') return key;
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /** Directory holding authored example payloads, relative to the project root. */
 export const EXAMPLES_DIR = join('api', 'examples');

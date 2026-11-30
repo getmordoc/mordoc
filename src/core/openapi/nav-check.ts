@@ -1,19 +1,22 @@
-import type { OperationView, ResolvedSpec } from '../../types/api.js';
+import type { OperationView } from '../../types/api.js';
 import type { SidenavConfig, SidenavItem } from '../../types/navigation.js';
 import type { NavigationConfig } from '../../types/pipeline.js';
 import type { Diagnostics } from './diagnostics.js';
 
 /**
- * Resolves `operation:` references in hand-authored navigation, and runs the
- * two checks that make hand-authoring safe.
+ * Resolves `operation:` references in hand-authored navigation, and warns
+ * about operations that the navigation leaves out. A `path:` in the
+ * navigation, also one to an API page, is checked with every other content
+ * link, by `prepareContentLinks`.
  *
  * Navigation is hand-authored, exactly like guides — there is no generated
  * nav, no expansion node, and the spec does not influence the sidebar at
  * all. But guides and API operations differ in one way that matters:
  * **guide pages are created by the person editing the nav, while operations
  * arrive from someone else's codegen, often in another repo, without the
- * docs team being told.** That asymmetry is what earns these two guards,
- * which guides never needed.
+ * docs team being told.** That asymmetry is what earns the error for an
+ * unknown operation and the warning for an unlinked one, which guides never
+ * needed.
  */
 
 /** Walks every sidenav tree in a navigation config, whatever its kind. */
@@ -37,16 +40,13 @@ export interface ApiNavigationInput {
   navigation: NavigationConfig;
   /** Every built operation, all languages. */
   operations: OperationView[];
-  /** Route paths of authored pages in the default language. */
-  pageRoutes: Set<string>;
-  specs: ResolvedSpec[];
   defaultLanguage: string;
   diagnostics: Diagnostics;
 }
 
 /**
- * Rewrites `operation: createPayment` into the route it names, then
- * validates the result.
+ * Rewrites `operation: createPayment` into the route it names, then warns
+ * about operations without an entry.
  *
  * Resolution happens here rather than inside `loadNavigation` so that
  * loader keeps its current signature and its independent-HMR contract — it
@@ -59,7 +59,7 @@ export interface ApiNavigationInput {
  * `Sidenav` renders it with no knowledge that an operation was involved.
  */
 export function applyApiNavigation(input: ApiNavigationInput): void {
-  const { navigation, operations, pageRoutes, specs, defaultLanguage, diagnostics } = input;
+  const { navigation, operations, defaultLanguage, diagnostics } = input;
 
   const byOperationId = new Map<string, OperationView>();
   for (const view of operations) {
@@ -89,30 +89,6 @@ export function applyApiNavigation(input: ApiNavigationInput): void {
       // It is a literal string either way, so the existing
       // config/navigation/translations/<lang>.yaml mechanism translates it.
       if (!item.label) item.label = view.summary;
-    }),
-  );
-
-  // --- dangling internal paths under an API prefix — fail -------------------
-  const operationRoutes = new Set(
-    operations.filter((v) => v.language === defaultLanguage).map((v) => v.routePath),
-  );
-  const apiPrefixes = specs.map((s) => s.routePrefix).filter((p) => p !== '');
-
-  eachTree(navigation, (tree) =>
-    eachItem(tree, (item) => {
-      const path = item.path;
-      if (!path || /^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('//')) return;
-      // Scoped to routes inside an API area on purpose. A stale `path:` in a
-      // guide sidenav is pre-existing behaviour this feature has no business
-      // changing; a stale one under an API prefix is exactly the breakage
-      // an upstream `operationId` rename causes, which is what this check is for.
-      if (!apiPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return;
-      if (operationRoutes.has(path) || pageRoutes.has(path)) return;
-      diagnostics.fail(
-        `Navigation entry "${item.label}" points at "${path}", which is not a route. ` +
-          `Reference operations by "operation: <operationId>" rather than by path so ` +
-          `slugs stay correct when the spec changes.`,
-      );
     }),
   );
 
@@ -175,7 +151,7 @@ export function checkRouteCollisions(
     if (previous && previous !== view.operationId) {
       diagnostics.fail(
         `Route collision at "${view.routePath}": operations "${previous}" and ` +
-          `"${view.operationId}" produce the same slug.`,
+          `"${view.operationId}" produce the same path.`,
       );
       continue;
     }

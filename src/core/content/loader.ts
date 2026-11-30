@@ -20,7 +20,7 @@ async function dirExists(dirPath: string): Promise<boolean> {
  * The start of the paths of the pages in a language, in lowercase, such as
  * `/pt-br` for `pt-BR`; none for the default language.
  */
-function languagePrefix(language: string, defaultLanguage: string): string {
+export function languagePrefix(language: string, defaultLanguage: string): string {
   return language === defaultLanguage ? '' : `/${language.toLowerCase()}`;
 }
 
@@ -49,15 +49,13 @@ function buildEntry(
       : withoutExt.replace(/\/index$/, '').split('/')
     : withoutExt.split('/');
 
-  const slug = isIndex ? 'index' : names[names.length - 1];
-
   // The path of a page is lowercase, also its language: `pt-BR/Guide.md`
   // gets `/pt-br/guide`. The file keeps its name.
   const segments = names.map((name) => name.toLowerCase());
   const prefix = languagePrefix(language, defaultLanguage);
   const routePath = segments.length === 0 ? prefix || '/' : `${prefix}/${segments.join('/')}`;
 
-  return { language, segments, routePath, filePath, slug, isIndex };
+  return { language, segments, routePath, filePath, isIndex };
 }
 
 /**
@@ -178,7 +176,6 @@ export async function loadContent(
             segments: defaultEntry.segments,
             routePath: langRoutePath,
             filePath: defaultEntry.filePath,
-            slug: defaultEntry.slug,
             isIndex: defaultEntry.isIndex,
             isFallback: true,
           });

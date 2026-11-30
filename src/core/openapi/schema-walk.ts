@@ -2,7 +2,13 @@ import Markdoc from '@markdoc/markdoc';
 import type { Config, RenderableTreeNode } from '@markdoc/markdoc';
 import { createArticleMarkdocConfig } from '../content/schema/index.js';
 import { createSlugger } from '../content/slug.js';
-import type { DescriptionSource, FieldView, OpenApiDocument } from '../../types/api.js';
+import type { ContentValidator } from '../content/content-validator.js';
+import type {
+  DescriptionSource,
+  FieldView,
+  OpenApiDocument,
+  ResolvedSpec,
+} from '../../types/api.js';
 
 /**
  * Walks a bundled OpenAPI schema into the flat `FieldView[]` the UI renders.
@@ -28,11 +34,19 @@ export type SchemaDocLookup = (
   relPath: string,
 ) => RenderableTreeNode | null;
 
+/**
+ * Renders a spec `description` string into a tree, so prose reads the same
+ * everywhere. `place` says where the description is, such as
+ * `operation createPayment`, for its problems.
+ */
+type MarkdownRenderer = (markdown: string, place: string) => RenderableTreeNode | null;
+
 interface WalkOptions {
   document: OpenApiDocument;
-  /** Renders a spec `description` string into a tree, so prose reads the same everywhere. */
-  renderMarkdown: (markdown: string) => RenderableTreeNode | null;
+  renderMarkdown: MarkdownRenderer;
   lookupSchemaDoc: SchemaDocLookup;
+  /** The operation whose fields are walked, such as `operation createPayment`, for the place of a description. */
+  place: string;
 }
 
 interface Frame {
@@ -77,18 +91,30 @@ export function createApiDescriptionMarkdocConfig(): Config {
 }
 
 /**
- * Renders a spec `description` string through the full Markdoc pipeline.
+ * Makes the renderer of the descriptions in one spec file, through the full
+ * Markdoc pipeline.
  *
  * Spec descriptions are CommonMark by the OpenAPI specification, so they get
  * the same treatment as authored prose — a list or a link in a generated
- * description renders as a list or a link, not as literal asterisks.
+ * description renders as a list or a link, not as literal asterisks — and
+ * are validated like it. A component schema's field is rendered for every
+ * operation that uses it, so each description is validated once at each
+ * place, and its problems are listed once.
  */
 export function makeMarkdownRenderer(
   config: Config,
-): (markdown: string) => RenderableTreeNode | null {
-  return (markdown: string) => {
+  spec: ResolvedSpec,
+  validator: ContentValidator,
+): MarkdownRenderer {
+  const validated = new Set<string>();
+  return (markdown, place) => {
     if (typeof markdown !== 'string' || markdown.trim() === '') return null;
     const ast = Markdoc.parse(markdown);
+    const key = `${place}\u0000${markdown}`;
+    if (!validated.has(key)) {
+      validated.add(key);
+      validator.validateSpecDescription(ast, config, spec.filePath, place);
+    }
     const scoped: Config = {
       ...config,
       variables: { ...(config.variables ?? {}), slugger: createSlugger() },
@@ -370,13 +396,19 @@ function resolveDescription(
   schema: Schema,
   schemaName: string | null,
   relPath: string,
+  path: string,
 ): { description: RenderableTreeNode | null; source: DescriptionSource } {
   const authored = opts.lookupSchemaDoc(schemaName, relPath);
   if (authored) return { description: authored, source: 'schema-doc' };
 
   const raw = schema.description;
+  // A field of a component schema is named by its schema, which every
+  // operation that uses it shares; any other field by its operation.
+  const place = schemaName
+    ? `schema ${schemaName}, field ${relPath}`
+    : `${opts.place}, field ${path}`;
   return {
-    description: typeof raw === 'string' ? opts.renderMarkdown(raw) : null,
+    description: typeof raw === 'string' ? opts.renderMarkdown(raw, place) : null,
     source: 'spec',
   };
 }
@@ -427,6 +459,7 @@ function buildField(
     merged,
     parent.schemaName,
     joinPath(parent.relPath, name),
+    path,
   );
 
   const field: FieldView = {

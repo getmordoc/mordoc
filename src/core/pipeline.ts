@@ -19,7 +19,7 @@ import fs from 'node:fs/promises';
 export { loadNavTranslations, loadHeaderLinks, loadFooterConfig };
 import type { ContentEntry, LinkTargets, PageMeta, TransformedPage } from '../types/content.js';
 import type { MordocData, NavigationConfig, ShellData } from '../types/pipeline.js';
-import type { ApiRegistry, OperationView } from '../types/api.js';
+import type { OperationView } from '../types/api.js';
 import { beginStep } from './reporter.js';
 
 /**
@@ -48,23 +48,6 @@ async function loadApiModule(projectRoot: string): Promise<ApiModule | null> {
 }
 
 /**
- * The start of the paths of the API pages, such as `/api/shop`, also in each
- * other language, such as `/de/api/shop`, as the API pages get them.
- */
-function findApiPrefixes(
-  api: ApiModule,
-  registry: ApiRegistry,
-  languages: string[],
-  defaultLanguage: string,
-): string[] {
-  return registry.entries.flatMap((entry) => {
-    const prefix = api.routePrefixFor(entry.id, entry.routePrefix);
-    const others = languages.filter((lang) => lang !== defaultLanguage);
-    return [prefix, ...others.map((lang) => `/${lang}${prefix}`)];
-  });
-}
-
-/**
  * Loads the project's navigation configuration.
  *
  * If `config/navigation/topnav.yaml` exists, every sidenav file it
@@ -90,13 +73,17 @@ export async function loadNavigation(projectRoot: string): Promise<NavigationCon
  * Stages, in order:
  *   1. Load every config file (site, language, navigation, assets).
  *   2. Discover content files and build the route manifest.
- *   3. Parse each markdown file into frontmatter + Markdoc AST.
- *   4. Transform each AST into a renderable tree with TOC.
- *   5. For projects with `config/api.yaml`: load and bundle the specs,
- *      discover and parse enrichment under `api/enrichment/`, join them into
- *      `OperationView`s, and run the navigation checks. Skipped entirely —
- *      module never imported — otherwise.
- *   6. Print the problems in the pages and the enrichment files as one
+ *   3. For projects with `config/api.yaml`: check the names of the APIs, load
+ *      and bundle the specs and give each API page its path, so every path
+ *      is known before a link is checked.
+ *   4. Prepare the links in the navigation, the header and the footer.
+ *   5. Parse each markdown file into frontmatter + Markdoc AST, and transform
+ *      it into a renderable tree with TOC.
+ *   6. For projects with `config/api.yaml`: parse the enrichment under
+ *      `api/enrichment/`, join it with the specs into `OperationView`s, and
+ *      resolve `operation:` entries in the navigation. Steps 3 and 6 are
+ *      skipped entirely — module never imported — otherwise.
+ *   7. Print the problems in the pages and the enrichment files as one
  *      list, and stop when `failOnContentErrors` is set and one of them is
  *      an error. When a stage throws, its error is added to the list and
  *      the run stops after the list.
@@ -158,6 +145,20 @@ async function runStages(
     report,
   );
 
+  // The API files are prepared right after the content files, so the paths
+  // of the API pages are known before a link is checked.
+  const api = await loadApiModule(projectRoot);
+  const registry = api ? await api.loadApiRegistry(projectRoot) : null;
+  const preparedApis =
+    api && registry
+      ? await api.prepareApiFiles({
+          projectRoot,
+          registry,
+          defaultLanguage: site.defaultLanguage,
+          languages: contentMap.languages,
+        })
+      : null;
+
   const translations = await loadNavTranslations(
     projectRoot,
     language?.languages ?? [site.defaultLanguage],
@@ -166,17 +167,12 @@ async function runStages(
   const headerLinks = await loadHeaderLinks(projectRoot);
   const footer = await loadFooterConfig(projectRoot);
 
-  // The API registry is read before the pages, because a link to an API
-  // page stays as written.
-  const api = await loadApiModule(projectRoot);
-  const registry = api ? await api.loadApiRegistry(projectRoot) : null;
   const linkTargets: LinkTargets = {
-    pagePaths: contentMap.entries.map((entry) => entry.routePath),
+    pagePaths: [
+      ...contentMap.entries.map((entry) => entry.routePath),
+      ...(preparedApis?.pagePaths ?? []),
+    ],
     publicFiles: await findPublicFiles(projectRoot),
-    apiPrefixes:
-      api && registry
-        ? findApiPrefixes(api, registry, contentMap.languages, site.defaultLanguage)
-        : [],
   };
   const linkConfig = { navigation, headerLinks, footer, translations };
   for (const problem of prepareContentLinks(linkConfig, linkTargets, projectRoot)) {
@@ -189,19 +185,20 @@ async function runStages(
   const transformedContent = transformContent(parsedContent, variables, linkTargets, validator);
   configStep.done('config & content loaded');
 
-  // Runs after navigation and content are both in hand, because the
-  // navigation checks compare the spec's operations against the authored nav
-  // tree and resolve `operation:` references into routes. `navigation` is
+  // Runs after navigation and content are both in hand, because it resolves
+  // `operation:` references into routes and warns about operations the nav
+  // leaves out. `navigation` is
   // mutated in place by that pass; `loadNavigation` itself is untouched and
   // keeps its independent-HMR contract.
   const apiResult =
-    api && registry
+    api && preparedApis
       ? await api.runApiStages({
           projectRoot,
-          registry,
+          prepared: preparedApis,
           contentMap,
           navigation,
           variables,
+          linkTargets,
           defaultLanguage: site.defaultLanguage,
           languages: contentMap.languages,
           verbose,

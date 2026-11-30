@@ -5,12 +5,13 @@ import type { Node, RenderableTreeNode } from '@markdoc/markdoc';
  * after the pages are known.
  */
 export interface LinkTargets {
-  /** The path of every page, also the fallback pages, such as `/guide` or `/de/guide`. */
+  /**
+   * The path of every page, also the fallback pages and the API pages, such
+   * as `/guide`, `/de/guide` or `/api/shop/create-payment`.
+   */
   pagePaths: string[];
   /** The path of every file in `public`, in its own letter case, such as `/images/Logo.png`. */
   publicFiles: string[];
-  /** The start of the paths of the API pages in each language, such as `/api/shop` or `/de/api/shop`. */
-  apiPrefixes: string[];
 }
 
 /** A single content page discovered on disk. */
@@ -27,8 +28,6 @@ export interface ContentEntry {
   routePath: string;
   /** Absolute path to the .md file on disk. */
   filePath: string;
-  /** Slug of the file (filename without extension, e.g. "install-code-editor"). */
-  slug: string;
   /** Whether this is an index page (index.md). */
   isIndex: boolean;
   /**

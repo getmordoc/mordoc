@@ -1,0 +1,6 @@
+{
+  "name": "API names",
+  "description": "A test site with an API id, route prefix and operationId that can't make a path.",
+  "baseUrl": "https://api-names.example.com",
+  "defaultLanguage": "en"
+}

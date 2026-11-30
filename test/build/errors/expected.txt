@@ -27,6 +27,12 @@ content/en/broken-links.md:5  error  The link '/old-page' leads to no page.
 content/en/broken-links.md:6  error  The link './my-first-page.md' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
 content/en/broken-links.md:7  error  The link 'my-first-page' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
 content/en/broken-links.md:8  error  The link 'example.com' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
+content/en/broken-links.md:9  error  The link '/api/shop/old-operation' leads to no page.
 config/navigation/sidenav.yaml  error  The link '/old-page' leads to no page.
+config/navigation/sidenav.yaml  error  The link '/api/shop/old-operation' leads to no page.
 config/navigation/headernav.yaml  error  The link '/old-page' leads to no page.
 config/navigation/footer.yaml  error  The link '/old-page' leads to no page.
+api/enrichment/shop/operations/listItems.md:7  error  The link '/old-page' leads to no page.
+api/specs/shop.yaml  error  operation listItems, parameter limit: The link 'guide' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
+api/specs/shop.yaml  critical  operation listItems, parameter limit: Undefined tag: 'banner'
+api/specs/shop.yaml  error  schema Item, field name: The link '/Old-Item' leads to no page.

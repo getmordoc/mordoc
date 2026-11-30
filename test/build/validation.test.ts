@@ -2,7 +2,15 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -240,6 +248,40 @@ test('pages get their path in lowercase, also the language', (t) => {
   assert.match(sitemap, /<loc>https:\/\/links\.example\.com\/pt-br\/guide\/image_sizes<\/loc>/);
 });
 
+test('API pages get their path in lowercase, also the id and the language', (t) => {
+  const dir = copySite(t, 'links');
+  const { exitCode, problems } = build(dir);
+
+  assert.deepEqual(problems, []);
+  assert.equal(exitCode, 0);
+  // The API has the id 'Shop', and the site the languages 'en' and 'pt-BR'.
+  for (const file of ['api/shop/list-items/index.html', 'pt-br/api/shop/list-items/index.html']) {
+    assert.ok(existsSync(path.join(dir, 'dist', file)), file);
+  }
+});
+
+test("an API id, route prefix or operationId that can't make a path stops the build", () => {
+  const { exitCode, output } = build(testSite('api-names'));
+
+  const rule = 'the digits 0-9, hyphens and underscores, and must start with a letter or a digit.';
+  assert.ok(
+    output.includes(
+      `config/api.yaml: the id "_shop" may only use the letters a-z and A-Z, ${rule}`,
+    ),
+  );
+  assert.ok(
+    output.includes(
+      `config/api.yaml: each part of the route prefix "/my api" of the API "orders" may only use the letters a-z and A-Z, ${rule}`,
+    ),
+  );
+  assert.ok(
+    output.includes(
+      'api/specs/payments.yaml: the operationId "支払い作成" of POST /payments may only use the letters a-z and A-Z, the digits 0-9, hyphens, underscores and dots, and must start with a letter or a digit.',
+    ),
+  );
+  assert.equal(exitCode, 1);
+});
+
 test('content links in pages are lowercase in the built site', (t) => {
   const dir = copySite(t, 'links');
   const { exitCode, problems } = build(dir);
@@ -258,6 +300,24 @@ test('content links in pages are lowercase in the built site', (t) => {
   // pt-BR has no links.md, so its page shows the English page.
   assert.match(page, /href="\/pt-br\/links"/);
   assert.doesNotMatch(page, /href="[^"]*Image_Sizes/);
+});
+
+test('links in the texts of an API page are lowercase in the built site', (t) => {
+  const dir = copySite(t, 'links');
+  const { exitCode, problems } = build(dir);
+
+  assert.deepEqual(problems, []);
+  assert.equal(exitCode, 0);
+  const built = readFileSync(
+    path.join(dir, 'dist', 'api', 'shop', 'list-items', 'index.html'),
+    'utf-8',
+  );
+  // An API page has articles inside its article, so it is taken up to its last end.
+  const page = built.slice(built.indexOf('<article'), built.lastIndexOf('</article>'));
+  // The link in the enrichment file, and the one in the description of a parameter in the spec.
+  assert.equal(page.match(/href="\/guide\/image_sizes"/g)?.length, 2);
+  assert.match(page, /href="\/api\/shop\/list-items"/);
+  assert.doesNotMatch(page, /href="[^"]*(Image_Sizes|List-Items)/);
 });
 
 /** The part of a built page in the first element with this tag, such as `footer`. */
