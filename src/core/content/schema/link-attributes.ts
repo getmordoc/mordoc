@@ -3,12 +3,12 @@ import { prepareContentLink } from '../content-links.js';
 import type { LinkTargets } from '../../../types/content.js';
 
 /**
- * The link targets that `transformContent` puts in the config's variables.
- * The texts for the API reference don't get them yet, so their links stay
- * as written; the API ticket passes them too, and this exception goes.
+ * The link targets in the config's variables, which every Markdoc text gets:
+ * the pages from `transformContent`, and the texts for the API reference
+ * from the API stages.
  */
-function linkTargets(config: Config): LinkTargets | undefined {
-  return config.variables?.linkTargets as LinkTargets | undefined;
+function linkTargets(config: Config): LinkTargets {
+  return config.variables?.linkTargets as LinkTargets;
 }
 
 /**
@@ -21,16 +21,14 @@ export function contentLinkProblems(
   config: Config,
   attribute: string,
 ): ValidationError[] {
-  const targets = linkTargets(config);
   const link = node.transformAttributes(config)[attribute];
-  if (!targets || typeof link !== 'string') return [];
-  const { problem } = prepareContentLink(link, targets);
+  if (typeof link !== 'string') return [];
+  const { problem } = prepareContentLink(link, linkTargets(config));
   return problem ? [{ id: 'content-link', level: 'error', message: problem }] : [];
 }
 
 /** The link as the built site uses it, for a schema's `transform`; a link with a problem stays as written. */
 export function preparedContentLink(link: unknown, config: Config): unknown {
-  const targets = linkTargets(config);
-  if (!targets || typeof link !== 'string') return link;
-  return prepareContentLink(link, targets).link ?? link;
+  if (typeof link !== 'string') return link;
+  return prepareContentLink(link, linkTargets(config)).link ?? link;
 }

@@ -90,10 +90,15 @@ export type OpenApiDocument = Record<string, unknown>;
 export interface ResolvedSpec {
   id: string;
   /**
-   * The registry entry's `routePrefix` if set, else `/api/<id>`. See
-   * `routePrefixFor` in `slug.ts`.
+   * The registry entry's `routePrefix` if set, else `/api/<id>`, in
+   * lowercase. See
+   * `apiRoutePrefix` in `api-paths.ts`.
    */
   routePrefix: string;
+  /** Absolute path of the spec file, for the problems in it. */
+  filePath: string;
+  /** The spec file as the author sees it in a message, such as `api/specs/shop.yaml`. */
+  shownPath: string;
   /**
    * The bundled document — external file `$ref`s inlined, internal
    * `#/components/...` pointers left intact.

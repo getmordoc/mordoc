@@ -1,0 +1,12 @@
+openapi: "3.1.0"
+info:
+  title: Payments API
+  version: "1.0.0"
+paths:
+  /payments:
+    post:
+      summary: Create a payment
+      operationId: 支払い作成
+      responses:
+        "201":
+          description: The payment.

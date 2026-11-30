@@ -7,6 +7,41 @@ paths:
     get:
       summary: List items
       operationId: listItems
+      parameters:
+        - name: limit
+          in: query
+          description: "A link without a slash at the start: [guide](guide). An unknown tag: {% banner %}Text{% /banner %}"
+          schema:
+            type: integer
       responses:
         "200":
           description: The items.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+  /items/{id}:
+    get:
+      summary: Get an item
+      operationId: getItem
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The item, whose schema is shared with listItems, so its problem is listed once.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+components:
+  schemas:
+    Item:
+      type: object
+      properties:
+        name:
+          type: string
+          description: A link to a page that doesn't exist, [old item](/Old-Item).

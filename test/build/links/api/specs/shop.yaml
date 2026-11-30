@@ -7,6 +7,12 @@ paths:
     get:
       summary: List items
       operationId: listItems
+      parameters:
+        - name: size
+          in: query
+          description: The size of the images, as on [image sizes](/Guide/Image_Sizes).
+          schema:
+            type: string
       responses:
         "200":
           description: The items.

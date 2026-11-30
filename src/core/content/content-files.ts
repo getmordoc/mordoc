@@ -2,12 +2,10 @@ import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import type { BuildProblem } from '../build-report.js';
+import { isValidName, NAME_RULE } from '../names.js';
 
 /** The folder in the project that holds a folder of pages for each language. */
 export const CONTENT_DIR = 'content';
-
-/** A name of a page, without `.md`, or of a folder that Mordoc accepts. */
-const VALID_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
 /**
  * Says whether a file or folder name is hidden: a name that starts with a
@@ -124,12 +122,12 @@ function prepareContentFile(file: string, folder: ContentFolder): PreparedConten
   const problems: BuildProblem[] = [];
   names[names.length - 1] = fileName.slice(0, -'.md'.length);
   names.forEach((name, i) => {
-    if (VALID_NAME.test(name)) return;
+    if (isValidName(name)) return;
     const path = i < names.length - 1 ? names.slice(0, i + 1).join('/') : file;
     problems.push({
       file: absolutePath(folder, path),
       level: 'error',
-      message: `The name '${name}' may only use the letters a-z and A-Z, the digits 0-9, hyphens and underscores, and must start with a letter or a digit.`,
+      message: `The name '${name}' ${NAME_RULE}.`,
     });
   });
 

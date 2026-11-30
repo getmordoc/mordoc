@@ -5,6 +5,7 @@ import { createArticleMarkdocConfig } from '../content/schema/index.js';
 import type { ContentValidator } from '../content/content-validator.js';
 import { createSlugger } from '../content/slug.js';
 import { CONDITIONAL_BADGE } from './badges.js';
+import type { LinkTargets } from '../../types/content.js';
 import type {
   Badge,
   EnrichmentEntry,
@@ -335,18 +336,23 @@ function createApiEnrichmentMarkdocConfig(): Config {
  *
  * @param variables - `config/variables.yaml`, so `{{ $VAR }}` resolves in
  *   enrichment prose exactly as it does in guides.
+ * @param linkTargets - What a link can lead to, so links are checked and
+ *   lowercased exactly as they are in guides.
  * @param validator - Validates every enrichment file of this run.
  */
 export async function parseApiDocs(
   entries: EnrichmentEntry[],
   variables: Record<string, unknown>,
+  linkTargets: LinkTargets,
   diagnostics: Diagnostics,
   validator: ContentValidator,
 ): Promise<Map<string, ParsedEnrichment>> {
   const base = createApiEnrichmentMarkdocConfig();
+  // `linkTargets` is spread last so a user variable with that name can't
+  // replace it, as in `transformContent`.
   const config: Config = {
     ...base,
-    variables: { ...(base.variables ?? {}), ...variables },
+    variables: { ...(base.variables ?? {}), ...variables, linkTargets },
   };
 
   const out = new Map<string, ParsedEnrichment>();

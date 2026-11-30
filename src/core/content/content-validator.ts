@@ -61,4 +61,21 @@ export class ContentValidator {
   validate(ast: Node, config: Config): void {
     for (const result of Markdoc.validate(ast, config)) this.report.add(toBuildProblem(result));
   }
+
+  /**
+   * Validates one description in a spec file, such as the description of an
+   * operation. The description is parsed on its own, so Markdoc's line
+   * counts from its start, not from the start of the spec file: the problem
+   * names the spec file without a line, and the place of the description
+   * before its message, such as `operation createPayment: …`.
+   */
+  validateSpecDescription(ast: Node, config: Config, specFile: string, place: string): void {
+    for (const result of Markdoc.validate(ast, config)) {
+      this.report.add({
+        file: specFile,
+        level: result.error.level,
+        message: `${place}: ${result.error.message}`,
+      });
+    }
+  }
 }

@@ -1,3 +1,3 @@
 specs:
-  - id: shop
+  - id: Shop
     spec: shop.yaml
