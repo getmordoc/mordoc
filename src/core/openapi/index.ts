@@ -1,8 +1,8 @@
-import type { ApiRegistry, OperationView } from '../../types/api.js';
-import type { ContentMap, LinkTargets } from '../../types/content.js';
+import type { ApiPage, ApiRegistry, OperationView } from '../../types/api.js';
+import type { LinkTargets } from '../../types/content.js';
 import type { NavigationConfig } from '../../types/pipeline.js';
 import type { ContentValidator } from '../content/content-validator.js';
-import { languagePrefix } from '../content/loader.js';
+import { prependLanguage } from '../page-paths.js';
 import { Diagnostics } from './diagnostics.js';
 import {
   buildOperationViews,
@@ -11,7 +11,7 @@ import {
 } from './build-operation-views.js';
 import { loadEnrichment } from './enrichment-loader.js';
 import { parseApiDocs } from './enrichment-parser.js';
-import { applyApiNavigation, checkRouteCollisions } from './nav-check.js';
+import { applyApiNavigation } from './nav-check.js';
 import { validateEntryNames } from './api-paths.js';
 import { loadApiSpecs } from './spec-loader.js';
 
@@ -37,11 +37,11 @@ export interface PreparedApis {
   registry: ApiRegistry;
   /** The specs that loaded, each with its operations. */
   specs: PreparedSpec[];
-  /** The path of each API page in every language, such as `/api/shop/create-payment` or `/de/api/shop/create-payment`. */
-  pagePaths: string[];
+  /** Each API page in every language. */
+  apiPages: ApiPage[];
 }
 
-export interface PrepareApiFilesInput {
+export interface PrepareApiPagesInput {
   projectRoot: string;
   registry: ApiRegistry;
   defaultLanguage: string;
@@ -49,15 +49,15 @@ export interface PrepareApiFilesInput {
 }
 
 /**
- * Prepares the API files, right after the content files, so every path of the
+ * Prepares the API pages, right after the content pages, so every path of the
  * site is known before a link is checked: checks the names that make the
  * paths of the API pages, loads the specs, collects their operations once,
- * and gives the path of each API page in every language, in lowercase.
+ * and gives each API page in every language, with its path in lowercase.
  *
  * Problems are recorded in the returned `diagnostics`, not thrown, so a spec
  * that can't be loaded doesn't keep the pages from being checked.
  */
-export async function prepareApiFiles(input: PrepareApiFilesInput): Promise<PreparedApis> {
+export async function prepareApiPages(input: PrepareApiPagesInput): Promise<PreparedApis> {
   const { projectRoot, registry, defaultLanguage, languages } = input;
   const diagnostics = new Diagnostics(registry.strict);
 
@@ -68,21 +68,26 @@ export async function prepareApiFiles(input: PrepareApiFilesInput): Promise<Prep
   const loaded = await loadApiSpecs(projectRoot, validRegistry, diagnostics);
   const specs = loaded.map((spec) => ({ spec, operations: collectOperations(spec, diagnostics) }));
 
-  const pagePaths = specs.flatMap(({ operations }) =>
+  const apiPages = specs.flatMap(({ spec, operations }) =>
     operations.flatMap((operation) =>
-      languages.map(
-        (language) => `${languagePrefix(language, defaultLanguage)}${operation.routePath}`,
-      ),
+      languages.map((language) => ({
+        routePath: prependLanguage(operation.routePath, language, defaultLanguage),
+        language,
+        isFallback: language !== defaultLanguage,
+        apiId: spec.id,
+        specPath: spec.shownPath,
+        operationId: operation.operationId,
+      })),
     ),
   );
 
-  return { diagnostics, registry: validRegistry, specs, pagePaths };
+  return { diagnostics, registry: validRegistry, specs, apiPages };
 }
 
 export interface RunApiStagesInput {
   projectRoot: string;
+  /** The prepared APIs, with only the API pages that are built. */
   prepared: PreparedApis;
-  contentMap: ContentMap;
   /** Mutated in place: `operation:` references are resolved to routes. */
   navigation: NavigationConfig;
   variables: Record<string, unknown>;
@@ -104,7 +109,7 @@ export interface RunApiStagesResult {
 
 /**
  * Runs stage B, then C and D, then resolves the navigation, then reports.
- * Stage A, loading the specs, ran earlier, in `prepareApiFiles`.
+ * Stage A, loading the specs, ran earlier, in `prepareApiPages`.
  *
  * Diagnostics are collected across every stage and flushed once at the end,
  * so a spec with twenty problems reports all twenty instead of making the
@@ -116,7 +121,6 @@ export async function runApiStages(input: RunApiStagesInput): Promise<RunApiStag
   const {
     projectRoot,
     prepared,
-    contentMap,
     navigation,
     variables,
     linkTargets,
@@ -126,7 +130,7 @@ export async function runApiStages(input: RunApiStagesInput): Promise<RunApiStag
     validator,
   } = input;
 
-  const { diagnostics, registry, specs: preparedSpecs } = prepared;
+  const { diagnostics, registry, specs: preparedSpecs, apiPages } = prepared;
   const specs = preparedSpecs.map(({ spec }) => spec);
 
   const enrichmentEntries = await loadEnrichment(projectRoot, registry);
@@ -147,6 +151,7 @@ export async function runApiStages(input: RunApiStagesInput): Promise<RunApiStag
     defaultLanguage,
     variables,
     linkTargets,
+    apiPages,
     diagnostics,
     validator,
   });
@@ -155,7 +160,11 @@ export async function runApiStages(input: RunApiStagesInput): Promise<RunApiStag
   // fail: an upstream `operationId` rename would otherwise turn docs CI red
   // and block every unrelated deploy until the docs team reconciled
   // filenames they were never told had changed.
-  const knownOperations = new Set(operations.map((v) => `${v.specId}/${v.operationId}`));
+  const knownOperations = new Set(
+    preparedSpecs.flatMap(({ spec, operations: collected }) =>
+      collected.map((operation) => `${spec.id}/${operation.operationId}`),
+    ),
+  );
   const knownSchemas = new Set<string>();
   for (const spec of specs) {
     const components = spec.document.components;
@@ -181,14 +190,11 @@ export async function runApiStages(input: RunApiStagesInput): Promise<RunApiStag
     );
   }
 
-  const allPageRoutes = new Set(contentMap.entries.map((e) => e.routePath));
-
-  // Both steps compare against the set of operations that exist. If a spec
-  // failed to load that set is empty through no fault of the nav, so running
-  // them would bury the real cause under one unknown-operation error per
-  // entry. Report the cause; the nav is checked on the next run.
+  // The navigation is compared against the set of operations that exist. If
+  // a spec failed to load that set is empty through no fault of the nav, so
+  // resolving it would bury the real cause under one unknown-operation error
+  // per entry. Report the cause; the nav is checked on the next run.
   if (!diagnostics.hasFailures) {
-    checkRouteCollisions(operations, allPageRoutes, diagnostics);
     applyApiNavigation({ navigation, operations, defaultLanguage, diagnostics });
   }
 

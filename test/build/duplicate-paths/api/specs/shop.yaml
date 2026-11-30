@@ -1,0 +1,26 @@
+openapi: "3.1.0"
+info:
+  title: Shop API
+  version: "1.0.0"
+paths:
+  /payments:
+    post:
+      summary: Create a payment
+      operationId: createPayment
+      responses:
+        "201":
+          description: The payment.
+  /items:
+    get:
+      summary: List items
+      operationId: listItems
+      responses:
+        "200":
+          description: The items.
+  /items/all:
+    get:
+      summary: List all items
+      operationId: list_items
+      responses:
+        "200":
+          description: All items.

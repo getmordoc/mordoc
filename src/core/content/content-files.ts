@@ -2,7 +2,8 @@ import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import type { BuildProblem } from '../build-report.js';
-import { isValidName, NAME_RULE } from '../names.js';
+import type { ContentPage } from '../../types/content.js';
+import { isValidName, NAME_RULE, prependLanguage } from '../page-paths.js';
 
 /** The folder in the project that holds a folder of pages for each language. */
 export const CONTENT_DIR = 'content';
@@ -57,16 +58,16 @@ export interface ContentFolder {
 export interface PreparedContentFiles {
   /** The errors in the files' names and paths. */
   problems: BuildProblem[];
-  /** The files that become pages: the `.md` files without an error. */
-  files: string[];
+  /** The pages of the `.md` files without an error. */
+  pages: ContentPage[];
 }
 
 /** One checked content file. */
 interface PreparedContentFile {
   /** The errors in its name and path. */
   problems: BuildProblem[];
-  /** The path of its page in lowercase; none when it doesn't become a page. */
-  path?: string;
+  /** Its page; none when it has an error or isn't a page. */
+  page?: ContentPage;
 }
 
 /** Absolute path of a file or folder below the language folder. */
@@ -80,19 +81,26 @@ function shownPath(language: string, file: string): string {
 }
 
 /**
- * Gives the path of the page a file makes, in lowercase, such as
- * `/guide/setup` for `Guide/Setup.md`, `/setup` for `setup/index.md` and `/`
- * for `index.md`. Two files with the same lowercase path are duplicates.
+ * The page a content file makes: `Guide/Setup.md` in `pt-BR` gives
+ * `/pt-br/guide/setup`, `setup/index.md` gives `/setup`, and `index.md` gives
+ * `/`. The path is lowercase, also its language; the file keeps its name.
  */
-function lowercasePath(file: string): string {
+function contentPage(file: string, folder: ContentFolder): ContentPage {
   const names = file.slice(0, -'.md'.length).split('/');
   if (names[names.length - 1] === 'index') names.pop();
-  return `/${names.join('/')}`.toLowerCase();
+  const path = `/${names.join('/')}`.toLowerCase();
+
+  return {
+    language: folder.language,
+    routePath: prependLanguage(path, folder.language, folder.defaultLanguage),
+    filePath: absolutePath(folder, file),
+    shownPath: shownPath(folder.language, file),
+  };
 }
 
 /**
  * Checks one content file and gives its errors and, when it has none and is
- * a page, the path of its page in lowercase. In this order:
+ * a page, its page. In this order:
  *
  * 1. A file whose name ends in `.md` in another letter case, such as
  *    `Guide.MD`, is an error. Other files, such as images, aren't pages.
@@ -141,49 +149,18 @@ function prepareContentFile(file: string, folder: ContentFolder): PreparedConten
   }
 
   if (problems.length > 0) return { problems };
-  return { problems, path: lowercasePath(file) };
+  return { problems, page: contentPage(file, folder) };
 }
 
 /**
- * Checks that each lowercase path has one file: files with the same path are
- * an error that names all of them, and none of them becomes a page. Gives the
- * errors and the files that become pages.
- *
- * @param filesByPath - The files of one language, by the lowercase path of their page.
- * @param language - Their language, such as `en`.
- */
-function validateUniquePaths(
-  filesByPath: ReadonlyMap<string, string[]>,
-  language: string,
-): PreparedContentFiles {
-  const problems: BuildProblem[] = [];
-  const files: string[] = [];
-  for (const [path, samePath] of filesByPath) {
-    if (samePath.length === 1) {
-      files.push(...samePath);
-      continue;
-    }
-    const list = [...samePath]
-      .sort()
-      .map((file) => shownPath(language, file))
-      .join(', ');
-    problems.push({
-      level: 'error',
-      message: `These pages get the same path '${path}' when letter case is ignored: ${list}.`,
-    });
-  }
-  return { problems, files };
-}
-
-/**
- * Checks each content file of one language with `prepareContentFile`, and
- * then that no two files have the same lowercase path, with
- * `validateUniquePaths`. Gives the errors and the files that become pages: a
- * file with an error doesn't become a page.
+ * Checks each content file of one language with `prepareContentFile`. Gives
+ * the errors and the pages: a file with an error doesn't become a page. Two
+ * pages with the same path are found later, by `checkDuplicatePaths`, with
+ * the API pages and the files in `public`.
  */
 export function prepareContentFiles(folder: ContentFolder): PreparedContentFiles {
   const problems: BuildProblem[] = [];
-  const filesByPath = new Map<string, string[]>();
+  const pages: ContentPage[] = [];
 
   for (const file of folder.files) {
     const prepared = prepareContentFile(file, folder);
@@ -193,11 +170,7 @@ export function prepareContentFiles(folder: ContentFolder): PreparedContentFiles
       const listed = problems.some((p) => p.file === problem.file && p.message === problem.message);
       if (!listed) problems.push(problem);
     }
-    if (prepared.path) {
-      filesByPath.set(prepared.path, [...(filesByPath.get(prepared.path) ?? []), file]);
-    }
+    if (prepared.page) pages.push(prepared.page);
   }
-
-  const unique = validateUniquePaths(filesByPath, folder.language);
-  return { problems: [...problems, ...unique.problems], files: unique.files };
+  return { problems, pages };
 }

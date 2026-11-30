@@ -2,6 +2,7 @@ import type { Config, RenderableTreeNode } from '@markdoc/markdoc';
 import type { ContentValidator } from '../content/content-validator.js';
 import { CONDITIONAL_BADGE } from './badges.js';
 import type {
+  ApiPage,
   EnrichmentField,
   ExampleView,
   FieldView,
@@ -26,7 +27,7 @@ import {
   type Schema,
   type WalkOptions,
 } from './schema-walk.js';
-import { languagePrefix } from '../content/loader.js';
+import { prependLanguage } from '../page-paths.js';
 import { operationRoutePath, validateOperationId } from './api-paths.js';
 
 /**
@@ -398,6 +399,8 @@ export interface BuildOperationViewsInput {
   variables: Record<string, unknown>;
   /** What a link in a description can lead to; the link schemas read it from the variables. */
   linkTargets: LinkTargets;
+  /** The API pages that are built: a view whose path claims a duplicate path isn't. */
+  apiPages: ApiPage[];
   diagnostics: Diagnostics;
   /** Validates the descriptions in the spec files, in the same run as the pages. */
   validator: ContentValidator;
@@ -428,9 +431,11 @@ export async function buildOperationViews(
     defaultLanguage,
     variables,
     linkTargets,
+    apiPages,
     diagnostics,
     validator,
   } = input;
+  const builtPaths = new Set(apiPages.map((page) => page.routePath));
 
   const base = createApiDescriptionMarkdocConfig();
   // `linkTargets` is spread last so a user variable with that name can't
@@ -464,6 +469,9 @@ export async function buildOperationViews(
     };
 
     for (const source of operations) {
+      // Its copies in other languages follow the page in the default
+      // language, so an operation without that page has no page at all.
+      if (!builtPaths.has(source.routePath)) continue;
       const view = buildOperationView({
         source,
         spec,
@@ -473,17 +481,17 @@ export async function buildOperationViews(
         authored: authoredExamples.get(source.operationId) ?? [],
         diagnostics,
       });
-      views.push(view);
-
-      for (const language of languages) {
-        if (language === defaultLanguage) continue;
-        views.push({
-          ...view,
-          language,
-          routePath: `${languagePrefix(language, defaultLanguage)}${view.routePath}`,
-          isFallback: true,
-        });
-      }
+      const languageViews = languages.map((language) =>
+        language === defaultLanguage
+          ? view
+          : {
+              ...view,
+              language,
+              routePath: prependLanguage(view.routePath, language, defaultLanguage),
+              isFallback: true,
+            },
+      );
+      views.push(...languageViews.filter((languageView) => builtPaths.has(languageView.routePath)));
     }
   }
 

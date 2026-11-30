@@ -1,0 +1,6 @@
+{
+  "name": "Duplicate paths",
+  "description": "A test site where pages, API pages and files in public claim the same paths.",
+  "baseUrl": "https://duplicate-paths.example.com",
+  "defaultLanguage": "en"
+}

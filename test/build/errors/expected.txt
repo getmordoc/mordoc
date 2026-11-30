@@ -19,8 +19,8 @@ content/en/_intro.md  error  The name '_intro' may only use the letters a-z and 
 content/en/-draft.md  error  The name '-draft' may only use the letters a-z and A-Z, the digits 0-9, hyphens and underscores, and must start with a letter or a digit.
 content/en/v1.0  error  The name 'v1.0' may only use the letters a-z and A-Z, the digits 0-9, hyphens and underscores, and must start with a letter or a digit.
 content/en/Overview.MD  error  Rename this file to 'Overview.md': Mordoc only reads pages whose name ends in '.md'.
-error  These pages get the same path '/setup' when letter case is ignored: content/en/Setup.md, content/en/setup/index.md.
-error  These pages get the same path '/about' when letter case is ignored: content/en/about.md, content/en/about/index.md.
+error  These get the same path '/setup' when letter case is ignored: content/en/Setup.md, content/en/setup/index.md.
+error  These get the same path '/about' when letter case is ignored: content/en/about.md, content/en/about/index.md.
 content/de/anleitung.md  error  This page has no page in the default language 'en': add content/en/anleitung.md.
 content/de/Unknown-tag.md  error  This page has no page in the default language 'en': add content/en/Unknown-tag.md.
 content/en/broken-links.md:5  error  The link '/old-page' leads to no page.

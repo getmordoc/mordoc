@@ -74,11 +74,13 @@ export function applyApiNavigation(input: ApiNavigationInput): void {
       if (!item.operation) return;
       const view = byOperationId.get(item.operation);
       if (!view) {
-        // A hard error: this is the renamed-or-deleted-operation case, and it
-        // produces a broken link in shipped output.
+        // A hard error: this is the renamed-or-deleted-operation case, or an
+        // operation whose path is a duplicate, and it produces a broken link
+        // in shipped output.
         diagnostics.fail(
-          `Navigation references operation "${item.operation}", which no registered spec ` +
-            `declares. Check the operationId, or remove the entry.`,
+          `Navigation references operation "${item.operation}", which has no page: no ` +
+            `registered spec declares it, or its path is a duplicate. Check the ` +
+            `operationId, or remove the entry.`,
         );
         return;
       }
@@ -122,39 +124,4 @@ function operationRouteIsLinked(view: OperationView, navigation: NavigationConfi
     }),
   );
   return found;
-}
-
-/**
- * Fails the build when a generated operation route collides with an authored
- * page route.
- *
- * The same class as the content loader's existing route-collision check, and
- * hard for the same reason: two sources claiming one URL means one of them
- * silently never renders.
- */
-export function checkRouteCollisions(
-  operations: OperationView[],
-  pageRoutes: Set<string>,
-  diagnostics: Diagnostics,
-): void {
-  const seen = new Map<string, string>();
-
-  for (const view of operations) {
-    if (pageRoutes.has(view.routePath)) {
-      diagnostics.fail(
-        `Route collision at "${view.routePath}": operation "${view.operationId}" and an ` +
-          `authored page both claim it. Rename the page, or move the API's content folder.`,
-      );
-      continue;
-    }
-    const previous = seen.get(view.routePath);
-    if (previous && previous !== view.operationId) {
-      diagnostics.fail(
-        `Route collision at "${view.routePath}": operations "${previous}" and ` +
-          `"${view.operationId}" produce the same path.`,
-      );
-      continue;
-    }
-    seen.set(view.routePath, view.operationId);
-  }
 }

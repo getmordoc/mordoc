@@ -1,6 +1,6 @@
 import { slugify } from '../content/slug.js';
 import type { ApiRegistryEntry, ResolvedSpec } from '../../types/api.js';
-import { isValidName, isValidOperationId, NAME_RULE, OPERATION_ID_RULE } from '../names.js';
+import { isValidName, isValidOperationId, NAME_RULE, OPERATION_ID_RULE } from '../page-paths.js';
 import type { Diagnostics } from './diagnostics.js';
 
 /**

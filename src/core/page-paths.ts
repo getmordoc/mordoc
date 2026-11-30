@@ -1,6 +1,7 @@
 /**
- * The rules for the names Mordoc puts in a path, in one place, so every
- * check and its error message say the same thing.
+ * The rules for page paths, in one place, so pages and API pages follow the
+ * same ones: which names may be part of a path, and how a path looks in a
+ * language.
  */
 
 /** The names of pages and folders, and the id and the parts of the route prefix of an API. */
@@ -36,4 +37,15 @@ export function isValidName(name: string): boolean {
  */
 export function isValidOperationId(operationId: string): boolean {
   return VALID_OPERATION_ID.test(operationId);
+}
+
+/**
+ * Puts the language, in lowercase, in front of the path of a page, except in
+ * the default language, whose paths have none. `/guide` in `pt-BR` gives
+ * `/pt-br/guide`, and the home page `/` in `de` gives `/de`.
+ */
+export function prependLanguage(path: string, language: string, defaultLanguage: string): string {
+  if (language === defaultLanguage) return path;
+  const prefix = `/${language.toLowerCase()}`;
+  return path === '/' ? prefix : `${prefix}${path}`;
 }
