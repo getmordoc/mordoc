@@ -1,12 +1,19 @@
 /* ============================================================
    CODE BLOCK TOKENS
    ============================================================ */
+/* The title bar is a darker grey than the code under it. */
 :root {
-  --cb-bg: var(--color-surface);
+  --cb-bg: #eeeeee;
+  --cb-code-bg: #fafafa;
   --cb-border: var(--color-border);
   --cb-radius: 10px;
   --cb-copy-button-radius: 4px;
   --cb-max-height: 480px;
+}
+
+:global(.dark) {
+  --cb-bg: #121212;
+  --cb-code-bg: #1e1e1e;
 }
 
 /* ── Wrapper ────────────────────────────────────────────────── */
@@ -79,7 +86,7 @@
 .pre {
   margin: 0;
   padding: 1.25rem 1.5rem;
-  background-color: var(--color-bg);
+  background-color: var(--cb-code-bg);
   overflow-x: auto;
   overflow-y: auto;
   max-height: var(--cb-max-height);
@@ -108,7 +115,7 @@
 .plain {
   margin: 1.25rem 0;
   padding: 1.25rem 1.5rem;
-  background: var(--color-surface);
+  background: var(--cb-code-bg);
   border: 1px solid var(--cb-border);
   border-radius: var(--cb-radius);
   overflow-x: auto;
