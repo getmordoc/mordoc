@@ -1,0 +1,7 @@
+error  These get the same path '/api/shop/create-payment' when letter case is ignored: api/specs/shop.yaml operation createPayment, content/en/api/shop/create-payment.md.
+error  These get the same path '/api/shop/list-items' when letter case is ignored: api/specs/shop.yaml operation listItems, api/specs/shop.yaml operation list_items.
+error  These get the same path '/de/about' when letter case is ignored: content/en/about.md, public/de/about/index.html.
+error  These get the same path '/guide' when letter case is ignored: content/en/guide.md, public/guide/index.html.
+error  These get the same path '/setup' when letter case is ignored: content/en/Setup.md, content/en/setup/index.md.
+content/en/links.md:5  error  The link '/setup' leads to no page.
+content/en/links.md:6  error  The link '/api/shop/create-payment' leads to no page.

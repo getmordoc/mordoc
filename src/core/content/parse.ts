@@ -41,7 +41,7 @@ function parseFrontmatter(raw: string | undefined, filePath: string): Frontmatte
  * (see `transform.ts`) so that anchor IDs stay in sync with
  * what the renderer emits.
  *
- * @param contentMap - The content discovery result from loadContent().
+ * @param contentMap - The content pages from prepareContentPages().
  * @returns An array of parsed pages, one per content entry.
  */
 export async function parseContent(contentMap: ContentMap): Promise<ParsedPage[]> {

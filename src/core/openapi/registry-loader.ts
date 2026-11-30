@@ -35,16 +35,9 @@ function validateEntry(raw: unknown, location: string): ApiRegistryEntry {
     }
   }
 
+  // The characters of the id are checked by `validateEntryNames`, which
+  // `prepareApiPages` calls, with the route prefix it makes.
   const id = obj.id as string;
-  if (!/^[a-zA-Z0-9_-]+$/.test(id)) {
-    // The id names folders on disk (api/examples/<id>/, api/enrichment/<id>/),
-    // is used as a lookup handle throughout, and is the default route segment
-    // (/api/<id>/...); keeping it to a path-safe character set avoids a
-    // whole class of "works on my filesystem" (and "works in a URL") bugs.
-    throw new Error(
-      `${FILE_LABEL}: ${location}.id "${id}" must contain only letters, digits, hyphens and underscores.`,
-    );
-  }
 
   return {
     id,

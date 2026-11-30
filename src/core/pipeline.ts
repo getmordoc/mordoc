@@ -4,7 +4,7 @@ import { loadTopnavConfig } from './config/topnav-loader.js';
 import { loadSidenavConfig } from './config/sidenav-loader.js';
 import { loadAssets } from './config/assets-loader.js';
 import { loadVariables } from './config/variables-loader.js';
-import { loadContent } from './content/loader.js';
+import { prepareContentPages } from './content/loader.js';
 import { loadNavTranslations } from './config/translations-loader.js';
 import { loadHeaderLinks } from './config/header-loader.js';
 import { loadFooterConfig } from './config/footer-loader.js';
@@ -13,13 +13,14 @@ import { transformContent } from './content/transform.js';
 import { ContentValidator } from './content/content-validator.js';
 import { BuildReport, ValidationFailedError } from './build-report.js';
 import { prepareContentLinks } from './content/content-links.js';
+import { checkDuplicatePaths } from './page-paths.js';
 import { findPublicFiles } from './public-files.js';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 export { loadNavTranslations, loadHeaderLinks, loadFooterConfig };
-import type { ContentEntry, LinkTargets, PageMeta, TransformedPage } from '../types/content.js';
+import type { ContentPage, LinkTargets, PageMeta, TransformedPage } from '../types/content.js';
 import type { MordocData, NavigationConfig, ShellData } from '../types/pipeline.js';
-import type { ApiRegistry, OperationView } from '../types/api.js';
+import type { OperationView } from '../types/api.js';
 import { beginStep } from './reporter.js';
 
 /**
@@ -48,23 +49,6 @@ async function loadApiModule(projectRoot: string): Promise<ApiModule | null> {
 }
 
 /**
- * The start of the paths of the API pages, such as `/api/shop`, also in each
- * other language, such as `/de/api/shop`, as the API pages get them.
- */
-function findApiPrefixes(
-  api: ApiModule,
-  registry: ApiRegistry,
-  languages: string[],
-  defaultLanguage: string,
-): string[] {
-  return registry.entries.flatMap((entry) => {
-    const prefix = api.routePrefixFor(entry.id, entry.routePrefix);
-    const others = languages.filter((lang) => lang !== defaultLanguage);
-    return [prefix, ...others.map((lang) => `/${lang}${prefix}`)];
-  });
-}
-
-/**
  * Loads the project's navigation configuration.
  *
  * If `config/navigation/topnav.yaml` exists, every sidenav file it
@@ -90,13 +74,18 @@ export async function loadNavigation(projectRoot: string): Promise<NavigationCon
  * Stages, in order:
  *   1. Load every config file (site, language, navigation, assets).
  *   2. Discover content files and build the route manifest.
- *   3. Parse each markdown file into frontmatter + Markdoc AST.
- *   4. Transform each AST into a renderable tree with TOC.
- *   5. For projects with `config/api.yaml`: load and bundle the specs,
- *      discover and parse enrichment under `api/enrichment/`, join them into
- *      `OperationView`s, and run the navigation checks. Skipped entirely —
- *      module never imported — otherwise.
- *   6. Print the problems in the pages and the enrichment files as one
+ *   3. For projects with `config/api.yaml`: check the names of the APIs, load
+ *      and bundle the specs and give each API page its path.
+ *   4. Find the paths that two pages, API pages or files in `public` claim,
+ *      before any link is checked; the pages that claim one aren't built.
+ *      Then prepare the links in the navigation, the header and the footer.
+ *   5. Parse each markdown file into frontmatter + Markdoc AST, and transform
+ *      it into a renderable tree with TOC.
+ *   6. For projects with `config/api.yaml`: parse the enrichment under
+ *      `api/enrichment/`, join it with the specs into `OperationView`s, and
+ *      resolve `operation:` entries in the navigation. Steps 3 and 6 are
+ *      skipped entirely — module never imported — otherwise.
+ *   7. Print the problems in the pages and the enrichment files as one
  *      list, and stop when `failOnContentErrors` is set and one of them is
  *      an error. When a stage throws, its error is added to the list and
  *      the run stops after the list.
@@ -151,12 +140,38 @@ async function runStages(
   const assets = await loadAssets(projectRoot);
   const fonts = await loadFonts(projectRoot, site);
 
-  const contentMap = await loadContent(
+  const preparedContent = await prepareContentPages(
     projectRoot,
     site.defaultLanguage,
     language?.languages ?? null,
     report,
   );
+
+  // The API pages are prepared right after the content pages, so every path
+  // is known before a link is checked.
+  const api = await loadApiModule(projectRoot);
+  const registry = api ? await api.loadApiRegistry(projectRoot) : null;
+  const preparedApis =
+    api && registry
+      ? await api.prepareApiPages({
+          projectRoot,
+          registry,
+          defaultLanguage: site.defaultLanguage,
+          languages: preparedContent.languages,
+        })
+      : null;
+
+  // Every path is known now, so two things with the same path are found
+  // before any link is checked; the pages that claim one aren't built.
+  const publicFiles = await findPublicFiles(projectRoot);
+  const checked = checkDuplicatePaths(
+    preparedContent.entries,
+    preparedApis?.apiPages ?? [],
+    publicFiles,
+    report,
+  );
+  const contentMap = { ...preparedContent, entries: checked.contentPages };
+  const apis = preparedApis ? { ...preparedApis, apiPages: checked.apiPages } : null;
 
   const translations = await loadNavTranslations(
     projectRoot,
@@ -166,17 +181,12 @@ async function runStages(
   const headerLinks = await loadHeaderLinks(projectRoot);
   const footer = await loadFooterConfig(projectRoot);
 
-  // The API registry is read before the pages, because a link to an API
-  // page stays as written.
-  const api = await loadApiModule(projectRoot);
-  const registry = api ? await api.loadApiRegistry(projectRoot) : null;
   const linkTargets: LinkTargets = {
-    pagePaths: contentMap.entries.map((entry) => entry.routePath),
-    publicFiles: await findPublicFiles(projectRoot),
-    apiPrefixes:
-      api && registry
-        ? findApiPrefixes(api, registry, contentMap.languages, site.defaultLanguage)
-        : [],
+    pagePaths: [
+      ...contentMap.entries.map((entry) => entry.routePath),
+      ...checked.apiPages.map((page) => page.routePath),
+    ],
+    publicFiles,
   };
   const linkConfig = { navigation, headerLinks, footer, translations };
   for (const problem of prepareContentLinks(linkConfig, linkTargets, projectRoot)) {
@@ -189,19 +199,19 @@ async function runStages(
   const transformedContent = transformContent(parsedContent, variables, linkTargets, validator);
   configStep.done('config & content loaded');
 
-  // Runs after navigation and content are both in hand, because the
-  // navigation checks compare the spec's operations against the authored nav
-  // tree and resolve `operation:` references into routes. `navigation` is
-  // mutated in place by that pass; `loadNavigation` itself is untouched and
-  // keeps its independent-HMR contract.
+  // Runs after navigation and content are both in hand, because it resolves
+  // `operation:` references into routes and warns about operations the nav
+  // leaves out. `navigation` is mutated in place by that pass;
+  // `loadNavigation` itself is untouched and keeps its independent-HMR
+  // contract.
   const apiResult =
-    api && registry
+    api && apis
       ? await api.runApiStages({
           projectRoot,
-          registry,
-          contentMap,
+          prepared: apis,
           navigation,
           variables,
+          linkTargets,
           defaultLanguage: site.defaultLanguage,
           languages: contentMap.languages,
           verbose,
@@ -255,7 +265,7 @@ async function runStages(
  * @param report - Collects the problems of the page; the caller prints it.
  */
 export async function reparsePage(
-  entry: ContentEntry,
+  entry: ContentPage,
   variables: Record<string, unknown>,
   linkTargets: LinkTargets,
   report: BuildReport,
@@ -273,18 +283,6 @@ export async function reparsePage(
     throw new Error(`reparsePage produced no result for ${entry.filePath}`);
   }
   return transformed;
-}
-
-/**
- * Stable fingerprint of which routes exist — used to decide whether a
- * config or content-tree edit requires a full browser reload (v1 skips
- * mutating the route table client-side when pages are added or removed).
- */
-export function pagesRouteSignature(pages: TransformedPage[]): string {
-  return pages
-    .map((p) => `${p.entry.language}\t${p.entry.routePath}`)
-    .sort()
-    .join('|');
 }
 
 /**

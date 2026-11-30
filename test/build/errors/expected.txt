@@ -19,14 +19,20 @@ content/en/_intro.md  error  The name '_intro' may only use the letters a-z and 
 content/en/-draft.md  error  The name '-draft' may only use the letters a-z and A-Z, the digits 0-9, hyphens and underscores, and must start with a letter or a digit.
 content/en/v1.0  error  The name 'v1.0' may only use the letters a-z and A-Z, the digits 0-9, hyphens and underscores, and must start with a letter or a digit.
 content/en/Overview.MD  error  Rename this file to 'Overview.md': Mordoc only reads pages whose name ends in '.md'.
-error  These pages get the same path '/setup' when letter case is ignored: content/en/Setup.md, content/en/setup/index.md.
-error  These pages get the same path '/about' when letter case is ignored: content/en/about.md, content/en/about/index.md.
+error  These get the same path '/setup' when letter case is ignored: content/en/Setup.md, content/en/setup/index.md.
+error  These get the same path '/about' when letter case is ignored: content/en/about.md, content/en/about/index.md.
 content/de/anleitung.md  error  This page has no page in the default language 'en': add content/en/anleitung.md.
 content/de/Unknown-tag.md  error  This page has no page in the default language 'en': add content/en/Unknown-tag.md.
 content/en/broken-links.md:5  error  The link '/old-page' leads to no page.
 content/en/broken-links.md:6  error  The link './my-first-page.md' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
 content/en/broken-links.md:7  error  The link 'my-first-page' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
 content/en/broken-links.md:8  error  The link 'example.com' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
+content/en/broken-links.md:9  error  The link '/api/shop/old-operation' leads to no page.
 config/navigation/sidenav.yaml  error  The link '/old-page' leads to no page.
+config/navigation/sidenav.yaml  error  The link '/api/shop/old-operation' leads to no page.
 config/navigation/headernav.yaml  error  The link '/old-page' leads to no page.
 config/navigation/footer.yaml  error  The link '/old-page' leads to no page.
+api/enrichment/shop/operations/listItems.md:7  error  The link '/old-page' leads to no page.
+api/specs/shop.yaml  error  operation listItems, parameter limit: The link 'guide' must start with a slash, such as '/guide', or with 'https://' when it leads to another website.
+api/specs/shop.yaml  critical  operation listItems, parameter limit: Undefined tag: 'banner'
+api/specs/shop.yaml  error  schema Item, field name: The link '/Old-Item' leads to no page.

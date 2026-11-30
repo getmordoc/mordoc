@@ -3,11 +3,17 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { prepareContentLink, prepareContentLinks } from '../../dist/core/content/content-links.js';
 
-/** The pages, files in `public` and API prefixes the links in these tests can lead to. */
+/** The pages, also API pages, and files in `public` the links in these tests can lead to. */
 const targets = {
-  pagePaths: ['/', '/guide/image_sizes', '/de', '/de/guide/image_sizes'],
+  pagePaths: [
+    '/',
+    '/guide/image_sizes',
+    '/de',
+    '/de/guide/image_sizes',
+    '/api/shop/list-items',
+    '/de/api/shop/list-items',
+  ],
   publicFiles: ['/images/Logo.png'],
-  apiPrefixes: ['/api/shop', '/de/api/shop'],
 };
 
 test('links to a heading, another website or an e-mail address stay as written', () => {
@@ -40,15 +46,25 @@ test('a content link loses a slash at the end, except the home page', () => {
   assert.deepEqual(prepareContentLink('/', targets), { link: '/' });
 });
 
-test('links to a file in public or an API page stay as written', () => {
-  for (const link of ['/images/Logo.png', '/api/shop', '/api/shop/List-Items', '/de/api/shop/x']) {
-    assert.deepEqual(prepareContentLink(link, targets), { link });
-  }
+test('a link to a file in public stays as written', () => {
+  assert.deepEqual(prepareContentLink('/images/Logo.png', targets), { link: '/images/Logo.png' });
 });
 
-test('with an API at the site root, every link with a slash at the start stays as written', () => {
-  const atRoot = { ...targets, apiPrefixes: [''] };
-  assert.deepEqual(prepareContentLink('/Anything', atRoot), { link: '/Anything' });
+test('a link to an API page becomes lowercase, also in another language', () => {
+  assert.deepEqual(prepareContentLink('/API/Shop/List-Items', targets), {
+    link: '/api/shop/list-items',
+  });
+  assert.deepEqual(prepareContentLink('/DE/API/Shop/List-Items', targets), {
+    link: '/de/api/shop/list-items',
+  });
+});
+
+test('a link to an API page that does not exist, or to a route prefix without a page, is a problem', () => {
+  for (const link of ['/api/shop/old-operation', '/api/shop']) {
+    assert.deepEqual(prepareContentLink(link, targets), {
+      problem: `The link '${link}' leads to no page.`,
+    });
+  }
 });
 
 test('a link to a file in public in another letter case leads to no page', () => {

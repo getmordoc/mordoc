@@ -5,20 +5,19 @@ import type { Node, RenderableTreeNode } from '@markdoc/markdoc';
  * after the pages are known.
  */
 export interface LinkTargets {
-  /** The path of every page, also the fallback pages, such as `/guide` or `/de/guide`. */
+  /**
+   * The path of every page, also the fallback pages and the API pages, such
+   * as `/guide`, `/de/guide` or `/api/shop/create-payment`.
+   */
   pagePaths: string[];
   /** The path of every file in `public`, in its own letter case, such as `/images/Logo.png`. */
   publicFiles: string[];
-  /** The start of the paths of the API pages in each language, such as `/api/shop` or `/de/api/shop`. */
-  apiPrefixes: string[];
 }
 
 /** A single content page discovered on disk. */
-export interface ContentEntry {
+export interface ContentPage {
   /** Language code derived from the top-level directory (e.g. "en", "de"). */
   language: string;
-  /** URL path segments after the language prefix (e.g. ["prerequisites", "install-code-editor"]). */
-  segments: string[];
   /**
    * Resolved route path for navigation.
    * Default language has no prefix: "/overview", "/prerequisites/install-code-editor".
@@ -27,12 +26,10 @@ export interface ContentEntry {
   routePath: string;
   /** Absolute path to the .md file on disk. */
   filePath: string;
-  /** Slug of the file (filename without extension, e.g. "install-code-editor"). */
-  slug: string;
-  /** Whether this is an index page (index.md). */
-  isIndex: boolean;
+  /** The file as the author sees it in a message, such as `content/en/guide.md`. */
+  shownPath: string;
   /**
-   * True when this is a synthetic entry that serves the default language's
+   * True when this is a synthetic page that serves the default language's
    * content file at a non-default language route — i.e. a translation gap
    * where no `content/<lang>/...` file exists.
    */
@@ -42,7 +39,7 @@ export interface ContentEntry {
 /** The full result of content discovery: every page and which languages have content. */
 export interface ContentMap {
   /** All discovered content entries, sorted by routePath for stable ordering. */
-  entries: ContentEntry[];
+  entries: ContentPage[];
   /** Language codes that have actual content directories on disk. */
   languages: string[];
 }
@@ -74,7 +71,7 @@ export interface TocEntry {
  */
 export interface ParsedPage {
   /** The original discovery entry (route, file path, language, etc.). */
-  entry: ContentEntry;
+  entry: ContentPage;
   /** Parsed frontmatter from the YAML block at the top of the file. */
   frontmatter: Frontmatter;
   /** Markdoc AST node for downstream transformation. */
@@ -91,7 +88,7 @@ export interface ParsedPage {
  */
 export interface TransformedPage {
   /** The original discovery entry (route, file path, language, etc.). */
-  entry: ContentEntry;
+  entry: ContentPage;
   /** Parsed frontmatter carried through from the parse stage. */
   frontmatter: Frontmatter;
   /** Table of contents extracted from the transformed renderable tree. */
@@ -110,11 +107,6 @@ export interface TransformedPage {
  * Only fetched when the user navigates to the route. The eager
  * `virtual:mordoc/pages-index` carries just the route identity
  * ({@link PageMeta}); everything visual or title-bar-facing lives here.
- *
- * `isIndex` is intentionally excluded — index-ness is already encoded in
- * the route path shape (e.g. `/flight-manual` vs `/flight-manual/safety`),
- * and any component that genuinely needs the distinction can derive it
- * from the path or cross-reference the navigation tree.
  */
 export interface PageData {
   /** Serializable renderable tree produced by `Markdoc.transform()`. */
@@ -134,18 +126,14 @@ export interface PageData {
  * other languages?" lookups for a language switcher.
  *
  * Everything else a page carries — title, description, TOC, frontmatter,
- * renderable tree, isIndex — lives in the per-route lazy chunk
+ * renderable tree — lives in the per-route lazy chunk
  * (`virtual:mordoc/page/<routePath>`) and is only fetched when that route
  * is actually visited. Human-readable labels for cross-page UI (sidenav
  * entries, next/prev, breadcrumb ancestors) come from the navigation
- * config, which already spells out its own labels. Index-ness is encoded
- * in the `routePath` shape itself, so it doesn't need a flag here either.
- *
- * `segments` is excluded because it's derivable from `routePath` and
- * `language`.
+ * config, which already spells out its own labels.
  */
 export interface PageMeta {
-  /** Resolved route path (same as ContentEntry.routePath). */
+  /** Resolved route path (same as ContentPage.routePath). */
   routePath: string;
   /** Language code this page belongs to. */
   language: string;

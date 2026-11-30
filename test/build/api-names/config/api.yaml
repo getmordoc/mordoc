@@ -1,0 +1,8 @@
+specs:
+  - id: _shop
+    spec: shop.yaml
+  - id: orders
+    spec: shop.yaml
+    routePrefix: /my api
+  - id: payments
+    spec: payments.yaml

@@ -17,15 +17,6 @@ export type PreparedLink =
   | { link: string; problem?: undefined }
   | { link?: undefined; problem: string };
 
-/** Says whether a path leads to an API page: it is a prefix of an API, or starts with one and a slash. */
-function isApiPath(path: string, apiPrefixes: string[]): boolean {
-  const lowercasePath = path.toLowerCase();
-  return apiPrefixes.some((prefix) => {
-    const lowercasePrefix = prefix.toLowerCase();
-    return lowercasePath === lowercasePrefix || lowercasePath.startsWith(`${lowercasePrefix}/`);
-  });
-}
-
 /**
  * Prepares one link that an author wrote, and gives it as the built site
  * uses it, or what is wrong with it. In this order:
@@ -34,10 +25,11 @@ function isApiPath(path: string, apiPrefixes: string[]): boolean {
  *    `https://example.com`) or with another scheme (`mailto:`) stays as
  *    written.
  * 2. Any other link must start with a slash.
- * 3. A link to a file in `public`, or to an API page, stays as written.
+ * 3. A link to a file in `public` stays as written.
  * 4. Any other link is a content link: its path loses a slash at the end
- *    and becomes lowercase, and must be the path of a page. The part from
- *    `?` or `#` stays as written: `/Guide#Setup` becomes `/guide#Setup`.
+ *    and becomes lowercase, and must be the path of a page, also an API
+ *    page. The part from `?` or `#` stays as written: `/Guide#Setup`
+ *    becomes `/guide#Setup`.
  */
 export function prepareContentLink(link: string, targets: LinkTargets): PreparedLink {
   if (link.startsWith('#') || link.startsWith('//') || SCHEME.test(link)) return { link };
@@ -50,7 +42,7 @@ export function prepareContentLink(link: string, targets: LinkTargets): Prepared
   const queryStart = link.search(/[?#]/);
   const path = queryStart === -1 ? link : link.slice(0, queryStart);
   const queryAndHash = queryStart === -1 ? '' : link.slice(queryStart);
-  if (targets.publicFiles.includes(path) || isApiPath(path, targets.apiPrefixes)) return { link };
+  if (targets.publicFiles.includes(path)) return { link };
 
   const pagePath = (path.length > 1 ? path.replace(/\/+$/, '') : path).toLowerCase();
   if (!targets.pagePaths.includes(pagePath)) {

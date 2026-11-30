@@ -1,6 +1,8 @@
 import type { Config, RenderableTreeNode } from '@markdoc/markdoc';
+import type { ContentValidator } from '../content/content-validator.js';
 import { CONDITIONAL_BADGE } from './badges.js';
 import type {
+  ApiPage,
   EnrichmentField,
   ExampleView,
   FieldView,
@@ -9,6 +11,7 @@ import type {
   ParsedEnrichment,
   ResolvedSpec,
 } from '../../types/api.js';
+import type { LinkTargets } from '../../types/content.js';
 import type { Diagnostics } from './diagnostics.js';
 import { buildCurlSample } from './curl-sample.js';
 import { enrichmentKey } from './enrichment-parser.js';
@@ -24,7 +27,8 @@ import {
   type Schema,
   type WalkOptions,
 } from './schema-walk.js';
-import { operationSlug } from './slug.js';
+import { prependLanguage } from '../page-paths.js';
+import { operationRoutePath, validateOperationId } from './api-paths.js';
 
 /**
  * Stage D — the join.
@@ -48,9 +52,12 @@ const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch'
 /** Preference order when an operation declares several request media types. */
 const MEDIA_TYPE_PREFERENCE = ['application/json', 'application/x-www-form-urlencoded'];
 
-interface OperationSource {
+/** One operation of a spec, as `collectOperations` finds it. */
+export interface OperationSource {
   spec: ResolvedSpec;
   operationId: string;
+  /** The path of the operation's page in the default language, such as `/api/shop/create-payment`. */
+  routePath: string;
   method: string;
   path: string;
   operation: Schema;
@@ -67,6 +74,12 @@ interface OperationSource {
   isWebhook: boolean;
 }
 
+/** A loaded spec with the operations collected from it. */
+export interface PreparedSpec {
+  spec: ResolvedSpec;
+  operations: OperationSource[];
+}
+
 // ---------------------------------------------------------------------------
 // Spec traversal
 // ---------------------------------------------------------------------------
@@ -76,15 +89,15 @@ interface OperationSource {
  * 3.1's `webhooks` keyword, inbound webhooks.
  *
  * An operation with no `operationId` fails the build. Mordoc requires it:
- * it is both the route slug and the enrichment filename, and inventing a
- * fallback slug would make published URLs move whenever the spec is
- * reordered. `operationId` uniqueness is checked across `paths` and
+ * it is both the name in the page's path and the enrichment filename, and
+ * inventing a fallback name would make published URLs move whenever the
+ * spec is reordered. `operationId` uniqueness is checked across `paths` and
  * `webhooks` together, not per collection — they already share one
  * `enrichment/operations/*.md` folder and one sidenav `operation:` map, so a
  * collision between a webhook and a path operation is the same failure as a
  * collision between two paths.
  */
-function collectOperations(spec: ResolvedSpec, diagnostics: Diagnostics): OperationSource[] {
+export function collectOperations(spec: ResolvedSpec, diagnostics: Diagnostics): OperationSource[] {
   const out: OperationSource[] = [];
   const seen = new Map<string, string>();
 
@@ -134,11 +147,13 @@ function collectFromItemMap(
       if (typeof operationId !== 'string' || operationId === '') {
         diagnostics.fail(
           `${spec.id}: ${reference} has no "operationId". ` +
-            `Mordoc requires one — it is both the page's route slug and the name of ` +
+            `Mordoc requires one — it is both the name in the page's path and the name of ` +
             `its enrichment file.`,
         );
         continue;
       }
+
+      if (!validateOperationId(spec, operationId, reference, diagnostics)) continue;
 
       const previous = seen.get(operationId);
       if (previous) {
@@ -150,7 +165,16 @@ function collectFromItemMap(
       }
       seen.set(operationId, reference);
 
-      out.push({ spec, operationId, method, path, operation, pathLevelParameters, isWebhook });
+      out.push({
+        spec,
+        operationId,
+        routePath: operationRoutePath(spec.routePrefix, operationId),
+        method,
+        path,
+        operation,
+        pathLevelParameters,
+        isWebhook,
+      });
     }
   }
 }
@@ -251,7 +275,10 @@ function buildParameters(opts: WalkOptions, parameters: Schema[]): (FieldView & 
     };
     const overrideDescription = descriptionOverrides.get(field.name);
     if (overrideDescription !== undefined) {
-      result.description = opts.renderMarkdown(overrideDescription);
+      result.description = opts.renderMarkdown(
+        overrideDescription,
+        `${opts.place}, parameter ${field.name}`,
+      );
       result.descriptionSource = 'spec';
     }
     if (deprecatedOverrides.has(field.name)) result.deprecated = true;
@@ -364,13 +391,19 @@ function checkConditionalBadges(
 
 export interface BuildOperationViewsInput {
   projectRoot: string;
-  specs: ResolvedSpec[];
+  specs: PreparedSpec[];
   /** Parsed enrichment, keyed by `enrichmentKey()`. */
   apiDocs: Map<string, ParsedEnrichment>;
   languages: string[];
   defaultLanguage: string;
   variables: Record<string, unknown>;
+  /** What a link in a description can lead to; the link schemas read it from the variables. */
+  linkTargets: LinkTargets;
+  /** The API pages that are built: a view whose path claims a duplicate path isn't. */
+  apiPages: ApiPage[];
   diagnostics: Diagnostics;
+  /** Validates the descriptions in the spec files, in the same run as the pages. */
+  validator: ContentValidator;
 }
 
 /**
@@ -390,19 +423,31 @@ export interface BuildOperationViewsInput {
 export async function buildOperationViews(
   input: BuildOperationViewsInput,
 ): Promise<OperationView[]> {
-  const { projectRoot, specs, apiDocs, languages, defaultLanguage, variables, diagnostics } = input;
+  const {
+    projectRoot,
+    specs,
+    apiDocs,
+    languages,
+    defaultLanguage,
+    variables,
+    linkTargets,
+    apiPages,
+    diagnostics,
+    validator,
+  } = input;
+  const builtPaths = new Set(apiPages.map((page) => page.routePath));
 
   const base = createApiDescriptionMarkdocConfig();
+  // `linkTargets` is spread last so a user variable with that name can't
+  // replace it, as in `transformContent`.
   const markdocConfig: Config = {
     ...base,
-    variables: { ...(base.variables ?? {}), ...variables },
+    variables: { ...(base.variables ?? {}), ...variables, linkTargets },
   };
-  const renderMarkdown = makeMarkdownRenderer(markdocConfig);
 
   const views: OperationView[] = [];
 
-  for (const spec of specs) {
-    const operations = collectOperations(spec, diagnostics);
+  for (const { spec, operations } of specs) {
     const authoredExamples = await loadAuthoredExamples(projectRoot, spec.id, diagnostics);
 
     // Descriptions authored in `schemas/*.md`, indexed by component name and
@@ -415,7 +460,8 @@ export async function buildOperationViews(
       }
     }
 
-    const walkOptions: WalkOptions = {
+    const renderMarkdown = makeMarkdownRenderer(markdocConfig, spec, validator);
+    const specWalkOptions: Omit<WalkOptions, 'place'> = {
       document: spec.document,
       renderMarkdown,
       lookupSchemaDoc: (schemaName, relPath) =>
@@ -423,27 +469,29 @@ export async function buildOperationViews(
     };
 
     for (const source of operations) {
-      const view = buildOne({
+      // Its copies in other languages follow the page in the default
+      // language, so an operation without that page has no page at all.
+      if (!builtPaths.has(source.routePath)) continue;
+      const view = buildOperationView({
         source,
         spec,
         defaultLanguage,
-        walkOptions,
-        renderMarkdown,
+        walkOptions: { ...specWalkOptions, place: `operation ${source.operationId}` },
         apiDocs,
         authored: authoredExamples.get(source.operationId) ?? [],
         diagnostics,
       });
-      views.push(view);
-
-      for (const language of languages) {
-        if (language === defaultLanguage) continue;
-        views.push({
-          ...view,
-          language,
-          routePath: `/${language}${view.routePath}`,
-          isFallback: true,
-        });
-      }
+      const languageViews = languages.map((language) =>
+        language === defaultLanguage
+          ? view
+          : {
+              ...view,
+              language,
+              routePath: prependLanguage(view.routePath, language, defaultLanguage),
+              isFallback: true,
+            },
+      );
+      views.push(...languageViews.filter((languageView) => builtPaths.has(languageView.routePath)));
     }
   }
 
@@ -451,33 +499,21 @@ export async function buildOperationViews(
   return views;
 }
 
-interface BuildOneInput {
+interface BuildOperationViewInput {
   source: OperationSource;
   spec: ResolvedSpec;
   defaultLanguage: string;
   walkOptions: WalkOptions;
-  renderMarkdown: (markdown: string) => RenderableTreeNode | null;
   apiDocs: Map<string, ParsedEnrichment>;
   authored: AuthoredExample[];
   diagnostics: Diagnostics;
 }
 
 /** Builds one operation's default-language view. */
-function buildOne(input: BuildOneInput): OperationView {
-  const {
-    source,
-    spec,
-    defaultLanguage,
-    walkOptions,
-    renderMarkdown,
-    apiDocs,
-    authored,
-    diagnostics,
-  } = input;
-  const { document } = walkOptions;
-  const { operation, operationId, method, path, isWebhook } = source;
-
-  const routePath = `${spec.routePrefix}/${operationSlug(operationId)}`;
+function buildOperationView(input: BuildOperationViewInput): OperationView {
+  const { source, spec, defaultLanguage, walkOptions, apiDocs, authored, diagnostics } = input;
+  const { document, renderMarkdown } = walkOptions;
+  const { operation, operationId, routePath, method, path, isWebhook } = source;
 
   // --- parameters -----------------------------------------------------------
   const parameters = buildParameters(walkOptions, effectiveParameters(document, source));
@@ -565,7 +601,8 @@ function buildOne(input: BuildOneInput): OperationView {
   // (page title and nav-label fallback) is untouched.
   const specDescription = typeof operation.description === 'string' ? operation.description : null;
   const narrative =
-    enrichment?.narrative ?? (specDescription ? renderMarkdown(specDescription) : null);
+    enrichment?.narrative ??
+    (specDescription ? renderMarkdown(specDescription, walkOptions.place) : null);
 
   // --- examples and samples -------------------------------------------------
   const examples: ExampleView[] = mergeExamples(

@@ -2,7 +2,7 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ApiRegistry, OpenApiDocument, ResolvedSpec } from '../../types/api.js';
 import type { Diagnostics } from './diagnostics.js';
-import { routePrefixFor } from './slug.js';
+import { apiRoutePrefix } from './api-paths.js';
 import { beginStep } from '../reporter.js';
 
 /** Directory holding the machine-generated specs, relative to the project root. */
@@ -112,7 +112,9 @@ export async function loadApiSpecs(
 
     specs.push({
       id: entry.id,
-      routePrefix: routePrefixFor(entry.id, entry.routePrefix),
+      routePrefix: apiRoutePrefix(entry),
+      filePath: specPath,
+      shownPath: `api/specs/${entry.spec.replaceAll('\\', '/')}`,
       document,
     });
   }

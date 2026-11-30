@@ -34,3 +34,5 @@
     - operation: listItems
 - label: Old page
   path: /old-page
+- label: Old operation
+  path: /api/shop/old-operation
