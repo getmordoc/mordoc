@@ -49,7 +49,7 @@
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   /* Each system's own code font: Menlo on macOS, Consolas on Windows, the
      system's default code font elsewhere (usually DejaVu Sans Mono on Linux). */
-  --font-mono: Menlo, Consolas, monospace;
+  --font-mono: "Menlo", "Consolas", monospace;
 
   /* No shared shape/shadow scale here anymore: --radius-sm/md/lg and
      --shadow-sm/md used to live here, but shape is a per-component

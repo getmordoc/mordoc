@@ -1,9 +1,8 @@
 /* ============================================================
    CODE BLOCK TOKENS
    ============================================================ */
-/* The title bar is a darker grey than the code under it. */
 :root {
-  --cb-bg: #eeeeee;
+  --cb-bg: #eeeeee; /* the title bar: a darker grey than the code under it */
   --cb-code-bg: #fafafa;
   --cb-hover-bg: rgba(0, 0, 0, 0.06);
   --cb-border: var(--color-border);
