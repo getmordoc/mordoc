@@ -206,7 +206,7 @@ export async function runBuildCommand(options: BuildCommandOptions): Promise<voi
 async function writeSitemapAndRobots(data: MordocData, clientOutDir: string): Promise<void> {
   const { baseUrl } = data.site;
 
-  // XML needs `&` as `&amp;`. A page path has no `&`, but a base URL can.
+  /** XML needs `&` as `&amp;`. A page path has no `&`, but a base URL can. */
   const escapeXml = (v: string) => v.replace(/&/g, '&amp;');
 
   // A fallback page, also an API page in another language, has the default

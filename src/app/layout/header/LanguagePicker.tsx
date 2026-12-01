@@ -135,7 +135,7 @@ export function LanguagePicker({ languages, currentLang, onChange }: LanguagePic
     // Opening puts the keyboard on the current language.
     listRef.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus();
 
-    // A click or the keyboard moving outside the picker closes the list.
+    /** A click or the keyboard moving outside the picker closes the list. */
     function handleOutside(e: Event) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
@@ -159,7 +159,7 @@ export function LanguagePicker({ languages, currentLang, onChange }: LanguagePic
     };
   }, [open]);
 
-  // The arrow keys, Home and End move the keyboard between the languages.
+  /** The arrow keys, Home and End move the keyboard between the languages. */
   function handleListKeyDown(e: React.KeyboardEvent<HTMLUListElement>) {
     const buttons = [...e.currentTarget.querySelectorAll('button')];
     const current = buttons.indexOf(document.activeElement as HTMLButtonElement);

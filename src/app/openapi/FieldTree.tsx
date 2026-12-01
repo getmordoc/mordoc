@@ -169,7 +169,7 @@ function Field({ field, anchorPrefix, expanded, onToggle, depth }: FieldProps) {
   const isOpen = expanded.has(anchorId);
   const [linkCopied, setLinkCopied] = React.useState(false);
 
-  // Like Heading.tsx: scrolls, puts the field in the URL, and copies it.
+  /** Like Heading.tsx: scrolls, puts the field in the URL, and copies it. */
   function handleCopyLink(e: React.MouseEvent<HTMLAnchorElement>) {
     e.preventDefault();
     document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });

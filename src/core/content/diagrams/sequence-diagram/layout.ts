@@ -49,8 +49,10 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
   const height = lifelineTop + theme.topPadding + totalMessagesHeight + theme.bottomPadding;
   const lifelineBottom = height;
 
-  // The height of a row's arrow, lowered by the row's `rowExtra`, so the lines
-  // of its label fit above it.
+  /**
+   * The height of a row's arrow, lowered by the row's `rowExtra`, so the lines
+   * of its label fit above it.
+   */
   const messageY = (row: number) =>
     lifelineTop + theme.topPadding + rowTops[row] + theme.stepHeight / 2 + rowExtra[row];
 
