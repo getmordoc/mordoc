@@ -429,13 +429,15 @@ test.describe('font sizes and colors', () => {
     }
   });
 
-  test('the side navigation shows pages in regular weight, and a top page in line with the pages in a category', async ({
+  test('the side navigation shows pages in regular weight, and a top page in line with a category title', async ({
     page,
   }) => {
     await openPage(page, '/guide/callouts');
     const sidenav = page.getByRole('navigation', { name: 'Side navigation' });
     const current = sidenav.getByRole('link', { name: 'Callouts' });
     const other = sidenav.getByRole('link', { name: 'Cards' });
+    const topPage = sidenav.getByRole('link', { name: 'Overview' });
+    const category = sidenav.getByRole('button', { name: 'Components' });
 
     expect(await computed(other, 'font-weight')).toBe('400');
     expect(await computed(current, 'font-weight')).toBe('600');
@@ -444,15 +446,13 @@ test.describe('font sizes and colors', () => {
       expect(await computed(current, 'color')).toBe('rgb(216, 67, 21)');
     }
 
-    // Where the text of a link starts: its left side and its padding.
-    const textStart = (link: Locator) =>
-      link.evaluate(
+    // Where the text of a row starts: its left side and its padding.
+    const textStart = (row: Locator) =>
+      row.evaluate(
         (el) =>
           el.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(el).paddingLeft),
       );
-    expect(await textStart(sidenav.getByRole('link', { name: 'Overview' }))).toBe(
-      await textStart(current),
-    );
+    expect(await textStart(topPage)).toBe(await textStart(category));
   });
 
   test('a code block has a darker title bar above its code, in the code font of the system', async ({
