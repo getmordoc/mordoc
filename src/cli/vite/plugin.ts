@@ -646,6 +646,9 @@ interface MordocVitePluginBuildOptions {
  */
 export type MordocVitePluginOptions = MordocVitePluginDevOptions | MordocVitePluginBuildOptions;
 
+/** Marker in the `class` attribute of `<html>` in `index.html`. */
+const HTML_CLASS_MARKER = '<!--html-class-->';
+
 /**
  * Vite plugin that exposes a Mordoc project's data to the React client
  * via virtual modules.
@@ -781,6 +784,18 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
         }
         schedule(absPath, event as WatchEvent);
       });
+    },
+
+    // The header's top navigation row needs `has-topnav` on <html> before the
+    // page's script runs, so the header has its final height from the first
+    // paint. The build and the dev server both send index.html through here.
+    transformIndexHtml(html) {
+      if (!data) {
+        throw new Error(
+          'mordoc plugin: transformIndexHtml called before buildStart populated data.',
+        );
+      }
+      return html.replace(HTML_CLASS_MARKER, data.navigation.kind === 'topnav' ? 'has-topnav' : '');
     },
 
     resolveId(id) {

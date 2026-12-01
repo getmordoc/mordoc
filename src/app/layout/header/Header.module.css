@@ -48,7 +48,7 @@
 
 /* Topnav row height — class-based so @media can override it on mobile.
    Inline style.setProperty() cannot be overridden by media queries.
-   Toggled by App.tsx on document.documentElement, same as .dark. */
+   Written on <html> by Mordoc's Vite plugin, and kept up to date by App.tsx. */
 :global(.has-topnav) {
   --topnav-area-height: 2.75rem;
 }

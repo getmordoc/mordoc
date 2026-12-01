@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   test,
   expect,
@@ -491,5 +491,64 @@ test.describe('font sizes and colors', () => {
     expect(await computed(hero.first(), 'background-color')).toBe(
       byTheme('rgb(241, 242, 240)', 'rgb(36, 40, 43)'),
     );
+  });
+});
+
+test.describe('side navigation scroll', () => {
+  /** The side navigation and the box it scrolls in. */
+  function sideNavigation(page: Page) {
+    const nav = page.getByRole('navigation', { name: 'Side navigation' });
+    return { nav, area: page.locator('aside', { has: nav }) };
+  }
+
+  /** Whether the link lies fully inside the visible part of the box. */
+  async function fullyInView(link: Locator, area: Locator): Promise<boolean> {
+    const [linkBox, areaBox] = await Promise.all([link.boundingBox(), area.boundingBox()]);
+    if (!linkBox || !areaBox) return false;
+    return linkBox.y >= areaBox.y && linkBox.y + linkBox.height <= areaBox.y + areaBox.height;
+  }
+
+  test('a page far down the side navigation shows its link, and the page itself stays at its top', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 300 });
+    await openPage(page, '/guide/code');
+    const { nav, area } = sideNavigation(page);
+    const link = nav.getByRole('link', { name: 'Code' });
+
+    await expect.poll(() => fullyInView(link, area)).toBe(true);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('a category that is also a page shows its link when the page is far down the side navigation', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 300 });
+    await openPage(page, '/guide/text');
+    const { nav, area } = sideNavigation(page);
+
+    await expect.poll(() => fullyInView(nav.getByRole('link', { name: 'Text' }), area)).toBe(true);
+  });
+
+  test('a page near the top of the side navigation, and a click on a link in it, leave the side navigation at its top', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 300 });
+    await openPage(page, '/guide/callouts');
+    const { nav, area } = sideNavigation(page);
+
+    // A click on a link in view must not move the side navigation either.
+    await nav.getByRole('link', { name: 'Cards' }).click();
+    await expect(nav.getByRole('link', { name: 'Cards' })).toHaveAttribute('aria-current', 'page');
+    expect(await area.evaluate((el) => el.scrollTop)).toBe(0);
+  });
+
+  test('on a phone, the menu shows the link of a page far down when it opens', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 300 });
+    await openPage(page, '/guide/code');
+    const { nav, area } = sideNavigation(page);
+
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect.poll(() => fullyInView(nav.getByRole('link', { name: 'Code' }), area)).toBe(true);
   });
 });

@@ -16,10 +16,9 @@
       path: /guide/columns
 
 - label: Text
+  path: /guide/text
   expanded: true
   children:
-    - label: Headings and tables
-      path: /guide/text
     - label: Links
       path: /guide/links
     - label: Code
