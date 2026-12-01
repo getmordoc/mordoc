@@ -1,11 +1,17 @@
+/*
+ * Finds the language in a path, and translates the site's own labels, in
+ * the browser.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { LanguageConfig } from '../types/language.js';
 import type { SidenavConfig } from '../types/navigation.js';
 
-/**
- * Lang utilities for the React app. Imports only types from src/types/:
- * src/app/ ships as source and the user's Vite compiles it, so it may not
- * import code from outside its own directory.
- */
+// Only types from src/types/: src/app/ is compiled by the site's Vite, so it
+// imports no code from outside src/app/.
 
 export function detectCurrentLang(
   pathname: string,
@@ -54,8 +60,8 @@ export function applyLangToSidenav(
 ): SidenavConfig {
   return items.map((item) => ({
     ...item,
-    // `label` is only ever absent on an unresolved `operation:` item, which
-    // the build fills in from the spec's summary before navigation ships.
+    // Only an `operation` item has no label, and the build gives it the
+    // spec's summary.
     label: resolveLabel(item.label ?? '', lang, defaultLanguage, translations),
     path: item.path !== undefined ? `${prefix}${item.path}` : undefined,
     children: item.children

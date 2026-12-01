@@ -1,21 +1,26 @@
-/* ── Columns ──────────────────────────────────────────────────── */
+/*
+ * The styles of the `columns` tag.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* Columns */
 
 .columns {
   display: flex;
   gap: 2rem;
 }
 
-/* Vertical rule between columns, opt-in via the `divider` attribute.
-   `> * + *` targets every direct child but the first purely structurally,
-   so it works regardless of column count and doesn't need to know
-   Column's own (hashed) class name. */
+/* The line between columns, with `divider`. `> * + *` finds every column
+   but the first, without Column's class name. */
 .divided > * + * {
   border-left: 1px solid var(--color-border);
   padding-left: 2rem;
 }
 
-/* Stack to a single column below this viewport — same breakpoint
-   CardGrid.module.css collapses at. */
+/* The columns stack on a narrow screen, at the same width as the card grid. */
 @media (max-width: 960px) {
   .columns {
     flex-direction: column;

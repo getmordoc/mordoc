@@ -1,25 +1,23 @@
+/*
+ * Finds the enrichment files of each API in `api/enrichment/<id>/`.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readdir } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import type { ApiRegistry, EnrichmentEntry, EnrichmentKind } from '../../types/api.js';
 
-/**
- * Stage B — enrichment discovery.
- *
- * Enrichment lives at `api/enrichment/<id>/operations/*.md` and
- * `api/enrichment/<id>/schemas/*.md`, beside the spec and examples it
- * describes rather than under `content/`. It is written once, in English, so
- * it needs none of the per-language discovery that pages get — and keeping
- * it out of `content/` means everything in `content/` is a route, with no
- * exception for the page walker to know about.
- *
- * The folder is derived from the registry `id`, exactly like
- * `api/examples/<id>/`. An API with no folder on disk simply has no
- * enrichment, which is the normal case for a spec-only API (principle 9).
- */
+// The enrichment files are in `api/enrichment/<id>/operations/` and
+// `api/enrichment/<id>/schemas/`, next to the specs, not in `content/`: they
+// are written once, in English, and so every file in `content/` is a page.
+// An API without the folder has no enrichment, which is normal.
 
 const ENRICHMENT_DIR = join('api', 'enrichment');
 
-/** Recursively finds all .md files in a directory, relative to it, forward-slashed. */
+/** Every `.md` file in a folder, at any depth, as a path in it with forward slashes. */
 async function findMarkdownFiles(dir: string): Promise<string[]> {
   let entries: string[];
   try {
@@ -49,7 +47,8 @@ async function loadKind(
   for (const file of files) {
     const target = file.replace(/\.md$/, '');
     if (target.includes('/')) {
-      // The filename *is* the target name, so a nested path has no target to be.
+      // The file name is the operationId or schema name, so a file in a
+      // folder names nothing.
       console.warn(
         `⚠ ${relBase}/${file}: enrichment files must sit directly in ${relBase}/ — ` +
           `the filename is the operationId or schema name. Skipped.`,
@@ -61,7 +60,7 @@ async function loadKind(
   return out;
 }
 
-/** Discovers every enrichment file for every registered API. */
+/** The enrichment files of every API in `config/api.yaml`. */
 export async function loadEnrichment(
   projectRoot: string,
   registry: ApiRegistry,

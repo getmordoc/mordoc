@@ -1,4 +1,12 @@
-/* ── Page shell — mirrors the article-column layout from Content ── */
+/*
+ * The styles of the page shown when a page fails to load.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* The page, as wide as an article */
 
 .page {
   display: flex;
@@ -24,7 +32,7 @@
   }
 }
 
-/* ── Heading + description ──────────────────────────────────── */
+/* Title and text */
 
 .title {
   margin: 0 0 0.75rem;

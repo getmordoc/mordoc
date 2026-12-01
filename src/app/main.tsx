@@ -1,3 +1,12 @@
+/*
+ * The app in the browser: puts the site's data together from the virtual
+ * modules, and hydrates the page the server rendered.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
@@ -13,16 +22,14 @@ import type { ShellData } from '../types/pipeline.js';
 import './index.css';
 import { MordocDataContext } from './data-context.js';
 import { createAppRouter } from './routes.js';
-// Generated @font-face + --font-sans/--font-mono for a project's custom fonts
-// (site.json's "fonts" field) — after index.css's default stacks, before theme.css.
+// The site's own fonts, after the default fonts of index.css and before
+// theme.css.
 import 'virtual:mordoc/font-face.css';
-// theme.css must be last so user overrides win over component-level :root tokens
+// theme.css after the components' :root variables, so the site's own win.
 import 'virtual:mordoc/theme';
-// Per-component "advanced tier" token overrides — after theme.css, so a
-// component-specific override can win over a same-named global theme.css
-// token in the (expected-rare) case the two ever collide. Each resolves to
-// config/styles/<name>.css when present, empty otherwise — see
-// COMPONENT_THEME_FILES in src/cli/vite/plugin.ts for the full list.
+// The components' style files, config/styles/<name>.css, after theme.css,
+// so they win over it; empty without the file. See COMPONENT_THEME_FILES in
+// src/cli/vite/plugin.ts.
 import 'virtual:mordoc/theme/app';
 import 'virtual:mordoc/theme/sidenav';
 import 'virtual:mordoc/theme/header';
@@ -50,28 +57,13 @@ import 'virtual:mordoc/theme/card';
 import 'virtual:mordoc/theme/button';
 import 'virtual:mordoc/theme/accordion';
 
-/**
- * Browser entry. Assembles `ShellData` from the eager virtual modules
- * and hydrates the React tree.
- *
- * This is the only file in `src/app/` that imports the
- * eager `virtual:mordoc/*` modules directly — every other shell
- * component reads them via `useMordocData()`. Keeping the imports
- * pinned here is what guarantees CSR/SSR symmetry: the server entry
- * doesn't need any virtual imports because its `render(request, data)`
- * receives the same `ShellData` directly from the SSG runner at build time.
- *
- * `createBrowserRouter` is given `hydrationData` from the
- * `<script>window.__staticRouterHydrationData = ...</script>` tag that
- * `<StaticRouterProvider>` emits during SSR. Without this, the data
- * router would re-run the initial route's loader on first mount,
- * triggering a redundant fetch of the same lazy page chunk that the
- * server already used to produce the initial HTML.
- */
-// React Router's beforeunload handler saves scroll position to sessionStorage
-// on every page exit — including reloads — so the next load restores it,
-// causing a visible jump from top to the saved position. Clearing the entry
-// here (after the reload, before hydrateRoot) prevents the restoration.
+// Only this file imports the virtual modules; the components read them with
+// `useMordocData()`. The server gets the same `ShellData` in `render()`.
+// `hydrationData` comes from the script `<StaticRouterProvider>` wrote, so the
+// router doesn't load the first page's chunk again.
+
+// React Router stores the scroll position on every exit, also a reload, and
+// would jump to it after the reload. Removing it before hydration stops that.
 if (
   (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
     ?.type === 'reload'
@@ -79,7 +71,7 @@ if (
   try {
     sessionStorage.removeItem('react-router-scroll-positions');
   } catch {
-    /* unavailable in some private-browsing modes */
+    // Some private modes have no sessionStorage.
   }
 }
 
@@ -110,9 +102,8 @@ const app = (
   </StrictMode>
 );
 
-// SSR/SSG (production): server-rendered HTML is in the container — hydrate to
-// preserve it and attach event listeners without a full re-render.
-// Dev: container is empty — mount fresh via createRoot.
+// The built site has the server's HTML, which is hydrated; the dev server's
+// page is empty, so the app mounts.
 if (hydrationData) {
   hydrateRoot(container, app);
 } else {

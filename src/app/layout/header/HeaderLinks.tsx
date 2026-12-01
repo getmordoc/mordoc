@@ -1,3 +1,11 @@
+/*
+ * The links on the right side of the header, from headernav.yaml.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../../components/button/Button.js';
@@ -25,9 +33,8 @@ function isExternal(path: string) {
 }
 
 /**
- * Renders a single headernav.yaml entry. 'link' variant = plain text link;
- * 'primary'/'secondary' delegate to the shared Button component.
- * External paths (http/https) open in a new tab regardless of variant.
+ * One link of headernav.yaml: plain text for `link`, a `Button` for `primary`
+ * and `secondary`. A link to another site opens in a new tab.
  */
 function HeaderLinkItem({ item }: { item: HeaderLink }) {
   const variant = item.variant ?? 'link';
@@ -56,11 +63,8 @@ function HeaderLinkItem({ item }: { item: HeaderLink }) {
 }
 
 /**
- * Mobile overflow menu — renders a '...' button that opens a dropdown
- * listing all header links. Shown only on small screens via CSS; the
- * horizontal strip is shown on desktop via the sibling `.headerLinks` div.
- *
- * Click-outside closes the dropdown via a ref attached to the wrapper.
+ * The '...' button on a small screen, which opens a list of the links; a
+ * click outside it closes the list. A wide screen shows the links in a row.
  */
 function HeaderLinksOverflowMenu({ links }: { links: HeaderLink[] }) {
   const [open, setOpen] = useState(false);
@@ -127,23 +131,19 @@ function HeaderLinksOverflowMenu({ links }: { links: HeaderLink[] }) {
   );
 }
 
-/**
- * Header nav links from headernav.yaml — a horizontal strip on desktop,
- * collapsing into a '...' overflow dropdown on mobile. Renders nothing
- * when there are no links configured.
- */
+/** The links of headernav.yaml: a row on a wide screen, a '...' menu on a phone, nothing without links. */
 export function HeaderLinks({ links }: { links: HeaderLink[] }) {
   if (links.length === 0) return null;
 
   return (
     <>
-      {/* Desktop: horizontal strip of links/buttons */}
+      {/* A wide screen: the links in a row */}
       <div className={styles.headerLinks}>
         {links.map((item) => (
           <HeaderLinkItem key={item.path} item={item} />
         ))}
       </div>
-      {/* Mobile: collapses into a '...' dropdown */}
+      {/* A phone: the '...' menu */}
       <HeaderLinksOverflowMenu links={links} />
     </>
   );

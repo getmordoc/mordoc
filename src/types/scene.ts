@@ -1,17 +1,12 @@
-/**
- * A `Scene` is the output of every diagram type's `computeLayout()` step: a
- * flat, plain-data description of shapes to paint, with no reference to SVG,
- * React, or any specific diagram grammar. It is produced once in Node at
- * Markdoc transform time (see `build-scene.ts`), stored as part of a
- * page's JSON-serializable `PageData`, and walked into real SVG elements on
- * the client by `src/app/components/diagram/SceneSvg.tsx`.
+/*
+ * The types of a diagram's scene: the shapes the browser draws as SVG.
  *
- * Because it's plain data, `Scene` is imported *by type only* from
- * `src/app/` — the actual parsing/layout code that builds one never ships to
- * the client bundle, only the shape of its output does.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
-/** A filled (optionally rounded) rectangle. Used for activation bars, etc. */
+/** A filled rectangle, such as an activation bar. */
 export interface RectPrimitive {
   type: 'rect';
   x: number;
@@ -19,15 +14,14 @@ export interface RectPrimitive {
   width: number;
   height: number;
   fill: string;
-  /** Corner radius, in px. Omit for square corners. */
+  /** The corner radius in px. Without it, the corners are square. */
   rx?: number;
   opacity?: number;
 }
 
 /**
- * A straight line segment. Used for lifelines and message arrows.
- * `arrow: true` draws a small filled triangle at (x2, y2), pointing away
- * from (x1, y1) — see `SceneSvg.tsx` for how that's computed.
+ * A straight line, such as a lifeline or a message arrow. With `arrow`, it
+ * ends at (x2, y2) in a filled triangle.
  */
 export interface LinePrimitive {
   type: 'line';
@@ -39,17 +33,15 @@ export interface LinePrimitive {
   strokeWidth: number;
   dashed?: boolean;
   arrow?: boolean;
-  /** Only meaningful when `arrow` is true. Tip-to-back-corner distance, along the shaft. */
+  /** With `arrow`: the length of the arrowhead, from its tip to its back corners. */
   arrowheadLength?: number;
-  /** Only meaningful when `arrow` is true. Each back corner's perpendicular offset from the shaft. */
+  /** With `arrow`: how far each back corner of the arrowhead stands out from the line. */
   arrowheadWidth?: number;
 }
 
 /**
- * One or more lines of text, stacked downward from (x, y) — (x, y) is the
- * baseline of the first line. Line breaks are always caller-supplied (e.g. a
- * sequence-diagram author's literal `\n` in a message's text); this
- * primitive does no wrapping or text measurement of its own.
+ * Lines of text, from (x, y) down, with (x, y) on the baseline of the first
+ * line. The text breaks only where `lines` breaks: it never wraps by itself.
  */
 export interface TextPrimitive {
   type: 'text';
@@ -59,42 +51,32 @@ export interface TextPrimitive {
   fill: string;
   fontSize: number;
   fontWeight?: 'normal' | 'bold';
-  /** SVG text-anchor; defaults to 'start' if omitted. */
+  /** The SVG `text-anchor`, `start` by default. */
   anchor?: 'start' | 'middle' | 'end';
-  /** Baseline-to-baseline distance between stacked lines. Only meaningful when `lines.length > 1`. */
+  /** The distance from one baseline to the next, for more than one line. */
   lineHeight?: number;
   /**
-   * A short marker (e.g. a sequence-diagram step's "3.") rendered
-   * immediately to the left of the first line, on its own baseline anchor —
-   * excluded from `lines` so it never takes part in `anchor`'s centering.
-   * Without this, folding a step number into `lines[0]` skews an anchor:
-   * 'middle' block's per-line centering toward whichever line carries the
-   * prefix; keeping it separate lets the marker hang like a list bullet
-   * while the text block centers on its own content.
+   * A short marker, such as the step number "3.", left of the first line. It
+   * is kept out of `lines`, so it doesn't shift the centering of the text: it
+   * hangs in front of it like a list bullet.
    */
   leadMarker?: string;
   /**
-   * An opaque rect painted behind this text's (and `leadMarker`'s, if
-   * present) measured bounding box — keeps a label legible over a busy
-   * backdrop (e.g. the diagram canvas's dotted grid). Sized at paint time,
-   * not here, since only the browser knows the text's real rendered width —
-   * see `SceneSvg.tsx`.
+   * A filled rectangle behind the text and its `leadMarker`, so it stays
+   * readable on the dotted grid of the diagram. The browser sizes it, because
+   * only the browser knows how wide the text is.
    */
   background?: {
     fill: string;
-    /** Extra space beyond the measured text box, in px. */
+    /** The space around the text, in px. */
     paddingX: number;
     paddingY: number;
-    /** Corner radius, in px. Omit for square corners. */
+    /** The corner radius in px. Without it, the corners are square. */
     rx?: number;
   };
 }
 
-/**
- * An externally-hosted image, referenced by URL (e.g. an author-supplied
- * icon under the site's `public/` directory). Never inlined/bundled by the
- * diagram engine itself — that's deliberately left to the author.
- */
+/** An image by its URL, such as an icon in the site's `public/` folder. */
 export interface ImagePrimitive {
   type: 'image';
   x: number;
@@ -104,12 +86,7 @@ export interface ImagePrimitive {
   href: string;
 }
 
-/**
- * A logical grouping of primitives (e.g. an actor's icon + label). Purely
- * organizational today — it also gives future per-element interactivity
- * (see the diagrams design notes) a natural place to attach a click target
- * without needing to redesign the primitive shape.
- */
+/** Shapes that belong together, such as an actor's icon and its name. */
 export interface GroupPrimitive {
   type: 'group';
   id?: string;
@@ -123,6 +100,12 @@ export type Primitive =
   | ImagePrimitive
   | GroupPrimitive;
 
+/**
+ * A diagram as plain data: what to draw, without SVG or React. The build
+ * makes it when it transforms a page, and the browser draws it in
+ * `SceneSvg.tsx`. The browser imports only this type, so the code that makes
+ * a scene stays out of its bundle.
+ */
 export interface Scene {
   width: number;
   height: number;

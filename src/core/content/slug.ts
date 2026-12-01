@@ -1,11 +1,16 @@
-/**
- * Normalizes a string into a URL-safe slug.
- * Lowercases, strips diacritics, collapses non-alphanumeric runs to hyphens,
- * and trims leading/trailing hyphens.
+/*
+ * Turns text into slugs, such as the ids of headings.
  *
- * This is the pure form — no collision handling. For heading anchors within
- * a single page, use {@link createSlugger} instead so duplicate headings
- * produce distinct IDs.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/**
+ * The text as a slug that fits in a URL: lowercase, without accents, with a
+ * hyphen for each run of other characters, and no hyphen at either end. For
+ * the ids of headings, use {@link createSlugger}, so two equal headings get
+ * different ids.
  */
 export function slugify(text: string): string {
   return text
@@ -16,21 +21,13 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/**
- * A stateful slugger that remembers IDs it has already issued and appends
- * a numeric suffix to disambiguate duplicates.
- *
- * Each call returns a unique slug within the lifetime of this instance.
- * The first occurrence of a base slug is returned as-is; subsequent
- * occurrences are suffixed: `overview`, `overview-2`, `overview-3`, …
- *
- * Intended usage: one slugger per page. Both the TOC extractor and the
- * Markdoc heading transform for a given page must share the same instance
- * (or apply the same sequence in the same order) so anchor IDs in the
- * rendered HTML match the IDs in the TOC.
- */
+/** Gives a slug that it hasn't given before. */
 export type Slugger = (text: string) => string;
 
+/**
+ * A slugger for one page: the first `overview` stays `overview`, the next
+ * ones become `overview-2`, `overview-3`, and so on.
+ */
 export function createSlugger(): Slugger {
   const used = new Set<string>();
   return (text: string): string => {

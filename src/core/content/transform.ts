@@ -1,3 +1,12 @@
+/*
+ * Transforms the parsed pages with Markdoc, and makes each page's table of
+ * contents from its rendered headings.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import Markdoc from '@markdoc/markdoc';
 import type { Config, RenderableTreeNode } from '@markdoc/markdoc';
 import { createSlugger } from './slug.js';
@@ -5,9 +14,7 @@ import { createArticleMarkdocConfig, createLandingMarkdocConfig } from './schema
 import type { LinkTargets, ParsedPage, TransformedPage, TocEntry } from '../../types/content.js';
 import type { ContentValidator } from './content-validator.js';
 
-/**
- * Concatenates the text content of a renderable subtree for TOC display.
- */
+/** The text of a heading, for the table of contents. */
 function extractText(children: RenderableTreeNode[]): string {
   let text = '';
   for (const child of children) {
@@ -25,9 +32,8 @@ function walk(node: RenderableTreeNode, visit: (n: RenderableTreeNode) => void):
 }
 
 /**
- * Walks the transformed renderable tree and extracts Heading component nodes
- * (level 2–6) into TOC entries. Because this runs after the heading transform,
- * the IDs it reads are exactly the IDs that will appear in the rendered HTML.
+ * The table of contents: the headings of level 2 to 6 in the transformed
+ * page, with the ids the page shows.
  */
 function extractToc(root: RenderableTreeNode): TocEntry[] {
   const entries: TocEntry[] = [];
@@ -51,31 +57,15 @@ function extractToc(root: RenderableTreeNode): TocEntry[] {
 }
 
 /**
- * Transforms parsed pages into renderable, JSON-serializable trees.
+ * Transforms the parsed pages. Each page gets its own slugger for the ids of
+ * its headings, and the variables of config/variables.yaml.
  *
- * For each page:
- *   1. A fresh slugger is created and attached to a per-page Markdoc config
- *      as `variables.slugger`. The heading node transform pulls it out to
- *      generate unique anchor IDs within that page.
- *   2. User-defined variables from config/variables.yaml are merged in so
- *      authors can use `{{ $VAR_NAME }}` expressions in content.
- *   3. `Markdoc.transform()` runs the AST through the default config.
- *   4. The TOC is derived from the resulting renderable tree so its IDs
- *      stay in sync with the rendered headings.
+ * The `validator` first validates each page with the same config, so the
+ * caller decides whether to report or stop. A fallback isn't validated: its
+ * page is validated in the default language.
  *
- * The function is synchronous — no I/O happens here; the AST is already
- * in memory from the parse stage.
- *
- * Before transforming, each page is validated with the same config by the
- * run's `validator`, so the caller decides whether to report or stop. A
- * fallback is not validated, because its page is validated in the default
- * language.
- *
- * @param variables - Flat key-value map from config/variables.yaml. Merged
- *   before `slugger` so internal variables always take precedence.
  * @param linkTargets - What a content link can lead to; the link schemas
- *   read it from the variables, as `linkTargets`, to check and lowercase it.
- * @param validator - Validates every page of this run.
+ *   read it from the variables to check and lowercase the link.
  */
 export function transformContent(
   pages: ParsedPage[],
@@ -105,10 +95,8 @@ export function transformContent(
 
     const raw = Markdoc.transform(page.ast, config);
 
-    // `Markdoc.transform` is typed as returning a node-or-array, but when
-    // given a parsed document AST it always yields a single root node.
-    // Fail loudly if that ever changes rather than silently breaking the
-    // TOC and renderer downstream.
+    // `Markdoc.transform` may give an array by its type, but gives one root
+    // node for a parsed document. Stop if that ever changes.
     if (Array.isArray(raw)) {
       throw new Error(`Unexpected array result from Markdoc.transform for ${page.entry.filePath}`);
     }

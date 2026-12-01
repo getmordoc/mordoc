@@ -1,7 +1,14 @@
-/* No padding — hero and section components each own their inner spacing
-   so full-bleed backgrounds can reach the viewport edge. The outer flex
-   wrapper (min-height, Footer placement) is owned by Content — see
-   Content.module.css's .landingLayout. */
+/*
+ * The styles of a landing page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* No padding: the hero and sections have their own, so their backgrounds
+   reach the edge of the screen. Content.module.css's .landingLayout
+   places the footer. */
 .content {
   flex: 1;
   width: 100%;

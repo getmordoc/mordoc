@@ -1,3 +1,11 @@
+/*
+ * Collects the problems of one run of Mordoc and prints them as one list.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import path from 'node:path';
 import type { ValidationError } from '@markdoc/markdoc';
 

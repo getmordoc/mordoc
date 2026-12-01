@@ -1,15 +1,21 @@
+/*
+ * The Markdoc schema of a heading: every heading gets an `id`, the same one
+ * the table of contents links to.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import Markdoc from '@markdoc/markdoc';
 import type { RenderableTreeNode, Schema } from '@markdoc/markdoc';
 import type { Slugger } from '../../slug.js';
 
 /**
- * Walks a renderable subtree and concatenates its text content.
- * Used to derive the default heading text for slug generation.
+ * The text of a heading, for its id.
  *
- * Note: we use `Markdoc.Tag.isTag` rather than a named `Tag` import because
- * the published `@markdoc/markdoc` package is CommonJS and only exposes Tag
- * as a static member of its default export. Named imports fail at runtime
- * in Node's ESM loader even though the .d.ts claims they exist.
+ * It uses `Markdoc.Tag.isTag`: `@markdoc/markdoc` is CommonJS, so a named
+ * `Tag` import fails in Node, although its types have one.
  */
 function extractText(children: RenderableTreeNode[]): string {
   let text = '';
@@ -21,16 +27,9 @@ function extractText(children: RenderableTreeNode[]): string {
 }
 
 /**
- * Custom heading node.
- *
- * Renders a standard `<h{level}>` tag and guarantees every heading has a
- * stable `id` attribute:
- *   - If the author supplied `{% #explicit-id %}`, that wins.
- *   - Otherwise a per-page slugger (passed via config.variables.slugger)
- *     generates one, deduplicating within the page.
- *
- * The slugger instance is the same one the transformer uses to derive the
- * TOC, so TOC anchor IDs are guaranteed to match rendered heading IDs.
+ * Every heading gets an `id`: the author's own, written as `{% #my-id %}`, or
+ * else one from the page's slugger in `config.variables.slugger`, unique on
+ * the page. The table of contents reads the ids from the rendered headings.
  */
 export const heading: Schema = {
   children: ['inline'],

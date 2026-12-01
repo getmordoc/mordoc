@@ -1,3 +1,12 @@
+/*
+ * The components every Markdoc text is rendered with: the pages, and the
+ * texts of the API pages.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { CodeBlock } from './code-block/CodeBlock.js';
 import { Image } from './image/Image.js';
 import { AdvancedImage } from './advanced-image/AdvancedImage.js';
@@ -16,18 +25,9 @@ import { Heading } from './heading/Heading.js';
 import { Button } from './button/Button.js';
 
 /**
- * The component map every `RenderableTreeNode` is rendered through.
- *
- * Defined once and shared because an API operation page renders prose from
- * two very different places — an authored narrative, and the description or
- * note attached to a single field — and both must behave exactly like guide
- * content. A `{% callout %}` inside a field description has to be a callout,
- * not a missing component; a link has to route through React Router rather
- * than reload the page.
- *
- * Keeping one map is what guarantees that. Two maps would drift the first
- * time a tag was added to only one of them, and the failure would be
- * invisible until an author happened to use that tag in the wrong place.
+ * The components of every Markdoc text: a page, and an API page's text and
+ * field descriptions, which must work like a page. One map, so a tag added
+ * to it works everywhere; a landing page adds `Hero` and `Section`.
  */
 export const contentComponents = {
   CodeBlock,

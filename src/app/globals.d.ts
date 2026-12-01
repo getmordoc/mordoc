@@ -1,15 +1,19 @@
-// Ambient declarations for browser-side globals. This file must remain a
-// script (no top-level import/export) so that wildcard declare module
-// statements are picked up by the TS language server.
+/*
+ * The types of the browser's globals, such as Pagefind's search.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
 
-// Dynamic import types are allowed in ambient script files since TS 2.9,
-// so no export {} needed to use import('...') syntax below.
+// This file has no import or export, so its `declare module` statements
+// count everywhere; `import('...')` types work without one.
 
 interface Window {
   __staticRouterHydrationData?: import('react-router').HydrationState;
 }
 
-/** Shape of a single result returned by pagefind.search(). */
+/** A result of `pagefind.search()`. */
 interface PagefindSearchResult {
   id: string;
   data: () => Promise<PagefindSearchResultData>;
@@ -19,7 +23,7 @@ interface PagefindSearchResultData {
   url: string;
   excerpt: string;
   meta: { title?: string; [key: string]: string | undefined };
-  /** Heading-scoped slices of this page's matches — see PagefindSubResult. */
+  /** The page's matches by heading; see PagefindSubResult. */
   sub_results?: PagefindSubResult[];
 }
 
@@ -30,15 +34,10 @@ interface PagefindWeightedLocation {
 }
 
 /**
- * One heading-scoped slice of a page's matches. Pagefind splits a page's
- * matched words by its h1-h6 elements — only elements Pagefind treats as
- * headings become split points, so plain elements (even with their own
- * `id`) never produce their own sub-result.
- *
- * `anchor` is present only for a slice that actually starts at a heading;
- * the slice covering everything before the first heading (or a page with no
- * headings at all) omits it and its `url` has no `#fragment` — that slice
- * is really just "the top of the page" wearing the sub-result shape.
+ * The matches of a page under one heading. Pagefind splits a page at its
+ * h1 to h6, not at other elements with an `id`. Only a part that starts at a
+ * heading has an `anchor`; the part before the first heading has none, and
+ * no `#fragment` in its `url`.
  */
 interface PagefindSubResult {
   title: string;
@@ -53,11 +52,11 @@ interface PagefindSubResult {
   weighted_locations?: PagefindWeightedLocation[];
 }
 
-/** Shape of the dynamically-imported Pagefind browser bundle (/pagefind[-lang]/pagefind.js). */
+/** Pagefind's script in the browser, `/pagefind[-lang]/pagefind.js`. */
 interface PagefindAPI {
   init?: () => Promise<void>;
   search: (query: string) => Promise<{ results: PagefindSearchResult[] }>;
-  /** Releases index memory. Call before switching to a different language index. */
+  /** Frees the index, before switching to another language's index. */
   destroy?: () => Promise<void>;
 }
 

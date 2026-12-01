@@ -1,26 +1,9 @@
-/**
- * Accordion — a single collapsible section with a clickable title and a
- * body that accepts arbitrary content: paragraphs, lists, code fences,
- * images, and any nested custom tag (`callout`, `clip`, `videoEmbed`,
- * `cardGrid`, even another `accordion`) — the same content model `section`
- * already allows, so an accordion body reads exactly like article content.
+/*
+ * The `accordion` tag: a section the reader can open and close.
  *
- * Works two ways:
- *   - Standalone: `{% accordion title="..." %}...{% /accordion %}` on its
- *     own, independent of any other accordion on the page.
- *   - Grouped: nested inside `{% accordions %}...{% /accordions %}`, which
- *     provides `AccordionsContext` — see that component's doc comment for
- *     the exclusive-open ("only one item open at a time") mechanism.
- *
- * Built on native `<details>`/`<summary>` rather than a manual open/close
- * state machine: free keyboard support and screen-reader semantics, and it
- * still works if JS never hydrates. `defaultOpen` only sets the *initial*
- * open state (via the `open` attribute) — after that the browser owns
- * toggling natively, same as every other `<details>` on the web.
- *
- * Registered as a Markdoc tag (`accordion`) in
- * core/content/schema/tags/accordion.ts and in ArticlePage.tsx's and
- * LandingPage.tsx's components maps.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useContext } from 'react';
@@ -52,6 +35,15 @@ function ChevronIcon() {
   );
 }
 
+/**
+ * A section with a title the reader clicks to open or close it. It takes the
+ * same content as a page, also other tags. On its own it opens and closes by
+ * itself; inside `Accordions`, one item is open at a time.
+ *
+ * It is a `<details>` with a `<summary>`, so the keyboard and screen readers
+ * work, also without the script. `defaultOpen` only sets whether it starts
+ * open; after that, the browser opens and closes it.
+ */
 export function Accordion({ title, defaultOpen = false, children }: AccordionProps) {
   const group = useContext(AccordionsContext);
   const name = group?.name;

@@ -1,17 +1,20 @@
-/**
- * Context bridging `Accordions` (group wrapper) to the `Accordion`s nested
- * inside it. `Accordion` works standalone with no provider present — this
- * context is only consulted to pick up group coordination when one exists.
+/*
+ * The context through which `Accordions` gives its group name to the
+ * accordions inside it.
  *
- * `name` becomes the native `<details name="...">` attribute, which is what
- * makes the group's exclusive-open behavior work with zero JS: browsers
- * close every other `<details>` sharing a `name` when one opens. `Accordions`
- * generates it once via `useId()` so multiple groups on the same page never
- * collide.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { createContext } from 'react';
 
+/**
+ * The group of an `Accordion` inside `Accordions`; without one, there is no
+ * context. `name` becomes `<details name="...">`: the browser closes the
+ * other `<details>` with the same name when one opens. `Accordions` makes it
+ * with `useId()`, so two groups on a page never share one.
+ */
 export interface AccordionsGroupContext {
   name: string;
 }

@@ -1,9 +1,14 @@
-/* ============================================================
-   ACCORDION TOKENS
-   Shared by Accordion.module.css and Accordions.module.css — the group
-   wrapper reuses these rather than declaring its own, so overriding e.g.
-   --accordion-radius keeps the standalone and grouped flavors in sync.
-   ============================================================ */
+/*
+ * The styles of the `accordion` tag, on its own and inside `accordions`.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* ACCORDION TOKENS
+   Accordions.module.css uses them too, so a change to one, such as
+   --accordion-radius, changes both. */
 :root {
   --accordion-bg: var(--color-bg);
   --accordion-border: var(--color-border);
@@ -19,9 +24,9 @@
   background: var(--accordion-bg);
 }
 
-/* ── Standalone (no Accordions group ancestor) ──────────────────
-   Own bordered/shadowed box, same "floating card" feel as Card, spaced
-   like Callout's block margin. */
+/* On its own
+   A box with a border and shadow, like a card, with the margin of a
+   callout. */
 .standalone {
   margin: 1.25rem 0;
   border: 1px solid var(--accordion-border);
@@ -30,10 +35,9 @@
   box-shadow: var(--accordion-shadow);
 }
 
-/* ── Grouped (inside Accordions) ─────────────────────────────────
-   No individual border/radius/shadow — Accordions.module.css's
-   .accordions wrapper owns the outer box, this only draws the divider
-   between items. */
+/* Inside Accordions
+   Accordions.module.css draws the box; this only draws the line between
+   items. */
 .grouped {
   border-bottom: 1px solid var(--accordion-border);
 }
@@ -42,7 +46,7 @@
   border-bottom: none;
 }
 
-/* ── Summary (clickable header) ─────────────────────────────────── */
+/* Summary (clickable header) */
 
 .summary {
   display: flex;
@@ -58,8 +62,8 @@
   user-select: none;
 }
 
-/* Removes the default disclosure triangle in WebKit/Blink; `list-style:
-   none` above handles Firefox's. */
+/* Hides the browser's triangle in WebKit and Blink; `list-style: none`
+   above does it in Firefox. */
 .summary::-webkit-details-marker {
   display: none;
 }
@@ -68,10 +72,8 @@
   background: var(--accordion-hover-bg);
 }
 
-/* Keyboard-only focus ring — not a customizable token, this is a fixed
-   accessibility affordance rather than a themeable visual, so it stays
-   pinned to the site's base --accent rather than getting its own
-   --accordion-focus-color override. */
+/* The focus ring for the keyboard, in the site's --accent: it is for
+   accessibility, so it has no variable of its own. */
 .summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -88,7 +90,7 @@
   transform: rotate(180deg);
 }
 
-/* ── Body ────────────────────────────────────────────────────────── */
+/* Body */
 
 .content {
   padding: 0 1.25rem 1.125rem;

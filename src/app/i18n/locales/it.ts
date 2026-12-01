@@ -1,6 +1,13 @@
+/*
+ * The Italian texts of Mordoc's own interface.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { UiStrings } from '../types.js';
 
-/** Italian chrome strings — tier-1 built-in catalog. */
 export const it: UiStrings = {
   search: {
     placeholder: 'Cerca...',

@@ -1,12 +1,17 @@
+/*
+ * The Markdoc schema of the `section` tag: a block of a landing page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Schema } from '@markdoc/markdoc';
 
 /**
- * Section tag — full-width landing page content block.
- *
- * Optional `title` renders an <h2>. `background` accepts an image path or
- * URL only — solid background color is a design decision owned by
- * Section.module.css's --section-bg token, not a markdown attribute.
- * Authors use: {% section title="..." background="/images/foo.jpg" %}...{% /section %}
+ * `{% section title="..." background="/images/foo.jpg" %}...{% /section %}`.
+ * `title` is shown as an `<h2>`. `background` is an image: the color comes
+ * from `--section-bg` in the site's styles.
  */
 export const section: Schema = {
   render: 'Section',

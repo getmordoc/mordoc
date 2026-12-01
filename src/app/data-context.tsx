@@ -1,31 +1,26 @@
+/*
+ * The context through which every part of the app reads the site's data.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { createContext, useContext } from 'react';
 import type { ShellData } from '../types/pipeline.js';
 
 /**
- * React context carrying the site-wide `ShellData` projection.
- *
- * This context is the single channel by which shell components read the
- * configs, navigation, and route index. The browser entry (`main.tsx`)
- * assembles the value from the eager `virtual:mordoc/*` modules; the
- * server entry (`entry-server.tsx`) receives it as the `data` parameter
- * of `render()`. Both then wrap the React tree in this provider, which
- * is what makes the same component code (`App`, `Page`, future theme
- * components) work identically under CSR and SSR.
- *
- * The default value is `null` so that any component reading the context
- * outside a provider trips a clear runtime error in `useMordocData()`,
- * rather than silently rendering against an empty object.
+ * The site's `ShellData`: settings, navigation and the list of pages.
+ * `main.tsx` makes it from the virtual modules, and `entry-server.tsx` gets
+ * it in `render()`, so the components work the same in the browser and on
+ * the server. It is null outside the provider, so `useMordocData()` throws
+ * there.
  */
 export const MordocDataContext = createContext<ShellData | null>(null);
 
 /**
- * Hook for shell components to read the current `ShellData`.
- *
- * Throws if called outside a `<MordocDataContext.Provider>`. Both
- * entry points (`main.tsx`, `entry-server.tsx`) wrap their entire tree
- * in the provider, so a missing-provider error means a regression in
- * the entry wiring — surface it loudly rather than letting components
- * read `null` and crash deeper.
+ * The site's `ShellData`. It throws outside the provider, which both entries
+ * put around the whole app, so the error points at the cause.
  */
 export function useMordocData(): ShellData {
   const value = useContext(MordocDataContext);

@@ -1,3 +1,11 @@
+/*
+ * Tests the layout of a sequence diagram's actors and their names.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../../dist/core/content/diagrams/sequence-diagram/parser.js';

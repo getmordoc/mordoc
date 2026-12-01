@@ -1,3 +1,12 @@
+/*
+ * Browser tests for the components example site: every component, the
+ * navigation, the fonts and colors.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Locator, Page } from '@playwright/test';
 import {
   test,
@@ -14,12 +23,9 @@ import {
   type Theme,
 } from './helpers.ts';
 
-/*
- * Browser tests for the components example site (`examples/components`),
- * built and served by `playwright.config.ts`. Every test runs in the `light`
- * and the `dark` project, which store the reader's theme before the page
- * loads.
- */
+// The site is `examples/components`, which `playwright.config.ts` builds and
+// serves. Every test runs in the `light` and the `dark` project, which store
+// the reader's theme before the page loads.
 
 const ROUTE_MAP = 'A route with four stops, from A to D';
 const VOLCANO = 'A volcano at the end of the route';

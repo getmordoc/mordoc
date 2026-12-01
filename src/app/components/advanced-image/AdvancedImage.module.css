@@ -1,24 +1,26 @@
-/* ============================================================
-   ADVANCED IMAGE TOKENS
+/*
+ * The styles of the `advancedImage` tag and its lightbox.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* ADVANCED IMAGE TOKENS
    Keep the --image-* names, so the documented settings in a site's
-   config/styles/image.css keep working for advanced images.
-   ============================================================ */
+   config/styles/image.css keep working for advanced images. */
 :root {
   --image-overlay-bg: rgba(0, 0, 0, 0.82);
   --image-caption-color: var(--color-fg-muted);
 
-  /* Shared by .image (inline figure) and .lightboxImage — same "rendered
-     image" role, just two different display contexts. */
+  /* For the image in the page and in the lightbox. */
   --image-radius: 6px;
   --image-close-button-radius: 6px;
-  /* Same values as Card.module.css's --card-shadow, for a consistent
-     "floating card" feel across content components — replaces the flat
-     border below for the same reason Clip/VideoEmbed dropped theirs: one
-     edge-defining treatment reads more polished than border+shadow both. */
+  /* The same shadow as a card, in place of a border. */
   --image-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-/* ── Figure ──────────────────────────────────────────────────── */
+/* Figure */
 
 .figure {
   margin: 1.5rem 0;
@@ -61,7 +63,7 @@
   font-style: italic;
 }
 
-/* ── Lightbox overlay ────────────────────────────────────────── */
+/* Lightbox overlay */
 
 /* A modal <dialog> that fills the screen; the browser's own dialog box and
    backdrop are reset, so it looks like a plain overlay. */
@@ -100,7 +102,7 @@
   }
 }
 
-/* ── Close button ────────────────────────────────────────────── */
+/* Close button */
 
 .closeButton {
   position: fixed;
@@ -123,7 +125,7 @@
   background: rgba(255, 255, 255, 0.22);
 }
 
-/* ── Lightbox image ──────────────────────────────────────────── */
+/* Lightbox image */
 
 .lightboxImageWrap {
   display: flex;

@@ -1,3 +1,12 @@
+/*
+ * The Markdoc schema of a code block: shown as a code block, or as a diagram
+ * for a `*-diagram` language.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import Markdoc from '@markdoc/markdoc';
 import type { Config, Node, Schema } from '@markdoc/markdoc';
 import { buildScene } from '../../diagrams/build-scene.js';
@@ -23,26 +32,16 @@ function codeBlockContent(node: Node, config: Config, process: boolean): string 
 }
 
 /**
- * Routes fenced code blocks to the CodeBlock React component — except for
- * diagram fences (```sequence-diagram, and any future ```<type>-diagram),
- * which are parsed and laid out right here, once, at build time.
+ * A code block becomes a `CodeBlock`. A code block whose language ends in
+ * `-diagram`, such as `sequence-diagram`, becomes a `Diagram`: the build lays
+ * it out as a `Scene`, so the code that does that stays out of the browser's
+ * bundle. An invalid diagram stops the build.
  *
- * A diagram fence's raw text is turned into a flat, JSON-serializable `Scene`
- * (see `core/content/diagrams/build-scene.ts`) and wrapped as a `Diagram` tag;
- * the diagram engine's parser/layout code itself never reaches the client
- * bundle, only its `Scene` output does. An invalid diagram throws here, which
- * fails the build with a clear error rather than shipping a broken page.
+ * Like Markdoc's own `fence`, a code block fills in its variables and tags,
+ * unless the author writes ```` ```lang {% process=false %} ````.
  *
- * Every other fenced language falls through to the CodeBlock component.
- *
- * Like Markdoc's own `fence` node, a code block is processed: variables and
- * tags inside it are evaluated, unless the author writes
- * ```lang {% process=false %} to show it exactly as written. See
- * `codeBlockContent()` for how the processed result becomes text.
- *
- * `process` is not rendered to the page: the transform below builds the
- * `CodeBlock` from `language` and `content` only. It is left renderable so
- * `transformAttributes` hands it over with its default applied.
+ * `process` isn't shown on the page, but stays renderable, so
+ * `transformAttributes` gives it with its default.
  */
 export const fence: Schema = {
   render: 'CodeBlock',

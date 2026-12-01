@@ -1,3 +1,12 @@
+/*
+ * Turns the schemas of a bundled spec into the fields of an API page: their
+ * paths, types, required rules, values and descriptions.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import Markdoc from '@markdoc/markdoc';
 import type { Config, RenderableTreeNode } from '@markdoc/markdoc';
 import { createArticleMarkdocConfig } from '../content/schema/index.js';
@@ -10,33 +19,25 @@ import type {
   ResolvedSpec,
 } from '../../types/api.js';
 
-/**
- * Walks a bundled OpenAPI schema into the flat `FieldView[]` the UI renders.
- *
- * Everything structural is read from the spec and nothing is read from
- * enrichment: this file alone is what makes principle 9 true — a project
- * with a registry entry, a spec, and no content whatsoever still gets
- * paths, types, required-ness, enums, formats and derived conditions on
- * every operation page.
- *
- * Internal `#/components/...` pointers are followed here rather than by the
- * spec library, because the component *name* at each hop is exactly what
- * `schemaRef` needs, and because a recursive schema has to be stopped at
- * the cycle rather than expanded forever.
- */
+// Everything about a field's shape comes from the spec, not the enrichment
+// files, so a site with only a spec still gets complete API pages.
+//
+// The `$ref`s within the spec (`#/components/...`) are followed here, not by
+// the spec library: `schemaRef` needs the schema's name at each step, and a
+// recursive schema must stop at its loop.
 
 /** A schema object as it appears in a bundled document. */
 type Schema = Record<string, unknown>;
 
-/** Lookup for a description authored in `schemas/<Name>.md`. */
+/** Finds a description written in `schemas/<Name>.md`. */
 export type SchemaDocLookup = (
   schemaName: string | null,
   relPath: string,
 ) => RenderableTreeNode | null;
 
 /**
- * Renders a spec `description` string into a tree, so prose reads the same
- * everywhere. `place` says where the description is, such as
+ * Renders a spec's `description` with Markdoc, so its text looks like the
+ * rest of the site. `place` says where it is, such as
  * `operation createPayment`, for its problems.
  */
 type MarkdownRenderer = (markdown: string, place: string) => RenderableTreeNode | null;
@@ -50,13 +51,13 @@ interface WalkOptions {
 }
 
 interface Frame {
-  /** Dotted path from the namespace root — the anchor id. */
+  /** The dotted path from the start of the fields, which is also the anchor id. */
   path: string;
-  /** Component schema currently in scope, or null inside an inline schema. */
+  /** The named schema the field is in, or null in a schema without a name. */
   schemaName: string | null;
-  /** Dotted path relative to `schemaName`, which is how `schemas/X.md` addresses fields. */
+  /** The dotted path in `schemaName`, which `schemas/X.md` uses to name fields. */
   relPath: string;
-  /** Pointers open on this branch, mapped to the field path that opened them. */
+  /** The `$ref`s open on this branch, with the path of the field that opened each. */
   open: Map<string, string>;
 }
 
@@ -91,15 +92,11 @@ export function createApiDescriptionMarkdocConfig(): Config {
 }
 
 /**
- * Makes the renderer of the descriptions in one spec file, through the full
- * Markdoc pipeline.
- *
- * Spec descriptions are CommonMark by the OpenAPI specification, so they get
- * the same treatment as authored prose — a list or a link in a generated
- * description renders as a list or a link, not as literal asterisks — and
- * are validated like it. A component schema's field is rendered for every
- * operation that uses it, so each description is validated once at each
- * place, and its problems are listed once.
+ * Makes the renderer of the descriptions in one spec file. A description is
+ * CommonMark, by the OpenAPI specification, so a list or link in it shows as
+ * one, and it is validated like a page. A field of a named schema shows on
+ * every operation that uses it, so each description is validated once in
+ * each place, and its problems are listed once.
  */
 export function makeMarkdownRenderer(
   config: Config,
@@ -126,11 +123,9 @@ export function makeMarkdownRenderer(
   };
 }
 
-// ---------------------------------------------------------------------------
 // $ref resolution
-// ---------------------------------------------------------------------------
 
-/** Follows a local JSON pointer (`#/components/schemas/Address`) through the document. */
+/** Follows a `$ref` within the spec, such as `#/components/schemas/Address`. */
 function resolvePointer(document: OpenApiDocument, pointer: string): Schema | null {
   if (!pointer.startsWith('#/')) return null;
   const segments = pointer
@@ -146,7 +141,7 @@ function resolvePointer(document: OpenApiDocument, pointer: string): Schema | nu
   return isObject(current) ? current : null;
 }
 
-/** The component name at the end of a pointer, when it names a schema component. */
+/** The schema name at the end of a `$ref`, when it names a schema. */
 function componentName(pointer: string): string | null {
   const match = /^#\/components\/schemas\/(.+)$/.exec(pointer);
   return match ? (match[1] as string).replace(/~1/g, '/').replace(/~0/g, '~') : null;
@@ -154,17 +149,15 @@ function componentName(pointer: string): string | null {
 
 interface Resolved {
   schema: Schema;
-  /** Component name, when the schema was reached through a named component `$ref`. */
+  /** The schema name, when a `$ref` to a named schema led to it. */
   name: string | null;
-  /** The pointer followed, for cycle detection. Null for inline schemas. */
+  /** The `$ref` followed, to find loops. Null for a schema without a name. */
   pointer: string | null;
 }
 
 /**
- * Resolves a possible `$ref` one hop at a time until a concrete schema is
- * reached, remembering the last component name seen. Chained refs
- * (`A → B → C`) resolve to C's body but report C's name, which is the one
- * a reader would click through to.
+ * Follows `$ref`s until a schema without one, with the last name it passed.
+ * `A → B → C` gives C, with C's name, which the reader would click.
  */
 function resolve(document: OpenApiDocument, schema: Schema): Resolved {
   let current = schema;
@@ -186,19 +179,13 @@ function resolve(document: OpenApiDocument, schema: Schema): Resolved {
   return { schema: current, name, pointer };
 }
 
-// ---------------------------------------------------------------------------
 // allOf merging
-// ---------------------------------------------------------------------------
 
 /**
- * Flattens `allOf` into a single schema for display.
- *
- * Composition is a modelling device, not something a reader of the
- * reference should have to reassemble in their head: a field inherited from
- * a shared base belongs in the same list as one declared inline. Properties
- * are merged with the outer schema winning (an override is deliberate), and
- * `required`, `dependentRequired` and `if`/`then` pairs are unioned so a
- * condition declared in a base still derives on the composed view.
+ * Merges `allOf` into one schema, so a field from a shared base stands in the
+ * same list as the others. The outer schema's properties win; `required`,
+ * `dependentRequired` and `if`/`then` are added together, so a rule of a base
+ * still applies.
  */
 function mergeAllOf(document: OpenApiDocument, schema: Schema): Schema {
   const allOf = schema.allOf;
@@ -236,7 +223,7 @@ function mergeAllOf(document: OpenApiDocument, schema: Schema): Schema {
     if (!isObject(part)) continue;
     absorb(resolve(document, part).schema);
   }
-  // The outer schema's own members are absorbed last so they win on collision.
+  // The outer schema's own keys come last, so they win.
   absorb({ ...schema, allOf: undefined });
 
   if (Object.keys(properties).length > 0) merged.properties = properties;
@@ -247,13 +234,11 @@ function mergeAllOf(document: OpenApiDocument, schema: Schema): Schema {
   return merged;
 }
 
-// ---------------------------------------------------------------------------
 // Derived conditions
-// ---------------------------------------------------------------------------
 
 /**
- * Renders one `if` clause as a human-readable antecedent:
- * `{ properties: { payment_method: { const: card } } }` → "payment_method is card".
+ * An `if` in words: `{ properties: { payment_method: { const: card } } }`
+ * becomes "payment_method is card".
  */
 function describeCondition(ifSchema: Schema): string | null {
   const properties = ifSchema.properties;
@@ -275,14 +260,10 @@ function describeCondition(ifSchema: Schema): string | null {
 }
 
 /**
- * Collects "this field becomes required when …" for every field of an object
- * schema, from the two places JSON Schema 2020-12 can express it.
- *
- * This is the machine-checkable half of §4's conditional-parameter split:
- * where the rule genuinely is structural, it is derived here and rendered as
- * the actual condition, with zero authoring. The other half — a use-case
- * rule with no structural antecedent — has no schema to key on and is
- * badged in enrichment instead.
+ * When each field of an object schema is required, from the two places JSON
+ * Schema 2020-12 can say so: `if`/`then` and `dependentRequired`. A rule the
+ * schema can't express gets the `conditional` badge in an enrichment file
+ * instead.
  */
 function deriveConditions(schema: Schema): Map<string, string> {
   const out = new Map<string, string>();
@@ -323,23 +304,18 @@ function deriveConditions(schema: Schema): Map<string, string> {
   return out;
 }
 
-// ---------------------------------------------------------------------------
 // Type naming
-// ---------------------------------------------------------------------------
 
 /**
- * Naive pluralization for the closed set of words `typeName` can produce as
- * an array's inner type ("object", "string", "number", "integer", "boolean",
- * "oneOf", "any") — appending "s" is correct for all of them. Left alone
- * when `word` is itself already a phrase (a nested "array of …"), so
- * `array<array<string>>` reads as "array of array of strings" rather than
- * clipping an "s" onto the end of that whole phrase.
+ * The plural of a type in an array. Each word `typeName` gives ("object",
+ * "string", "number", …) takes an "s". "array of …" stays as it is, so a
+ * nested array reads "array of array of strings".
  */
 function pluralize(word: string): string {
   return word.includes(' ') ? word : `${word}s`;
 }
 
-/** Renders a schema's type for display: "string", "object", "array of strings". */
+/** The type of a schema in words: "string", "object", "array of strings". */
 function typeName(document: OpenApiDocument, schema: Schema, refName: string | null): string {
   const rawType = schema.type;
   const type = Array.isArray(rawType)
@@ -352,12 +328,9 @@ function typeName(document: OpenApiDocument, schema: Schema, refName: string | n
     const items = schema.items;
     if (isObject(items)) {
       const resolvedItems = resolve(document, items);
-      // `refName: null` even when the item is itself a named `$ref` — same
-      // rule as a bare object field (see FieldTree's comment on `.type`):
-      // the type label never substitutes a component name, because
-      // `linkTarget` below already surfaces it via `schemaRef`. Passing the
-      // name through here as well used to render "array<Money> <Money>" —
-      // the same fact twice on one row.
+      // `refName: null`, also for a named `$ref`: `schemaRef` already links
+      // to the schema, and its name in the type too would show it twice, as
+      // "array<Money> <Money>".
       const inner = typeName(document, mergeAllOf(document, resolvedItems.schema), null);
       return `array of ${pluralize(inner)}`;
     }
@@ -371,7 +344,7 @@ function typeName(document: OpenApiDocument, schema: Schema, refName: string | n
   return 'any';
 }
 
-/** The component name to link to, unwrapping one level of array. */
+/** The schema name the type links to, also for an array of it. */
 function linkTarget(
   document: OpenApiDocument,
   schema: Schema,
@@ -386,11 +359,9 @@ function linkTarget(
   return undefined;
 }
 
-// ---------------------------------------------------------------------------
 // The walk
-// ---------------------------------------------------------------------------
 
-/** Reads a spec `description`, honouring an override authored in a schema file. */
+/** The description of a field: from its schema file, or else from the spec. */
 function resolveDescription(
   opts: WalkOptions,
   schema: Schema,
@@ -402,8 +373,8 @@ function resolveDescription(
   if (authored) return { description: authored, source: 'schema-doc' };
 
   const raw = schema.description;
-  // A field of a component schema is named by its schema, which every
-  // operation that uses it shares; any other field by its operation.
+  // A field of a named schema is placed by its schema, which every operation
+  // that uses it shares; any other field by its operation.
   const place = schemaName
     ? `schema ${schemaName}, field ${relPath}`
     : `${opts.place}, field ${path}`;
@@ -414,22 +385,15 @@ function resolveDescription(
 }
 
 /**
- * Builds one field row, descending into its children.
+ * One field, with its fields. A field is found in three ways:
  *
- * A field has two identities and both matter here.
- *
- * As a **property of its parent schema** it is addressed by the parent's
- * component name plus its own name — that is the key `schemas/X.md` uses to
- * describe it, so `PaymentCreate.md`'s `### billing_address` reaches the
- * `billing_address` row.
- *
- * As a **namespace for its own children** it switches to whatever component
- * it points at, with the schema-relative path reset — so `Address.md`'s
- * `### country` reaches `billing_address.country`, and reaches it equally
- * at `shipping_address.country`, which is the whole point of writing it once.
- *
- * `path` is the third coordinate, independent of both: the field's address
- * within the operation, which is what an operation file and the anchor id use.
+ * - By its parent schema's name and its own name: `### billing_address` in
+ *   `PaymentCreate.md` describes it.
+ * - For its own fields, by the schema it refers to: `### country` in
+ *   `Address.md` describes `billing_address.country` and
+ *   `shipping_address.country` at once.
+ * - By `path`, its place in the operation, which an operation file and the
+ *   anchor id use.
  */
 function buildField(
   opts: WalkOptions,
@@ -443,11 +407,9 @@ function buildField(
   const path = joinPath(parent.path, name);
   const merged = mergeAllOf(opts.document, resolved.schema);
 
-  // An array contributes its *item* schema's fields as children, so for every
-  // question about children — which component is in scope, and whether this
-  // branch has looped — the item schema is what counts, not the array wrapper.
-  // Missing this is how a self-referential `children: array<Node>` escapes the
-  // cycle guard: the array itself carries no `$ref` for the guard to see.
+  // An array's children are the fields of its items, so its item schema
+  // counts for them, also to find a loop: the array itself has no `$ref`, so
+  // `children: array<Node>` would otherwise go on forever.
   const isArray = merged.type === 'array' && isObject(merged.items);
   const content = isArray
     ? resolve(opts.document, merged.items as Schema)
@@ -482,9 +444,8 @@ function buildField(
   if (merged.default !== undefined) field.default = merged.default;
   if (merged.deprecated === true) field.deprecated = true;
 
-  // A pointer already open on this branch means the schema refers back to
-  // itself. Render a link to the ancestor instead of expanding, which is the
-  // only way a self-referential schema terminates.
+  // A `$ref` already open on this branch refers back to itself: link to that
+  // field instead of opening the schema again.
   if (content.pointer !== null) {
     const ancestor = parent.open.get(content.pointer);
     if (ancestor !== undefined) {
@@ -496,9 +457,8 @@ function buildField(
   const open = new Map(parent.open);
   if (content.pointer !== null) open.set(content.pointer, path);
 
-  // Child paths carry no `[]` marker for array items: a writer addressing one
-  // types `line_items.sku`, and inventing bracket syntax nobody asked for
-  // would only be a second thing to get wrong.
+  // The path of an array's item has no `[]`: a writer names it
+  // `line_items.sku`.
   const childFrame: Frame = {
     path,
     schemaName: content.name ?? parent.schemaName,
@@ -514,7 +474,7 @@ function buildField(
   return field;
 }
 
-/** Expands `oneOf` / `anyOf` alternatives into labelled variant field lists. */
+/** The `oneOf` or `anyOf` choices, each as a named list of fields. */
 function buildVariants(
   opts: WalkOptions,
   schema: Schema,
@@ -540,7 +500,7 @@ function buildVariants(
   return variants.length > 0 ? variants : undefined;
 }
 
-/** Walks an object schema's `properties` into field rows, in declaration order. */
+/** The `properties` of an object schema as fields, in their order. */
 export function walkProperties(opts: WalkOptions, schema: Schema, frame: Frame): FieldView[] {
   const properties = schema.properties;
   if (!isObject(properties)) return [];
@@ -560,10 +520,7 @@ export function walkProperties(opts: WalkOptions, schema: Schema, frame: Frame):
   return fields;
 }
 
-/**
- * Entry point: walks a schema (typically a request or response body) into a
- * field tree rooted at the given namespace.
- */
+/** The fields of a schema, such as the body of a request or response. */
 export function walkSchema(opts: WalkOptions, rawSchema: Schema): FieldView[] {
   const resolved = resolve(opts.document, rawSchema);
   const merged = mergeAllOf(opts.document, resolved.schema);
@@ -577,8 +534,8 @@ export function walkSchema(opts: WalkOptions, rawSchema: Schema): FieldView[] {
   const fields = walkProperties(opts, merged, frame);
   if (fields.length > 0) return fields;
 
-  // A body that is a bare `oneOf` has no properties of its own; surface the
-  // alternatives as a single synthetic row so the payload is still documented.
+  // A body that is only a `oneOf` has no properties: its choices become one
+  // field, so the body is still shown.
   const variants = buildVariants(opts, merged, frame);
   if (!variants) return [];
   return [

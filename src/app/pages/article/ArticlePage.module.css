@@ -1,4 +1,12 @@
-/* Reading column — centered within Content's .articleArea grid cell */
+/*
+ * The styles of an article page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* The article, centered in Content's .articleArea */
 .article {
   max-width: var(--article-max-width);
   width: 100%;
@@ -16,7 +24,7 @@
   margin-bottom: 1.25rem;
 }
 
-/* ── Article header ─────────────────────────────────────── */
+/* Article header */
 
 .articleHeader {
   margin-bottom: 2.5rem;

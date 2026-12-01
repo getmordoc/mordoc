@@ -1,3 +1,11 @@
+/*
+ * The styles of a heading and its link icon.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 .heading {
   position: relative;
   display: flex;
@@ -48,7 +56,7 @@
   border: 1px solid var(--color-border);
   white-space: nowrap;
   pointer-events: none;
-  /* Reset inherited heading styles */
+  /* Not the styles of the heading around it. */
   font-style: normal;
   line-height: 1.5;
 }

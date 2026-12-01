@@ -1,3 +1,12 @@
+/*
+ * The types of what the pipeline gives the build, the dev server and the
+ * browser: all data of a site, and the part the browser needs for every page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { SiteConfig } from './site.js';
 import type { LanguageConfig } from './language.js';
 import type {
@@ -12,101 +21,66 @@ import type { LinkTargets, PageMeta, TransformedPage } from './content.js';
 import type { OperationView } from './api.js';
 
 /**
- * Resolved navigation for the site, discriminated by `kind`:
- *   - `topnav`: project has a top navigation bar; each entry owns its own sidenav.
- *   - `sidenav`: no topnav.yaml — the project uses a single, site-wide sidenav.
- *
- * Downstream consumers (Vite plugin, SSG renderer, React client) branch on
- * `kind` so the two cases stay explicit and impossible to confuse.
+ * The navigation of a site: a top navigation whose sections each have their
+ * own side navigation (`topnav`), or one side navigation for the whole site
+ * (`sidenav`).
  */
 export type NavigationConfig =
   | { kind: 'topnav'; topnav: ResolvedTopnavConfig }
   | { kind: 'sidenav'; sidenav: SidenavConfig };
 
 /**
- * The complete Mordoc data set for a project: every config object plus
- * every transformed page. This is the single hand-off shape between the
- * pipeline and its consumers.
- *
- * Both consumers — the Vite plugin in dev and the SSG build in prod —
- * take a `MordocData` and translate it into virtual modules / pre-rendered
- * HTML respectively. The pipeline itself stays Vite-agnostic; nothing in
- * this type or its dependencies imports from any delivery framework.
- *
- * The shape is JSON-serializable (renderable trees are plain tags + strings),
- * so it can be ferried across the dev/build boundary without any custom
- * serialization.
+ * All data of a site: its settings and its pages. The pipeline makes it, and
+ * the Vite plugin and the build turn it into modules and HTML. It is plain
+ * JSON, so it needs no special handling to pass from Node to the browser.
  */
 export interface MordocData {
   site: SiteConfig;
-  /** Null when the project ships a single language and omits language.json. */
+  /** Null for a site without language.json. */
   language: LanguageConfig | null;
   navigation: NavigationConfig;
   assets: ResolvedAssets;
-  /** Custom fonts declared via site.json's "fonts" field, one slot per CSS role. Each slot null when absent — falls back to the default stack for that role. */
   fonts: ResolvedFonts;
   pages: TransformedPage[];
   /**
-   * Generated API operation pages, one per operation × language. Empty for
-   * projects with no `config/api.yaml`.
-   *
-   * A sibling of `pages` rather than a member of it: an operation page has
-   * no frontmatter, no TOC and no markdown file behind it, and its content
-   * is a resolved data structure rather than a single renderable tree. They
-   * meet again at the route table, where `PageMeta.kind` is the one bit that
-   * tells them apart.
+   * The API pages, one for each operation in each language. Empty for a site
+   * without `config/api.yaml`. They are kept apart from `pages` because they
+   * have no Markdoc file, frontmatter or table of contents.
    */
   operations: OperationView[];
-  /** Nav label translations keyed by language code. Empty for single-language projects. */
+  /** The translated navigation labels by language code. Empty for a site with one language. */
   translations: Record<string, Record<string, string>>;
-  /** Header action links from config/navigation/headernav.yaml. Empty array when file is absent. */
+  /** The links of config/navigation/headernav.yaml. Empty without that file. */
   headerLinks: HeaderLink[];
-  /**
-   * Footer columns from config/navigation/footer.yaml. Null when the file is
-   * absent — render Mordoc's built-in default footer. An object with no (or
-   * all-empty) zones means the author configured no footer at all.
-   */
+  /** config/navigation/footer.yaml. Null without that file, so the site shows Mordoc's own footer. */
   footer: FooterConfig | null;
   /**
-   * User-defined variables from config/variables.yaml, injected into every
-   * Markdoc transform so authors can write `{{ $VAR_NAME }}` in content.
-   * Empty object when the file is absent.
+   * The variables of config/variables.yaml, which authors use in pages as
+   * `{{ $VAR_NAME }}`. Empty without that file.
    */
   variables: Record<string, unknown>;
   /**
-   * What a content link can lead to, made in the same run as the pages, so
-   * a page saved in the preview is checked against the same pages.
+   * What a content link can lead to. It is made in the same run as the pages,
+   * so a page saved in the preview is checked against the same pages.
    */
   linkTargets: LinkTargets;
   /**
-   * Raw HTML from config/custom-head.html, injected verbatim into every
-   * page's <head> after Mordoc's own meta/title tags. Null when the file
-   * is absent. Typical use: third-party analytics or cookie-consent scripts.
+   * The HTML of config/custom-head.html, added as written to the <head> of
+   * every page, after Mordoc's own tags, such as for analytics. Null without
+   * that file.
    */
   customHead: string | null;
-  /**
-   * Count of distinct warnings the API reference stages recorded (0 for
-   * projects without `config/api.yaml`). CLI reporting metadata only —
-   * nothing downstream (virtual modules, SSG) reads this.
-   */
+  /** The number of warnings about the API pages, for the summary the command line prints. */
   apiWarnings: number;
 }
 
 /**
- * The lightweight projection of `MordocData` consumed by the React shell —
- * everything needed to render the site chrome (header, navigation, link
- * lists), but none of the per-page content trees.
+ * The part of `MordocData` that every page needs: the settings, the header,
+ * the navigation and the footer, but no page content.
  *
- * Per-page content (`PageData`) is delivered through the route loader → lazy
- * `virtual:mordoc/page/<routePath>` module on both the client and the server.
- * Keeping `ShellData` content-free forces all per-page data through that one
- * channel, which is what makes CSR and SSR symmetric: the server doesn't get
- * a privileged "all pages already loaded" view that the client doesn't have.
- *
- * Three usage sites, one definition:
- *   1. The value shape of `MordocDataContext` in the React tree.
- *   2. The `data` parameter of `entry-server.tsx`'s `render()`.
- *   3. The return type of `toShellData()` in `pipeline.ts`.
+ * The content of a page comes from its own module,
+ * `virtual:mordoc/page/<routePath>`, in the browser and on the server alike.
+ * So the server renders a page from the same data as the browser.
  */
 export interface ShellData {
   site: SiteConfig;
@@ -114,14 +88,10 @@ export interface ShellData {
   navigation: NavigationConfig;
   assets: ResolvedAssets;
   pagesIndex: PageMeta[];
-  /** Nav label translations keyed by language code. Empty for single-language projects. */
+  /** The translated navigation labels by language code. Empty for a site with one language. */
   translations: Record<string, Record<string, string>>;
-  /** Header action links from config/navigation/headernav.yaml. Empty array when file is absent. */
+  /** The links of config/navigation/headernav.yaml. Empty without that file. */
   headerLinks: HeaderLink[];
-  /**
-   * Footer columns from config/navigation/footer.yaml. Null when the file is
-   * absent — render Mordoc's built-in default footer. An object with no (or
-   * all-empty) zones means the author configured no footer at all.
-   */
+  /** config/navigation/footer.yaml. Null without that file, so the site shows Mordoc's own footer. */
   footer: FooterConfig | null;
 }

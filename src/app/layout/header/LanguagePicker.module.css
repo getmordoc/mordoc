@@ -1,6 +1,12 @@
-/* ============================================================
-   LANGUAGE PICKER TOKENS
-   ============================================================ */
+/*
+ * The styles of the language picker.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* LANGUAGE PICKER TOKENS */
 :root {
   --lang-height: 36px;
   --lang-padding: 10px;
@@ -59,7 +65,7 @@
   outline-offset: 2px;
 }
 
-/* Hide language code on small phones — globe icon only */
+/* Only the globe icon on a small phone. */
 @media (max-width: 479px) {
   :root {
     --lang-padding: 8px;

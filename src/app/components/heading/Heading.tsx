@@ -1,16 +1,9 @@
-/**
- * Heading — renders h1–h6 with a hover-reveal anchor link icon.
+/*
+ * A heading in a page, with a link icon that copies its URL.
  *
- * Clicking the icon does three things via a plain <a href="#id">:
- *   1. Browser natively updates the URL to currentPath#id
- *   2. Browser natively scrolls the heading into view (scroll-margin-top in
- *      ArticlePage.module.css already accounts for the fixed topnav offset)
- *   3. onClick copies the full URL (with hash) to the clipboard and shows
- *      a brief "Copied" tooltip
- *
- * The icon is hidden by default and revealed on heading hover via CSS.
- * Registered as a custom Markdoc `heading` node in
- * core/content/schema/nodes/heading.ts.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import type React from 'react';
@@ -43,6 +36,12 @@ function LinkIcon() {
   );
 }
 
+/**
+ * A heading, h1 to h6, with a link icon that shows on hover. The icon is an
+ * `<a href="#id">`, so the browser puts the heading in the URL and scrolls to
+ * it, below the header thanks to `scroll-margin-top` in
+ * Typography.module.css. A click also copies the URL and shows "Copied".
+ */
 export function Heading({ id, level, children }: HeadingProps) {
   const [copied, setCopied] = useState(false);
   const t = useUiStrings();

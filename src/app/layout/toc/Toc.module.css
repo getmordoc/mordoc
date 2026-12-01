@@ -1,9 +1,14 @@
-/* ============================================================
-   TOC TOKENS — default to --accent-emphasis (derived), independently
-   overridable per state. outline is deliberately NOT a token here — focus
-   rings stay wired to the global --accent-emphasis everywhere, for
-   consistent keyboard-navigation accessibility across the app.
-   ============================================================ */
+/*
+ * The styles of the table of contents.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* TOC TOKENS — --accent-emphasis by default; each state can be changed on
+   its own. The focus ring has no variable: it is --accent-emphasis
+   everywhere, for keyboard users. */
 :root {
   --toc-link-hover-fg: var(--accent-emphasis);
   --toc-link-active-fg: var(--accent-emphasis);
@@ -11,7 +16,7 @@
 }
 
 .toc {
-  /* positioning handled by .tocArea in Content.module.css */
+  /* Content.module.css places it, in .tocArea. */
 }
 
 .heading {
@@ -31,7 +36,7 @@
   margin: 0;
 }
 
-/* Base link — H2 level (no extra indent) */
+/* A link to an h2, without indent. */
 .link {
   display: block;
   padding: 0.25rem 0;
@@ -48,7 +53,7 @@
   text-align: left;
 }
 
-/* Indentation by heading level */
+/* The indent by heading level. */
 .link[data-level="3"] {
   padding-left: 28px;
 }

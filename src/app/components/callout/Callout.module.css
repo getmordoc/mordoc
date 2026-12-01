@@ -1,6 +1,12 @@
-/* ============================================================
-   CALLOUT TOKENS
-   ============================================================ */
+/*
+ * The styles of the `callout` tag.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* CALLOUT TOKENS */
 :root {
   --callout-radius: 6px;
 
@@ -9,7 +15,7 @@
   --callout-danger-accent: #d32f2f;
   --callout-tip-accent: #22a569;
 
-  /* Subtle per-type background tints (light mode) */
+  /* A light background for each type, in light mode. */
   --callout-note-bg: color-mix(in oklch, #47a3d1 8%, white);
   --callout-warning-bg: color-mix(in oklch, #e6911a 8%, white);
   --callout-danger-bg: color-mix(in oklch, #d32f2f 8%, white);
@@ -20,7 +26,7 @@
 }
 
 :global(.dark) {
-  /* Subtle per-type background tints (dark mode) */
+  /* A light background for each type, in dark mode. */
   --callout-note-bg: color-mix(in oklch, #47a3d1 10%, #1e1e1e);
   --callout-warning-bg: color-mix(in oklch, #e6911a 10%, #1e1e1e);
   --callout-danger-bg: color-mix(in oklch, #d32f2f 10%, #1e1e1e);
@@ -30,7 +36,7 @@
   --callout-body-color: #94a3b8;
 }
 
-/* ── Base callout ────────────────────────────────────────────── */
+/* Base callout */
 
 .callout {
   display: flex;
@@ -41,7 +47,7 @@
   border-left: 4px solid transparent;
 }
 
-/* ── Type variants ───────────────────────────────────────────── */
+/* Type variants */
 
 .note {
   background-color: var(--callout-note-bg);
@@ -63,7 +69,7 @@
   border-left-color: var(--callout-tip-accent);
 }
 
-/* ── Icon ────────────────────────────────────────────────────── */
+/* Icon */
 
 .iconWrap {
   flex-shrink: 0;
@@ -71,7 +77,7 @@
   display: flex;
 }
 
-/* Icon color matches the type accent so the variant is immediately obvious */
+/* The icon has the type's color, so the type shows at once. */
 .note .iconWrap {
   color: var(--callout-note-accent);
 }
@@ -85,7 +91,7 @@
   color: var(--callout-tip-accent);
 }
 
-/* ── Body ────────────────────────────────────────────────────── */
+/* Body */
 
 .body {
   flex: 1;
@@ -106,8 +112,8 @@
   color: var(--callout-body-color);
 }
 
-/* Markdoc wraps callout body text in <p> tags — remove bottom margin on the
-   last paragraph so the callout padding provides the visual spacing instead */
+/* Markdoc puts the text in <p> tags; the last one has no margin, so the
+   callout's padding sets the space. */
 .content :global(p) {
   margin-bottom: 0;
   color: inherit;

@@ -1,3 +1,11 @@
+/*
+ * The languages of Mordoc's own interface.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { UiStrings } from '../types.js';
 import { en } from './en.js';
 import { es } from './es.js';
@@ -14,13 +22,9 @@ import { ar } from './ar.js';
 import { hi } from './hi.js';
 
 /**
- * Tier-1 built-in chrome-string catalogs, keyed by language code.
- *
- * A project may declare (config/language.json) any language code at all —
- * only the ones listed here get fully localized chrome; anything else
- * falls back to `en` (see ../useUiStrings.ts). Content, sidenav/topnav/header
- * labels are unaffected either way — those go through resolveLabel() in
- * ../lang-utils.ts instead, which is authored by the user, not Mordoc.
+ * The texts of Mordoc's interface by language code. A site can have any
+ * language; one not listed here gets the English texts. The site's own
+ * labels are translated by the site, with resolveLabel() in lang-utils.ts.
  */
 export const locales: Record<string, UiStrings> = {
   en,

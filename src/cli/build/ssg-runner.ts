@@ -1,3 +1,11 @@
+/*
+ * Renders every page of the site to a static HTML file, with its own <head>.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -7,13 +15,8 @@ import type { MordocData, ShellData } from '../../types/pipeline.js';
 import type { SiteConfig } from '../../types/site.js';
 
 /**
- * What the head builder needs from a route, regardless of which flavor
- * produced it.
- *
- * Introduced so an operation page — which has no frontmatter and no markdown
- * file behind it — can share one head builder with authored pages rather
- * than growing a near-duplicate of it. Everything below the projection is
- * identical for both: canonical URL, OpenGraph, Twitter Card.
+ * What `buildHeadHtml` needs from a page, so a content page and an API page,
+ * which has no frontmatter, share one `<head>`.
  */
 interface RouteHead {
   routePath: string;
@@ -21,54 +24,40 @@ interface RouteHead {
   title: string;
   description: string | undefined;
   /**
-   * True when the route serves default-language content at a
-   * language-prefixed URL: an untranslated guide, or any non-default-language
-   * operation page (the API reference is the same in every language).
+   * True for a page in another language that shows the default language: a
+   * page without a translation, or an API page, which is the same in every
+   * language.
    */
   isFallback: boolean;
 }
 
-/** Markers in `index.html` substituted at SSG time. */
+/** The markers in `index.html` that each page fills in. */
 const SSR_LANG_MARKER = '<!--ssr-lang-->';
 const SSR_HEAD_MARKER = '<!--ssr-head-->';
 const SSR_OUTLET_MARKER = '<!--ssr-outlet-->';
 
-/** The contract `entry-server.tsx` exports — kept as a local type so the SSR bundle stays an opaque dependency. */
+/** What `entry-server.tsx` exports, as a type here, so the SSR bundle needs no import. */
 interface ServerRender {
   render: (request: Request, data: ShellData) => Promise<{ html: string }>;
 }
 
 export interface SsgRunnerOptions {
-  /**
-   * Pipeline output for the project. Same instance the Vite plugin used,
-   * so per-page metadata and the route list are guaranteed to match the
-   * code-split chunks the client build just emitted.
-   */
+  /** The same data the Vite plugin used, so the pages match the client build's chunks. */
   data: MordocData;
   /**
-   * Where Vite wrote the client bundle and the transformed `index.html`.
-   * The runner reads `index.html` from here (it already has the hashed
-   * entry script tag), substitutes per-route, and writes the rendered
-   * pages back into this same directory tree.
+   * Where Vite wrote the client build and its `index.html`, with the script
+   * tag in place. The pages are written here too.
    */
   clientOutDir: string;
-  /**
-   * Where Vite wrote the SSR bundle. The runner does a single dynamic
-   * `import()` of `entry-server.js` from here to obtain the `render()`
-   * function. Once this command finishes, this directory is deleted.
-   */
+  /** Where Vite wrote the SSR bundle, with `render()` in `entry-server.js`. The build removes it afterwards. */
   ssrOutDir: string;
-  /** When true, prints one line per rendered route instead of a collapsed progress counter. */
+  /** True prints a line for each page, instead of one line that counts. */
   verbose: boolean;
 }
 
 /**
- * Lifts a short plain-text summary out of a renderable tree, for use as an
- * operation page's `<meta name="description">`.
- *
- * Walks text nodes only — tags contribute their children, not their markup —
- * and stops at the first sentence boundary or 160 characters, whichever
- * comes first, since search engines truncate around there anyway.
+ * The first sentence of a rendered text, at most 160 characters, which search
+ * engines show, for an API page's `<meta name="description">`.
  */
 function firstSentence(tree: unknown): string | undefined {
   if (!tree) return undefined;
@@ -86,11 +75,9 @@ function firstSentence(tree: unknown): string | undefined {
     }
     if (typeof node === 'object' && node !== null && 'children' in node) {
       walk((node as { children: unknown }).children);
-      // Block boundaries carry no text of their own, so without a separator
-      // a paragraph ending in "capture." would fuse with the next heading
-      // into "capture.Idempotency" — and the sentence-boundary cut below,
-      // which looks for punctuation followed by whitespace, would sail past
-      // it and emit the whole page as one run-on description.
+      // A space between blocks, or "capture." and the next heading would
+      // become "capture.Idempotency", and the end of the sentence below, a
+      // full stop followed by a space, wouldn't be found.
       text += ' ';
     }
   };
@@ -114,22 +101,15 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Builds the per-route `<head>` HTML injected at `<!--ssr-head-->`.
+ * The `<head>` of a page, for `<!--ssr-head-->`. The title is
+ * `Page Title — Site Name`, as `ArticlePage.tsx` and `LandingPage.tsx` set it
+ * in the browser.
  *
- * Title format matches `ArticlePage.tsx`'s (and `LandingPage.tsx`'s)
- * `document.title` assignment so dev and prod are consistent:
- * `Page Title — Site Name`.
- *
- * Always emits:
- *   - `<title>`, `<meta name="description">` (if available), `<link rel="icon">` (if configured)
- *   - `<link rel="canonical">` and `og:url` using `site.baseUrl + routePath`
- *   - `og:title`, `og:description` (falls back to site description when page has none)
- *
- * Emits conditionally from `site.metadata`:
- *   - `og:type` and `og:image` if declared
- *   - Full Twitter Card block (`twitter:card`, `twitter:site`, `twitter:title`,
- *     `twitter:description`, `twitter:image`) when `twitterCard` is declared — without
- *     `twitter:card` the other twitter tags have no effect, so the whole block is gated on it.
+ * - Always: `<title>`, the canonical URL and `og:url`, `og:title` and
+ *   `og:description`, which is the site's description when the page has
+ *   none; the page's description and the favicon when there are.
+ * - From `site.metadata`: `og:type` and `og:image`, and the Twitter Card tags
+ *   only with `twitterCard`, without which the others do nothing.
  */
 function buildHeadHtml(route: RouteHead, site: SiteConfig, faviconUrl: string | null): string {
   const routePath = route.routePath;
@@ -138,13 +118,12 @@ function buildHeadHtml(route: RouteHead, site: SiteConfig, faviconUrl: string | 
     ? `${escapeHtml(pageTitle)} — ${escapeHtml(site.name)}`
     : escapeHtml(site.name);
 
-  // Page description with fallback to site description for social tags only.
+  // For the social media tags, the site's description when the page has none.
   const pageDescription = route.description;
   const socialDescription = pageDescription ?? site.description;
 
-  // Fallback pages duplicate default-language content at a language-prefixed
-  // URL. Point their canonical at the authoritative default-language URL so
-  // search engines consolidate ranking signals there instead of splitting them.
+  // A fallback page shows the default language, so its canonical URL is the
+  // default language's page, where search engines then rank it.
   let canonicalRoutePath = routePath;
   if (route.isFallback) {
     const prefix = `/${route.language}`;
@@ -178,7 +157,7 @@ function buildHeadHtml(route: RouteHead, site: SiteConfig, faviconUrl: string | 
     parts.push(`<meta property="og:image" content="${escapeHtml(site.baseUrl + meta.ogImage)}">`);
   }
 
-  // Twitter Card — the full block is only useful when twitter:card is present.
+  // Twitter Card, only with `twitter:card`, without which the others do nothing.
   if (meta?.twitterCard) {
     parts.push(`<meta name="twitter:card" content="${escapeHtml(meta.twitterCard)}">`);
     if (meta.twitterSite) {
@@ -199,19 +178,10 @@ function buildHeadHtml(route: RouteHead, site: SiteConfig, faviconUrl: string | 
 }
 
 /**
- * Maps a routePath to its on-disk output file inside `clientOutDir`.
- *
- * Pretty-URL layout: every route gets its own folder with an
- * `index.html` inside, except the root which writes directly to
- * `dist/index.html`. This is what every static host serves cleanly:
- * a request for `/flight-manual` resolves to
- * `dist/flight-manual/index.html` whether the URL has a trailing slash
- * or not.
- *
- * Trailing slashes on routePaths would break the `slice(1)` arithmetic
- * (e.g. `/foo/` → `dist/foo/` + `index.html` → `dist/foo//index.html`).
- * The pipeline doesn't emit them today, but a future regression is
- * cheap to guard against here.
+ * The file of a page: `/flight-manual` gets `dist/flight-manual/index.html`,
+ * which every static host serves with or without a slash at the end, and `/`
+ * gets `dist/index.html`. A slash at the end of the path, which the pipeline
+ * never gives, would make `dist/foo//index.html`; that is guarded here.
  */
 function toOutputPath(routePath: string, clientOutDir: string): string {
   if (routePath === '/') return path.join(clientOutDir, 'index.html');
@@ -225,38 +195,19 @@ function toOutputPath(routePath: string, clientOutDir: string): string {
 }
 
 /**
- * Renders every route to a static HTML file in `clientOutDir`.
+ * Renders every page to a static HTML file in `clientOutDir`. For each page:
  *
- * Flow per route:
- *   1. Build a synthetic `Request` from the routePath. The SSR `render`
- *      function only consults the URL's pathname for routing, so the
- *      `http://localhost` origin is filler — it just has to parse as a
- *      valid URL.
- *   2. Call `render(request, shellData)` from the SSR bundle. This
- *      runs `createStaticHandler.query()`, which resolves the route's
- *      loader, which dynamically imports the lazy page module from the
- *      same SSR bundle. React Router's `<StaticRouterProvider>` then
- *      renders the matched tree to a string AND emits a `<script>` tag
- *      carrying the loader data, both inside the returned `html`.
- *   3. Substitute `<!--ssr-head-->` and `<!--ssr-outlet-->` in the
- *      transformed-by-Vite `index.html` template using the
- *      replacement-FUNCTION form. The string form of `String.replace`
- *      honours `$` patterns (`$$` → `$`), and the hydration `<script>`
- *      from step 2 contains Markdoc's `$$mdtype` markers — the string
- *      form would mangle them, breaking `Tag.isTag()` on the client and
- *      surfacing as "Objects are not valid as a React child" the moment
- *      hydration tries to re-render. Function form bypasses pattern
- *      processing entirely.
- *   4. Write to the route's `index.html`, creating parent directories
- *      as needed (e.g. `/flight-manual/safety` requires
- *      `dist/flight-manual/safety/`).
+ *   1. Make a `Request` for its path; `render` only reads the path, so the
+ *      `http://localhost` origin only has to be a valid URL.
+ *   2. Call `render()` of the SSR bundle, which renders the page and adds a
+ *      `<script>` with its data for hydration.
+ *   3. Fill in the markers of `index.html` with a replace function: a
+ *      replace text would turn the `$$` of Markdoc's `$$mdtype` in that
+ *      script into `$`, which breaks hydration.
+ *   4. Write the page's file, with its folders.
  *
- * The template is read once. Vite's client build has already produced
- * `dist/index.html` with the hashed entry `<script>` tag in place, so
- * every per-route file inherits the correct script reference for free.
- *
- * The SSR bundle import uses `pathToFileURL` because Node's ESM loader
- * rejects raw absolute Windows paths in `import()` ("ERR_UNSUPPORTED_ESM_URL_SCHEME").
+ * The SSR bundle is imported with `pathToFileURL`, because Node's `import()`
+ * doesn't take a full Windows path.
  */
 export async function runSsg(options: SsgRunnerOptions): Promise<void> {
   const { data, clientOutDir, ssrOutDir, verbose } = options;
@@ -275,11 +226,8 @@ export async function runSsg(options: SsgRunnerOptions): Promise<void> {
 
   const shellData = toShellData(data);
 
-  // Both flavors render through the same SSR entry and the same route table;
-  // only the head projection differs. Pre-rendering operations here is what
-  // makes them SEO-visible and Pagefind-indexable — the indexer walks the
-  // built HTML, so an operation page that only existed client-side would be
-  // invisible to search.
+  // The API pages are rendered too, so search engines and Pagefind, which
+  // reads the built HTML, find them.
   const routes: RouteHead[] = [
     ...data.pages.map((page) => ({
       routePath: page.entry.routePath,
@@ -292,10 +240,7 @@ export async function runSsg(options: SsgRunnerOptions): Promise<void> {
       routePath: view.routePath,
       language: view.language,
       title: view.summary,
-      // The narrative is a renderable tree rather than a string, so the meta
-      // description is lifted from its text. Better than omitting it: an
-      // operation page with no description is the one a search result can
-      // least afford to be terse about.
+      // The text is a rendered tree, so the description is its first sentence.
       description: firstSentence(view.narrative) ?? `${view.method} ${view.path}`,
       isFallback: view.isFallback === true,
     })),
@@ -312,7 +257,7 @@ export async function runSsg(options: SsgRunnerOptions): Promise<void> {
 
     const headHtml = buildHeadHtml(route, data.site, data.assets.favicon);
     const fullHeadHtml = data.customHead ? `${headHtml}\n  ${data.customHead}` : headHtml;
-    // lang is a plain ASCII code — string-form replace is safe (no $-patterns)
+    // A language code has no `$`, so a replace text is safe here.
     const withLang = template.replace(SSR_LANG_MARKER, route.language);
     const withHead = withLang.replace(SSR_HEAD_MARKER, () => fullHeadHtml);
     const finalHtml = withHead.replace(SSR_OUTLET_MARKER, () => appHtml);

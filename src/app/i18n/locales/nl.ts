@@ -1,6 +1,13 @@
+/*
+ * The Dutch texts of Mordoc's own interface.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { UiStrings } from '../types.js';
 
-/** Dutch chrome strings — tier-1 built-in catalog. */
 export const nl: UiStrings = {
   search: {
     placeholder: 'Zoeken...',

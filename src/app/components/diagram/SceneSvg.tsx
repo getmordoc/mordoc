@@ -1,12 +1,9 @@
-/**
- * Walks any diagram type's `Scene` into real SVG/React elements. Knows
- * nothing about sequence diagrams (or any other specific diagram type) —
- * a future diagram type (e.g. flowchart-diagram) reuses this file unchanged
- * as long as its own layout.ts also produces a `Scene`.
+/*
+ * Draws a diagram's `Scene` as SVG, for any diagram type.
  *
- * `Scene`/`Primitive` are imported *by type only*: they're plain data
- * definitions, not runtime code, so this import erases at compile time and
- * never actually pulls in anything from outside this client-side folder.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
@@ -15,13 +12,16 @@ import { useUiStrings } from '../../i18n/useUiStrings.js';
 
 interface SceneSvgProps {
   scene: Scene;
-  // When set, renders at exactly `scene.width/height * scale` CSS pixels via
-  // inline style (which wins over the `.figure svg { width: 100% }` fit-to-
-  // container rule). Omit it for the inline thumbnail, where that rule
-  // should keep governing size as before.
+  // Draws at `scale` times the scene's size, over the `width: 100%` of
+  // `.figure svg`; without it, the diagram in the page fits its box.
   scale?: number;
 }
 
+/**
+ * Draws a `Scene` as SVG. It knows no diagram type, so a new type that makes
+ * a `Scene` needs nothing here. `Scene` is imported as a type only, so no
+ * code of the build comes into the browser.
+ */
 export function SceneSvg({ scene, scale }: SceneSvgProps) {
   const t = useUiStrings();
   const sizeStyle =
@@ -87,20 +87,12 @@ function PrimitiveElement({ primitive }: { primitive: Primitive }) {
 type TextPrimitiveType = Extract<Primitive, { type: 'text' }>;
 
 /**
- * With `anchor: 'middle'`, each of `lines` is centered independently on `x`
- * — so a `leadMarker` (a sequence-diagram step's "3.") can't be placed a
- * fixed distance from `x` itself: `x` is the *center* of every line, not
- * its left edge, and that left edge varies per line (whichever line is
- * widest sticks out furthest). A fixed offset from center lands the marker
- * on top of whichever word ends up nearest the middle instead of outside
- * the block.
- *
- * So the marker is a sibling `<text>`, positioned from the *measured*
- * bounding box of the rendered lines (`getBBox()`) rather than computed at
- * layout time — `layout.ts` never sees real glyph widths, only the browser
- * does. `useLayoutEffect` re-measures after every paint that could change
- * that box, and runs before the browser presents the frame, so there's no
- * visible jump from the fallback position it starts at.
+ * Lines of text, with a `leadMarker` such as "3." in front of them. With
+ * `anchor: 'middle'` each line is centered on `x`, so the marker can't stand
+ * at a fixed distance from `x`: it goes left of the measured box of the
+ * lines (`getBBox()`), because only the browser knows how wide text is.
+ * `useLayoutEffect` measures before the browser paints, so the marker doesn't
+ * jump.
  */
 interface BackgroundBox {
   x: number;
@@ -128,13 +120,10 @@ function TextPrimitiveElement({ primitive }: { primitive: TextPrimitiveType }) {
     };
     measure();
 
-    // Inter loads async (see index.css's render-blocking-ish `@import`), so
-    // the inline thumbnail's first mount can still be painting with the
-    // browser's fallback font — narrower than Inter, so measuring against
-    // it here places the marker too close once the swap happens. The
-    // lightbox doesn't hit this: it only mounts on click, by which point
-    // the font's long since ready. `document.fonts.ready` resolves
-    // instantly if nothing's pending, so this is a no-op there.
+    // Inter loads after the page (`font-display: swap` in index.css), so the
+    // first paint can use a narrower font, and the marker would end up too
+    // close. Measured again when the fonts are ready; the lightbox opens
+    // later, when they are.
     document.fonts?.ready.then(measure);
 
     return () => {
@@ -142,13 +131,8 @@ function TextPrimitiveElement({ primitive }: { primitive: TextPrimitiveType }) {
     };
   }, [primitive.leadMarker, anchor, primitive.x, primitive.fontSize, primitive.lines.join('\n')]);
 
-  // Sized from the measured bounding box of `contentRef` — the label and,
-  // when present, its leadMarker together — for the same reason `markerX`
-  // above is measured rather than computed in layout.ts: only the browser
-  // knows real glyph widths. Depends on `markerX` so a leadMarker'd label
-  // re-measures once the effect above has moved the marker to its real
-  // position; measuring one render too early would size the box around the
-  // marker's unpositioned fallback spot instead of where it ends up.
+  // The background takes the measured box of the label and its marker. It
+  // waits for `markerX`, so it measures the marker where it ends up.
   useLayoutEffect(() => {
     const background = primitive.background;
     if (!background) return;
@@ -187,8 +171,7 @@ function TextPrimitiveElement({ primitive }: { primitive: TextPrimitiveType }) {
         />
       )}
       <g ref={contentRef}>
-        {/* React auto-escapes each line here — an author's message label can
-            never inject markup, no manual XSS-escaping needed. */}
+        {/* React escapes each line, so a label can't add HTML. */}
         <text
           ref={linesRef}
           x={primitive.x}
@@ -251,26 +234,20 @@ function LineElement({ primitive }: { primitive: LinePrimitiveType }) {
   );
 }
 
-// Fallback for a `LinePrimitive` that omits arrowhead dimensions — every
-// arrow this codebase currently emits sets them explicitly (from the owning
-// diagram type's theme), but the primitive format itself doesn't require it.
+/** The arrowhead of a `LinePrimitive` without its sizes; every theme sets them now. */
 const DEFAULT_ARROWHEAD_LENGTH = 8;
 const DEFAULT_ARROWHEAD_WIDTH = 5;
 
-// Fallback for a `TextPrimitive` that omits `lineHeight` — every multi-line
-// label this codebase currently emits sets it explicitly (from the owning
-// diagram type's theme), but the primitive format itself doesn't require it.
+/** The line height of a `TextPrimitive` without one; every theme sets it now. */
 const DEFAULT_LINE_HEIGHT_RATIO = 1.2;
 
-// Horizontal space between a `leadMarker` (e.g. "3.") and the text block it
-// precedes. Also its unmeasured fallback position (see TextPrimitiveElement)
-// — fine as-is for anchor !== 'middle', which never overwrites it.
+/** The space between a `leadMarker` and its text, and the marker's place before it is measured. */
 const LEAD_MARKER_GAP = 4;
 
 /**
- * Draws a filled triangle at (x2, y2) pointing away from (x1, y1). Computed
- * manually rather than via an SVG `<marker>` so every arrow can have its own
- * color without maintaining a `<defs><marker>` per color.
+ * A filled triangle at (x2, y2), pointing away from (x1, y1). Not an SVG
+ * `<marker>`, so each arrow can have its own color without a `<marker>` for
+ * each color.
  */
 function ArrowheadElement({
   x1,
@@ -294,8 +271,7 @@ function ArrowheadElement({
   const hypot = Math.hypot(dx, dy) || 1; // guards against a zero-length line
   const unitX = dx / hypot;
   const unitY = dy / hypot;
-  // The perpendicular unit vector — the arrowhead's two back corners sit
-  // symmetrically on either side of the line along this direction.
+  // At right angles to the line, where the two back corners are.
   const perpX = -unitY;
   const perpY = unitX;
 

@@ -1,3 +1,11 @@
+/*
+ * Tests how the links an author writes are checked and prepared.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';

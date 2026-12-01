@@ -1,3 +1,12 @@
+/*
+ * Reads and checks config/navigation/topnav.yaml and the side navigation
+ * file of each section.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
@@ -57,11 +66,8 @@ function validateTopnavConfig(raw: unknown): TopnavConfig {
 }
 
 /**
- * Loads config/navigation/topnav.yaml and resolves all referenced sidenav files.
- * Returns null if topnav.yaml does not exist (single-sidenav project).
- *
- * @param projectRoot - Absolute path to the project's root directory.
- * @returns The resolved topnav with loaded sidenavs, or null if topnav.yaml is absent.
+ * config/navigation/topnav.yaml, with the side navigation of each section
+ * loaded; null for a site without topnav.yaml.
  */
 export async function loadTopnavConfig(projectRoot: string): Promise<ResolvedTopnavConfig | null> {
   const filePath = join(projectRoot, TOPNAV_CONFIG_PATH);

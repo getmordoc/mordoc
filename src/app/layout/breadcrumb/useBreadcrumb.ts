@@ -1,3 +1,11 @@
+/*
+ * Finds the breadcrumb trail of the current page in the side navigation.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useLocation } from 'react-router';
 import { useMordocData } from '../../data-context.js';
 import {
@@ -10,16 +18,6 @@ import {
 import { samePath } from '../../path-utils.js';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import type { SidenavConfig } from '../../../types/navigation.js';
-
-/**
- * Breadcrumb resolution, shared by every page flavor that renders one
- * (`ArticlePage` for guides, `Operation` for API reference pages).
- *
- * An `operation:` sidenav entry is resolved to an ordinary `path` before
- * navigation ever reaches the client (see `SidenavItem.operation`), so this
- * needs no special case for operation pages — it walks the same resolved
- * sidenav tree matching on `path`, exactly as it does for a guide.
- */
 
 export interface BreadcrumbEntry {
   label: string;
@@ -61,7 +59,11 @@ function resolveActiveSidenavRaw(
   };
 }
 
-/** Resolves the breadcrumb trail for the current route, home entry included. */
+/**
+ * The breadcrumb trail of the current page, with the home page first. An
+ * `operation` item already has its `path` in the browser, so an API page is
+ * found like any page.
+ */
 export function useBreadcrumbEntries(): BreadcrumbEntry[] {
   const { site, navigation, language, translations } = useMordocData();
   const { pathname } = useLocation();

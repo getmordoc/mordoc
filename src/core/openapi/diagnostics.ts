@@ -1,28 +1,22 @@
-/**
- * Build-time diagnostics for the API reference stages.
+/*
+ * Collects the warnings and errors of the API stages, and prints them in one
+ * go at the end.
  *
- * The rule the whole feature follows: **correctness problems fail the build;
- * completeness problems warn.** A broken link or an unbuildable spec is a
- * `fail`; a missing description, an unmatched enrichment file, or an
- * unlinked operation is a `warn`.
- *
- * `warn` exists as a collector rather than a bare `console.warn` for two
- * reasons: `strict: true` in `config/api.yaml` has to be able to escalate
- * the whole warning class to a build error in one place, and the escalated
- * report reads far better as one grouped message than as N interleaved
- * lines.
- *
- * Note that `fail` is not affected by `strict` in either direction — the
- * hard-failure list is not downgradable.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
+// What is wrong stops the build (`fail`), such as a broken link or a spec
+// that can't be built; what is missing warns (`warn`), such as a missing
+// description or an operation the navigation leaves out. `strict: true` in
+// config/api.yaml makes every warning an error, in one place, and never
+// makes an error a warning.
+
 /**
- * A warning is either a single short line, or a `summary` line paired with
- * further `detail` (a per-field or per-operation breakdown) that's only
- * worth a reader's attention when they asked for it. `flush()` prints just
- * the summary by default and points at `--verbose` for the rest, so a
- * 200-field API doesn't bury the one thing worth reading under a wall of
- * individually-useless lines.
+ * A warning: one line, or a `summary` with a `detail`, such as the list of
+ * fields, that `flush()` shows only with `--verbose`, so a large API doesn't
+ * hide the summary under many lines.
  */
 export type WarnInput = string | { summary: string; detail: string };
 
@@ -32,24 +26,19 @@ interface WarningRecord {
 }
 
 export class Diagnostics {
-  // Keyed by summary, not a bare Set, so a problem reached more than once is
-  // reported once — the author has one thing to fix. Insertion order is
-  // preserved, so grouping still reads well.
+  // By summary, so a problem found twice is reported once, in the order found.
   private readonly warnings = new Map<string, WarningRecord>();
   private readonly errors = new Set<string>();
 
   constructor(private readonly strict: boolean) {}
 
-  /**
-   * Records a completeness problem. The output is still correct — just less
-   * enriched — so this never stops the build unless `strict` is set.
-   */
+  /** Records something missing. It stops the build only with `strict`. */
   warn(input: WarnInput): void {
     const record = typeof input === 'string' ? { summary: input } : input;
     this.warnings.set(record.summary, record);
   }
 
-  /** Records a correctness problem: shipped output would be broken. */
+  /** Records something wrong, which would break the built site. */
   fail(message: string): void {
     this.errors.add(message);
   }
@@ -59,34 +48,22 @@ export class Diagnostics {
   }
 
   /**
-   * True when something in the hard-failure class was recorded, regardless of
-   * `strict`.
-   *
-   * Distinct from {@link hasErrors} because it answers a different question:
-   * not "will the build fail?" but "is the data downstream stages are about
-   * to reason about actually trustworthy?". A spec that failed to load
-   * produces no operations, which would make every `operation:` reference in
-   * the nav look dangling — a page of cascading errors with the real cause
-   * buried at the top.
+   * True when something wrong was recorded, whatever `strict` is. Unlike
+   * {@link hasErrors}, it says whether the next stages can trust the data: a
+   * spec that didn't load has no operations, so every `operation` item would
+   * look broken, and the real cause would get lost among those errors.
    */
   get hasFailures(): boolean {
     return this.errors.size > 0;
   }
 
   /**
-   * Prints accumulated warnings and throws if anything fatal was recorded.
-   * Returns the number of warnings printed, so a caller can surface a final
-   * tally without keeping its own copy of the count.
+   * Prints the warnings, throws when something stops the build, and gives the
+   * number of warnings. It runs once, at the end of the API stages, so the
+   * author sees every problem at once.
    *
-   * Called once at the end of the API stages rather than per-problem so a
-   * spec with twenty problems reports all twenty, instead of making the
-   * author fix and re-run twenty times.
-   *
-   * Non-verbose (default): each warning prints as one summary line; a
-   * warning that carries `detail` gets a `— see --verbose` hint appended
-   * instead of the detail itself. Verbose: the detail prints indented
-   * beneath its summary — the same information the non-verbose one-liner
-   * exists to spare you from by default.
+   * A warning with a `detail` shows `— see --verbose`, and with `verbose` its
+   * detail under it.
    */
   flush(options: { verbose?: boolean } = {}): number {
     const verbose = options.verbose ?? false;

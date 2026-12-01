@@ -1,15 +1,20 @@
+/*
+ * Validates Markdoc texts, the pages and the API texts, and adds the
+ * problems to the report of the run.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import Markdoc from '@markdoc/markdoc';
 import type { Config, Node, ValidateError, ValidationError } from '@markdoc/markdoc';
 import type { BuildProblem, BuildReport } from '../build-report.js';
 
-/*
- * Mordoc works with Markdoc's own validation results: `Markdoc.validate()`
- * returns a list of `ValidateError`s, each holding a `ValidationError` (its
- * level, from `warning` to `critical`, and its message) and the location it
- * was found at. Texts are parsed with their file path, so the location names
- * the file. Markdoc never throws for validation; Mordoc decides what to do
- * with the list.
- */
+// Mordoc uses Markdoc's own results: `Markdoc.validate()` gives a list of
+// `ValidateError`s, each with a level, a message and where it was found.
+// Texts are parsed with their file path, so that place names the file.
+// Markdoc never throws; Mordoc decides what to do with the list.
 
 /**
  * A link or button can't sit inside another link or button: one click can
@@ -50,10 +55,7 @@ function toBuildProblem(result: ValidateError): BuildProblem {
   };
 }
 
-/**
- * Validates Markdoc texts — the pages and the texts for the API reference —
- * and adds the results to the report of the run.
- */
+/** Validates Markdoc texts and adds the results to the report of the run. */
 export class ContentValidator {
   constructor(private readonly report: BuildReport) {}
 

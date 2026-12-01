@@ -1,23 +1,9 @@
-/**
- * Columns — flex wrapper that lays out its `Column` children side by side.
+/*
+ * The `columns` tag: columns of equal width side by side.
  *
- * Equal-width only: each `Column` gets an equal share of the row (no
- * per-column width override). Column *count* comes from however many
- * `{% column %}` children the author nests — there's no `cols` attribute
- * to keep in sync with them, unlike `CardGrid`.
- *
- * Since this is an ordinary block-level tag, it needs no special handling
- * to appear mid-page: normal content, then a `{% columns %}...{% /columns %}`
- * block, then normal content again — or the author wraps the whole page body
- * in one `columns` block. Both just fall out of Markdoc's existing tag model.
- *
- * `divider` (default off) draws a vertical rule between columns — see
- * Columns.module.css's `.divided` rule, which targets "every child but the
- * first" structurally rather than depending on Column's own class name.
- *
- * Registered as a Markdoc tag (`columns`) in
- * core/content/schema/tags/columns.ts and in ArticlePage.tsx's and
- * LandingPage.tsx's components maps.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import type { ReactNode } from 'react';
@@ -28,6 +14,10 @@ interface ColumnsProps {
   children?: ReactNode;
 }
 
+/**
+ * Columns of equal width, as many as it has `Column`s, so there is no count
+ * to keep in step. `divider` draws a line between them.
+ */
 export function Columns({ divider = false, children }: ColumnsProps) {
   return <div className={`${styles.columns} ${divider ? styles.divided : ''}`}>{children}</div>;
 }

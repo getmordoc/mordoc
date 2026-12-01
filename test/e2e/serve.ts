@@ -1,13 +1,19 @@
 /*
- * Serves a built Mordoc site the way a static host does, so the browser
- * tests check the site as it is published. Mordoc writes each page to its
- * own `index.html` (`/guide/callouts` → `guide/callouts/index.html`), which
- * a static host serves for the address with or without a trailing slash.
- * `vite preview` serves the home page for an address without one, so it
- * can't be used here.
+ * Serves a built Mordoc site the way a static host does, for the browser
+ * tests.
  *
- * Usage: node test/e2e/serve.ts <dist folder> <port>
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
+
+// Mordoc writes each page to its own `index.html` (`/guide/callouts` →
+// `guide/callouts/index.html`), which a static host serves with or without a
+// slash at the end. `vite preview` serves the home page for an address
+// without one, so it can't be used here.
+//
+// Usage: node test/e2e/serve.ts <dist folder> <port>
+
 import { createServer } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import path from 'node:path';
@@ -38,7 +44,7 @@ if (!distArg || !portArg) {
   process.exit(1);
 }
 const root = path.resolve(distArg);
-// Only this machine can reach the server, not others on the same network.
+/** Only this machine can reach the server, not others on the same network. */
 const HOST = '127.0.0.1';
 
 function isFile(filePath: string): boolean {

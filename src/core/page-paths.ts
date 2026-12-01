@@ -1,12 +1,16 @@
+/*
+ * The rules for page paths, in one place, so content pages and API pages
+ * follow the same ones: which names may be part of a path, how a path looks
+ * in a language, and that no path is claimed twice.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { BuildReport } from './build-report.js';
 import type { ApiPage } from '../types/api.js';
 import type { ContentPage } from '../types/content.js';
-
-/**
- * The rules for page paths, in one place, so pages and API pages follow the
- * same ones: which names may be part of a path, how a path looks in a
- * language, and that no path is claimed twice.
- */
 
 /** The names of pages and folders, and the id and the parts of the route prefix of an API. */
 const VALID_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;

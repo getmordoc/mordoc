@@ -1,16 +1,9 @@
-/**
- * CardGrid — responsive CSS grid container for Card components.
+/*
+ * The `cardGrid` tag: a grid of cards.
  *
- * Column count is controlled by the `cols` attribute, which validation limits
- * to 1–`CARD_GRID_MAX_COLUMNS` (see core/content/schema/tags/card-grid.ts),
- * default 3. The value is passed as a `--cols` CSS custom property so the grid
- * layout is driven entirely by CSS, keeping component logic minimal. Responsive
- * collapse (to 2-col at medium, 1-col at small) is handled in
- * CardGrid.module.css via media queries.
- *
- * Registered as a Markdoc tag (`cardGrid`) in
- * core/content/schema/tags/card-grid.ts and added to ArticlePage.tsx's and
- * LandingPage.tsx's components maps.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import type React from 'react';
@@ -21,6 +14,11 @@ interface CardGridProps {
   children?: React.ReactNode;
 }
 
+/**
+ * A grid of cards with `cols` columns, 1 to `CARD_GRID_MAX_COLUMNS` and 3 by
+ * default, set as the CSS variable `--cols`. Narrower screens show fewer
+ * columns.
+ */
 export function CardGrid({ cols, children }: CardGridProps) {
   return (
     <div className={styles.cardGrid} style={{ '--cols': cols } as React.CSSProperties}>

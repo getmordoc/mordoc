@@ -1,14 +1,19 @@
-/* ============================================================
-   SECTION TOKENS
-   Solid background color is a design decision, not content. A
-   `background` image (set per-instance in markdown) layers on top of
-   --section-bg via its own inline style.
-   ============================================================ */
+/*
+ * The styles of the `section` tag.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* SECTION TOKENS
+   The color is set here, not in the page; a `background` image lies on top
+   of --section-bg. */
 :root {
   --section-bg: transparent;
 }
 
-/* ── Section ──────────────────────────────────────────────────── */
+/* Section */
 
 .section {
   position: relative;
@@ -20,7 +25,7 @@
   overflow: hidden;
 }
 
-/* Dark overlay for image backgrounds */
+/* A dark layer over a background image. */
 .overlay {
   position: absolute;
   inset: 0;
@@ -28,7 +33,7 @@
   z-index: 0;
 }
 
-/* ── Inner container ──────────────────────────────────────────── */
+/* Inner container */
 
 .inner {
   position: relative;
@@ -38,7 +43,7 @@
   padding: 4rem 2.5rem;
 }
 
-/* ── Section title ────────────────────────────────────────────── */
+/* Section title */
 
 .sectionTitle {
   font-size: 1.75rem;
@@ -53,7 +58,7 @@
   color: #ffffff;
 }
 
-/* ── Content area ─────────────────────────────────────────────── */
+/* Content area */
 
 .content :global(h2) {
   font-size: 1.5rem;
@@ -88,7 +93,7 @@
   margin-bottom: 0;
 }
 
-/* Image bg — push prose text to white */
+/* White text on a background image. */
 .hasBackgroundImage .content :global(h2),
 .hasBackgroundImage .content :global(h3) {
   color: #ffffff;
@@ -98,13 +103,10 @@
   color: rgba(255, 255, 255, 0.8);
 }
 
-/* ── Responsive ───────────────────────────────────────────────── */
+/* Responsive */
 
-/* 767.98px matches the site's shared mobile breakpoint (App.module.css's
-   sidenav collapse) — reused here for consistency, not because Section
-   cares about the sidenav. It's a wider breakpoint than the 600px one
-   below, so it only changes the horizontal inset on its own; both rules
-   apply together once the viewport also drops under 600px. */
+/* 767.98px is the site's width for phones, as in App.module.css. Below
+   600px, the rule after it applies too. */
 @media (max-width: 767.98px) {
   .inner {
     padding: 4rem 1rem;

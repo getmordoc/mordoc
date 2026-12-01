@@ -1,23 +1,10 @@
-/**
- * Clip — inline muted, looping demo clip with a click-to-play/pause toggle.
+/*
+ * The `clip` tag: a short, silent video that loops, in place of an animated
+ * GIF.
  *
- * The recommended replacement for animated GIFs in content (see the `clip`
- * tag's doc comment in core/content/schema/tags/clip.ts for why): a plain GIF
- * autoplays with no way to stop it, which is both a WCAG 2.2.2 violation
- * (moving content lasting more than 5s needs a pause mechanism) and distracting
- * next to prose. This component renders paused on `thumbnail` by default and
- * only plays once the reader clicks it — same "always animating" look as a GIF
- * once playing, but under the reader's control.
- *
- * Deliberately scoped to short, silent, decorative demo loops — not a
- * general-purpose video player. No lightbox/portal, just an inline
- * play/pause toggle. `alt`, if given, becomes the toggle button's
- * accessible label since the button carries no visible text. A long-form,
- * audible tutorial video is a different tag with different defaults (native
- * controls, no forced mute) — not this component's job.
- *
- * Wired via the `clip` tag in core/content/schema/tags/clip.ts, registered in
- * ArticlePage.tsx's and LandingPage.tsx's components maps.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useRef, useState } from 'react';
@@ -30,6 +17,12 @@ interface ClipProps {
   alt?: string;
 }
 
+/**
+ * A short, silent video that loops. A GIF plays without a way to pause it,
+ * which fails WCAG 2.2.2; a clip shows its `thumbnail` and plays or pauses
+ * when clicked. It is not a video player: no lightbox, only the button,
+ * which `alt` names. A long video with sound would be a tag of its own.
+ */
 export function Clip({ src, thumbnail, title, alt }: ClipProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -59,13 +52,7 @@ export function Clip({ src, thumbnail, title, alt }: ClipProps) {
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
         />
-        {/* .toggleMask clips the button below to a circle — not decorative,
-            it's what keeps the browser's native button chrome (see Clip's
-            own investigation notes) from spilling past the circle's edge,
-            the same way VideoEmbed's overflow-hidden .wrap contains its
-            .card button. Without this wrapper, overflow:hidden on .toggle
-            itself wouldn't help: it only clips a *different* element's
-            content, never the element's own border. */}
+        {/* Cuts the button to a circle; see .toggleMask in Clip.module.css. */}
         <span className={styles.toggleMask}>
           <button
             type="button"

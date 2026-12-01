@@ -1,12 +1,18 @@
+/*
+ * Reads the content files and parses them with Markdoc, with their
+ * frontmatter.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import Markdoc from '@markdoc/markdoc';
 import * as yaml from 'js-yaml';
 import type { ContentMap, Frontmatter, ParsedPage } from '../../types/content.js';
 
-/**
- * Parses the raw frontmatter YAML string extracted by Markdoc.
- * Validates that at least a title is present.
- */
+/** Parses a page's frontmatter, which needs at least a `title`. */
 function parseFrontmatter(raw: string | undefined, filePath: string): Frontmatter {
   if (!raw || raw.trim() === '') {
     throw new Error(
@@ -36,13 +42,8 @@ function parseFrontmatter(raw: string | undefined, filePath: string): Frontmatte
 }
 
 /**
- * Parses all content files from a ContentMap into ASTs plus frontmatter.
- * The TOC and the renderable tree are produced in a later stage
- * (see `transform.ts`) so that anchor IDs stay in sync with
- * what the renderer emits.
- *
- * @param contentMap - The content pages from prepareContentPages().
- * @returns An array of parsed pages, one per content entry.
+ * Parses every content page, from `prepareContentPages()`. The table of
+ * contents is made later, in `transform.ts`, from the rendered headings.
  */
 export async function parseContent(contentMap: ContentMap): Promise<ParsedPage[]> {
   const pages: ParsedPage[] = [];

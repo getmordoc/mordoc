@@ -1,3 +1,12 @@
+/*
+ * Prepares the content pages of every language, with the fallback pages
+ * for the pages a translation doesn't have.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CONTENT_DIR, findContentFiles, prepareContentFiles } from './content-files.js';
@@ -5,9 +14,6 @@ import type { BuildReport } from '../build-report.js';
 import { prependLanguage } from '../page-paths.js';
 import type { ContentPage, ContentMap } from '../../types/content.js';
 
-/**
- * Checks whether a directory exists on disk.
- */
 async function dirExists(dirPath: string): Promise<boolean> {
   try {
     await access(dirPath);
@@ -18,22 +24,20 @@ async function dirExists(dirPath: string): Promise<boolean> {
 }
 
 /**
- * Prepares the content pages: discovers all markdown content files and
- * gives each page its path, the counterpart of `prepareApiPages`.
+ * Prepares the content pages, as `prepareApiPages` does the API pages.
  *
- * - Scans content/<lang>/ for each language, the default language first, and
- *   prepares its files with `prepareContentFiles`: their errors go into the
- *   report, and only a file without an error becomes a page.
- * - Default language routes have no prefix ("/overview"); other languages are prefixed ("/de/overview").
- * - Routes are lowercase, also the language: content/pt-BR/Guide.md gets "/pt-br/guide".
- * - If a declared language has no content directory, it is skipped with a warning (falls back to default at runtime).
- * - Errors if the default language has no content directory or no index.md.
+ * - It reads content/<lang>/ of each language, the default language first,
+ *   with `prepareContentFiles`: the errors go into the report, and only a
+ *   file without an error becomes a page.
+ * - The default language has no prefix ("/overview"); another language has
+ *   one ("/de/overview"). Paths are lowercase, also the language:
+ *   content/pt-BR/Guide.md gets "/pt-br/guide".
+ * - A language without a folder is skipped with a warning; its pages show
+ *   the default language.
+ * - It throws when the default language has no folder or no index.md.
  *
- * @param projectRoot - Absolute path to the project's root directory.
- * @param defaultLanguage - The defaultLanguage value from site.json.
- * @param languages - Array of declared languages from language.json, or null for single-language projects.
+ * @param languages - The languages of language.json, or null without it.
  * @param report - The run's report, for the errors in the content files.
- * @returns The content pages, also the fallback pages, and the active languages.
  */
 export async function prepareContentPages(
   projectRoot: string,
@@ -109,11 +113,9 @@ export async function prepareContentPages(
     activeLanguages.push(lang);
   }
 
-  // For multi-language projects, inject synthetic fallback pages for every
-  // default-language route that has no counterpart in an active non-default
-  // language. The synthetic entry carries the non-default language route path
-  // but points at the default-language file so the full pipeline (parse →
-  // transform → virtual module → SSG) treats it as a real page.
+  // A page of the default language that another language doesn't have gets
+  // a fallback page in that language: its path, with the file of the default
+  // language, so the rest of the build treats it as any page.
   if (languages !== null) {
     const defaultPages = allPages.filter((page) => page.language === defaultLanguage);
 

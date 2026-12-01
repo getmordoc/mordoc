@@ -1,3 +1,12 @@
+/*
+ * An API page: the method and path, the text, the request and the responses,
+ * each with its examples.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import React, { useCallback, useEffect, useState } from 'react';
 import Markdoc from '@markdoc/markdoc';
 import { useLoaderData, useLocation } from 'react-router';
@@ -13,35 +22,7 @@ import type { FieldView, OperationView } from '../../types/api.js';
 import styles from './Operation.module.css';
 import typography from '../components/Typography.module.css';
 
-/**
- * An API operation page.
- *
- * The route-level component for `PageMeta.kind === 'operation'` — the
- * counterpart to `Content` for authored pages. It owns the same things
- * `Content` owns for its flavor: the grid, where the rail sits, and where
- * the footer sits. The shell around it (header, sidenav, footer, theme,
- * language picker) is entirely unchanged and shared with guides; only this
- * article region differs.
- *
- * The article is always English — spec, enrichment and the labels written
- * here — whatever language the surrounding shell is in, so the article and
- * the example rail carry their own `lang="en"` for screen readers.
- *
- * Its data arrives through exactly the same channel a page's does — the
- * route loader resolves `virtual:mordoc/page/<routePath>`, which for this
- * route carries an `OperationView` rather than a `PageData`. Everything in
- * it was resolved at build time, so there is no spec parsing, no
- * dereferencing and no OpenAPI library anywhere in the bundle.
- *
- * Request and Response are two independent sections rather than one grid:
- * each pairs a fields column with its own sticky sample column, so the
- * request payload stays put while a reader reads through request fields and
- * hands off to the response payload once they reach the response fields —
- * one sticky rail spanning the whole page would have nothing of its own to
- * hand off to.
- */
-
-/** Anchor ids of every ancestor of a field, derived from its dotted path. */
+/** The anchor ids of every parent of a field, from its dotted path. */
 function ancestorsOf(anchorId: string): string[] {
   const parts = anchorId.split('.');
   const out: string[] = [];
@@ -58,7 +39,7 @@ interface ParamGroupProps {
   onToggle: (path: string) => void;
 }
 
-/** One "Path parameters" / "Query parameters" / … subsection. Renders nothing when empty. */
+/** One group of parameters, such as "Path parameters"; nothing when empty. */
 function ParamGroup({ title, fields, expanded, onToggle }: ParamGroupProps) {
   if (fields.length === 0) return null;
   return (
@@ -69,6 +50,15 @@ function ParamGroup({ title, fields, expanded, onToggle }: ParamGroupProps) {
   );
 }
 
+/**
+ * An API page, in place of `Content` for a page with `kind: 'operation'`: it
+ * places the columns of fields and examples and the footer, in the same
+ * header and side navigation. Its text is always English, so the article
+ * and the examples have `lang="en"`. Its `OperationView` comes in like a
+ * page's data and was made in the build, so the browser needs no OpenAPI
+ * library. The request and the responses each keep their examples in view
+ * next to their own fields.
+ */
 export function Operation() {
   const view = useLoaderData() as OperationView;
   const { site } = useMordocData();
@@ -93,11 +83,8 @@ export function Operation() {
     document.title = `${view.summary} — ${site.name}`;
   }, [view.summary, site.name]);
 
-  // Everything nested starts collapsed, so a deep link to a nested field
-  // would otherwise land silently at the top of the page with its target
-  // hidden. Expand every ancestor of the target first, then scroll. A
-  // response-scoped anchor also has to select that response's tab first —
-  // only the selected status's fields are in the DOM at all.
+  // Nested fields start closed, so a link to one opens its parents first,
+  // and for a response field also its tab, which is the only one shown.
   useEffect(() => {
     if (!hash || hash.length < 2) return;
     const anchorId = decodeURIComponent(hash.slice(1));
@@ -109,9 +96,7 @@ export function Operation() {
     if (ancestors.length > 0) {
       setExpanded((previous) => new Set([...previous, ...ancestors]));
     }
-    // One frame later the newly-expanded ancestors (and the newly-selected
-    // response tab) are in the DOM and the target actually has a position to
-    // scroll to.
+    // One frame later, the opened fields are on the page, and it can scroll.
     const frame = requestAnimationFrame(() => {
       document.getElementById(anchorId)?.scrollIntoView({ block: 'start' });
     });
@@ -145,8 +130,8 @@ export function Operation() {
 
         {narrative && <div className={`${styles.narrative} ${typography.prose}`}>{narrative}</div>}
 
-        {/* Request always renders — even an operation with no parameters or
-            body still has a cURL sample worth showing beside it. */}
+        {/* Always: an operation without parameters or a body still has a
+            cURL sample. */}
         <section className={styles.sectionRow}>
           <div className={styles.fieldsCol}>
             <h2 className={styles.sectionTitle}>Request</h2>
@@ -220,8 +205,8 @@ export function Operation() {
                 </div>
               )}
 
-              {/* A response's own description comes from the spec and is not
-                  enrichable; its fields are. */}
+              {/* An enrichment file can't change a response's description,
+                  only its fields. */}
               {selectedResponse.description && (
                 <p className={styles.responseDescription}>{selectedResponse.description}</p>
               )}

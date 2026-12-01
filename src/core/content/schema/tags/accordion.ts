@@ -1,18 +1,18 @@
+/*
+ * The Markdoc schema of the `accordion` tag: a section the reader can open
+ * and close.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Schema } from '@markdoc/markdoc';
 
 /**
- * Accordion tag — a single collapsible section: `title` drives the
- * clickable header, and the body accepts the same broad content model as
- * `section` (headings, paragraphs, lists, code fences, images, and any
- * nested custom tag), so authors can put callouts, clips, embeds, cards —
- * even another accordion — inside it, same as writing plain article body
- * content.
- *
- * Works standalone, or nested inside `accordions` for grouped/coordinated
- * behavior — see the `accordions` tag and the Accordion component's own doc
- * comment for the mechanism.
- *
- * Authors use: {% accordion title="..." %}...{% /accordion %}
+ * `{% accordion title="..." %}...{% /accordion %}`: the reader clicks the
+ * title to open or close it. It takes the same content as a page, also other
+ * tags, and works on its own or inside `accordions`.
  */
 export const accordion: Schema = {
   render: 'Accordion',

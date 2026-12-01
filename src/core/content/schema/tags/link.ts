@@ -1,25 +1,24 @@
+/*
+ * The Markdoc schema of the `link` tag: a link whose `path` can be a
+ * variable.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import Markdoc from '@markdoc/markdoc';
 import type { Schema } from '@markdoc/markdoc';
 import { notInsideClickable } from '../../content-validator.js';
 import { contentLinkProblems, preparedContentLink } from '../link-attributes.js';
 
 /**
- * Link tag — variable-capable counterpart to the plain `[text](url)` syntax.
+ * `{% link path=$VAR %}Text{% /link %}`. Markdoc doesn't fill in a variable in
+ * `[text]($VAR)`, so a link with a variable uses this tag.
  *
- * Markdoc parses a Markdown link's destination as a raw string, so a `$VAR`
- * inside `[text]($VAR)` is never resolved against `config.variables` (this
- * is a documented Markdoc limitation, not a Mordoc bug). Authors who need a
- * variable in a link target use this tag instead:
- * `{% link path=$VAR %}Text{% /link %}`.
- *
- * Renders through the same ContentLink component as the native `link` node, so
- * SPA-routing behavior is identical regardless of which syntax produced it. The
- * attribute is named `path` (matching the `button` tag's convention) rather
- * than `href`, so it's renamed back to `href` here before building the Tag.
- *
- * Allows the same children as the `link` node, so both syntaxes accept
- * the same content. A content link is checked and written in lowercase, as
- * with the `link` node.
+ * It works like `[text](url)`: the same `ContentLink` component, the same
+ * content, and a content link is checked and written in lowercase. Its
+ * attribute is `path`, as on `button`, and becomes `href` here.
  */
 export const link: Schema = {
   inline: undefined,

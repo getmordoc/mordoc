@@ -1,3 +1,11 @@
+/*
+ * Reads config/variables.yaml, the variables authors use in pages.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
@@ -5,18 +13,9 @@ import * as yaml from 'js-yaml';
 const VARIABLES_PATH = join('config', 'variables.yaml');
 
 /**
- * Reads config/variables.yaml and returns a flat key-value map injected
- * as Markdoc variables during content transform.
- *
- * The file is optional — projects that don't need variable substitution
- * can omit it entirely. When absent, an empty object is returned so the
- * rest of the pipeline can always treat variables as a plain record.
- *
- * Values may be any YAML-serializable type (string, number, boolean, etc.);
- * Markdoc accepts any value in its `variables` map and will stringify
- * scalars when they appear in inline `{{ $name }}` expressions.
- *
- * @param projectRoot - Absolute path to the user's project root.
+ * The variables of config/variables.yaml, for Markdoc's `variables`; empty
+ * without the file. A value can be any YAML value, such as a text, number or
+ * boolean.
  */
 export async function loadVariables(projectRoot: string): Promise<Record<string, unknown>> {
   const filePath = join(projectRoot, VARIABLES_PATH);

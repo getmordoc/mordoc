@@ -1,3 +1,11 @@
+/*
+ * The styles of the footer.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 .footer {
   max-width: var(--footer-max-width, var(--article-max-width));
   width: 100%;
@@ -24,10 +32,7 @@
   gap: 2rem;
 }
 
-/* Below 768px, columns stack top to bottom (start, then center, then end)
- * instead of sitting side by side — see the Footer/small-screens design
- * discussion for why merging everything into one undifferentiated row was
- * rejected in favor of keeping each zone's grouping intact. */
+/* Below 768px, the columns stack in order, so each keeps its lines together. */
 @media (max-width: 767.98px) {
   .columns {
     flex-direction: column;

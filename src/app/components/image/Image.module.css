@@ -1,15 +1,20 @@
-/* ============================================================
-   IMAGE TOKENS
-   ============================================================ */
+/*
+ * The styles of an image in a page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* IMAGE TOKENS */
 :root {
   --image-radius: 6px;
-  /* Same values as Card.module.css's --card-shadow, for a consistent
-     "floating card" feel across content components. */
+  /* The same shadow as a card. */
   --image-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-/* An inline element, so the image is valid and fits wherever it is written:
-   on its own line, inside a sentence and inside a link. */
+/* Inline, so the image fits wherever it is written: on its own line, in a
+   sentence and in a link. */
 .image {
   max-width: 100%;
   height: auto;

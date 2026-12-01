@@ -1,15 +1,20 @@
+/*
+ * The Markdoc schema of the `card` tag: a card in a card grid.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import Markdoc from '@markdoc/markdoc';
 import type { Schema } from '@markdoc/markdoc';
 import { contentLinkProblems, preparedContentLink } from '../link-attributes.js';
 
 /**
- * Card tag — a single card with optional icon, image, link, and badge.
- *
- * Variant is inferred from attributes: `image` → image card, `icon` → icon
- * card, neither → plain. Self-closing (no body) → compact mode.
- * Authors use: {% card title="..." path="..." icon="..." %}Description{% /card %}
- * Must be used inside {% cardGrid %}.
- * A content link in `path` is checked and written in lowercase.
+ * `{% card title="..." path="..." icon="..." %}Description{% /card %}`, inside
+ * a `cardGrid`. With `image` it shows an image, with `icon` an icon, and
+ * without a description it is compact. A content link in `path` is checked
+ * and written in lowercase.
  */
 export const card: Schema = {
   inline: false,

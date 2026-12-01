@@ -1,14 +1,22 @@
+/*
+ * Reads and checks config/api.yaml, the list of a site's APIs.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
 import type { ApiRegistry, ApiRegistryEntry } from '../../types/api.js';
 
-/** Path of the registry file, relative to the project root. */
+/** The file with the site's APIs. */
 export const API_CONFIG_PATH = join('config', 'api.yaml');
 
 const FILE_LABEL = 'config/api.yaml';
 
-/** Validates an optional string field, returning `undefined` when absent. */
+/** Checks an optional text field; `undefined` without it. */
 function optionalString(
   obj: Record<string, unknown>,
   key: string,
@@ -47,21 +55,15 @@ function validateEntry(raw: unknown, location: string): ApiRegistryEntry {
 }
 
 /**
- * Reads and validates `config/api.yaml`.
- *
- * Returns null when the file is absent — that is the normal case for a
- * project with no API reference, and it is what lets the pipeline skip
- * loading the OpenAPI library entirely.
- *
- * Two file shapes are accepted. A bare YAML array is the shorthand:
+ * `config/api.yaml`, checked; null for a site without API pages. It is a
+ * list:
  *
  * ```yaml
  * - id: payments
  *   spec: payments.yaml
  * ```
  *
- * An object with a `specs` key exists so `strict` has somewhere to live —
- * an array has no top level to hang it off:
+ * Or an object with `specs`, to also set `strict`:
  *
  * ```yaml
  * strict: true

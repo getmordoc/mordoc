@@ -1,13 +1,14 @@
-/* ============================================================
-   ENDPOINT TOKENS — method pill colors.
+/*
+ * The styles of the method and path at the top of an API page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
 
-   Deliberately independent of the site accent. HTTP method colors
-   are a shared vocabulary across every API reference a reader has
-   ever used, and that recognition is worth more than brand
-   consistency on this one element. A solid chip with light text
-   works the same in both themes, so unlike most tokens here these
-   have no dark-mode override.
-   ============================================================ */
+/* ENDPOINT TOKENS — the colors of the methods, not the accent: readers
+   know them from other API references. Light text on a solid color works
+   in both modes, so there are no dark colors. */
 :root {
   --method-fg: #fff;
   --method-get-color: #15803d;
@@ -58,8 +59,7 @@
   font-family: var(--font-mono);
   font-size: 0.875rem;
   color: var(--color-fg);
-  /* A long path template must scroll inside the line rather than
-     stretching the article column. */
+  /* A long path scrolls in its line, instead of widening the page. */
   overflow-x: auto;
   white-space: nowrap;
 }

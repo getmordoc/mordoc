@@ -1,27 +1,21 @@
-/**
- * Provider lookup for the `videoEmbed` tag — turns a video's public page URL
- * (whatever a reader would paste from their browser's address bar) into the
- * two things VideoEmbed.tsx needs: a provider name ("YouTube", "Vimeo") used
- * for the accessible label when the author doesn't supply `alt`/`title`, and
- * the actual iframe `src` to swap in once the reader clicks play.
+/*
+ * Turns the URL of a video on YouTube, Vimeo or Loom into the URL of its
+ * player.
  *
- * This is deliberately just a small static table, not a thumbnail-fetching
- * service — see the `videoEmbed` tag's doc comment in
- * core/content/schema/tags/video-embed.ts for why VideoEmbed never calls a
- * provider's oEmbed API at build time. Adding a new provider (Wistia, etc.)
- * means adding one entry here, nothing else.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
+// A small table of providers, without calls to their APIs. A new provider,
+// such as Wistia, needs only an entry here.
+
 interface VideoProvider {
-  /** Shown on the generic fallback card when no `thumbnail` is given. */
+  /** The name, for the button's label when the author gives no `alt` or `title`. */
   name: string;
-  /** True if this provider owns the given hostname. */
+  /** True for a host of this provider. */
   matches: (hostname: string) => boolean;
-  /**
-   * Extracts the provider's video ID from any of that provider's URL
-   * shapes and returns the iframe embed URL, or `null` if `url` doesn't
-   * contain a recognizable video ID (e.g. a channel/profile link).
-   */
+  /** The URL of the player, from any URL of the video, or null without a video id, such as a channel. */
   embedUrl: (url: URL) => string | null;
 }
 
@@ -73,11 +67,9 @@ export interface VideoEmbedInfo {
 }
 
 /**
- * Resolves a pasted video URL to its provider + embed URL, or `null` when
- * the host isn't a recognized provider, or the URL doesn't parse, or it
- * parses but carries no extractable video ID (e.g. a bare channel link).
- * `VideoEmbed` treats a `null` result as "link out instead of embedding" —
- * see its own doc comment.
+ * The provider and player URL of a video's URL, or null for an unknown host,
+ * a URL that doesn't parse, or one without a video id. `VideoEmbed` then
+ * shows a card that links to the video.
  */
 export function resolveVideoEmbed(src: string): VideoEmbedInfo | null {
   let url: URL;

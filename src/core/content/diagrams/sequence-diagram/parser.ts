@@ -1,29 +1,24 @@
-/**
- * Parser for the `sequence-diagram` fence DSL.
+/*
+ * Parses the text of a `sequence-diagram` code block into its actors and
+ * messages.
  *
- * Syntax (see the project's diagram design notes for the full rationale):
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/*
+ * The syntax:
  *
- *   # a comment (ignored)
+ *   # a comment
  *   actor <id> [as "<label>"] [icon=<path>]
- *   <from> -> <to>: <message text>      (solid arrow — a call)
- *   <from> --> <to>: <message text>     (dashed arrow — a return/response)
+ *   <from> -> <to>: <message text>      (a solid arrow: a call)
+ *   <from> --> <to>: <message text>     (a dashed arrow: an answer)
  *
- * A message's text may contain literal `\n` sequences to force a line break
- * in the rendered label (e.g. `Alice -> Bob: line one\nline two`) — the
- * engine never wraps text automatically; the author decides where labels
- * break, typically after spotting an overflow in the preview.
- *
- * An actor's `as "<label>"` follows the same rule: a literal `\n` in it
- * starts a new line in the actor's header.
- *
- * Declaring actors up front is optional — an actor mentioned in a message
- * that was never declared is auto-registered with no icon, label = its id.
- * Column order in the rendered diagram is the order actors are first seen,
- * whether that's an `actor` line or a message line.
- *
- * `icon` is a path the author supplies themselves (typically a file they've
- * placed under the site's `public/` directory, e.g. `/icons/customer.svg`) —
- * this engine ships no bundled icon set.
+ * A `\n` in a message or in an actor's label starts a new line; text never
+ * wraps by itself. An actor doesn't need an `actor` line: one that only shows
+ * up in a message gets its id as label. The actors stand in the order they
+ * first show up. `icon` is a file of the site, such as `/icons/customer.svg`.
  */
 
 export interface Actor {
@@ -58,8 +53,7 @@ function splitLines(text: string): string[] {
 
 const IDENTIFIER = '[A-Za-z_][A-Za-z0-9_]*';
 
-// `as "<label>"` must come before `icon=<path>` when both are present —
-// keeps the grammar simple (one fixed attribute order) for v1.
+/** An `actor` line. `as "<label>"` comes before `icon=<path>`, so the syntax has one order. */
 const ACTOR_LINE = new RegExp(
   `^actor\\s+(${IDENTIFIER})(?:\\s+as\\s+"([^"]*)")?(?:\\s+icon=(\\S+))?\\s*$`,
 );
@@ -67,10 +61,8 @@ const ACTOR_LINE = new RegExp(
 const MESSAGE_LINE = new RegExp(`^(${IDENTIFIER})\\s*(-->|->)\\s*(${IDENTIFIER})\\s*:\\s*(.+)$`);
 
 export function parse(content: string): SequenceDiagramAst {
-  // A Map (not an array) so re-declaring an already auto-registered actor
-  // (e.g. it appeared in a message before its own `actor` line does) updates
-  // its label/icon in place without disturbing its column position — Map
-  // iteration order follows first-insertion order, not last-write order.
+  // A Map keeps the order in which actors first show up, also when an
+  // `actor` line comes after a message that already used the actor.
   const actorsById = new Map<string, Actor>();
   const messages: Message[] = [];
 

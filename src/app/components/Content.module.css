@@ -1,32 +1,26 @@
-/* ============================================================
-   CONTENT TOKENS — layout sizing shared across multiple sibling
-   subtrees of content/ (Footer, NotFound, Skeleton, and ArticlePage
-   all read --article-max-width to align on the same column width;
-   Hero, Section, and Footer's landing override below all read
-   --landing-max-width the same way). Owned here because Content is
-   the top-level component for this subtree; App owns only the outer
-   .contentArea box (App.module.css).
-   --page-gutter used to live here too, but it was only ever consumed
-   by Hero and Section inside landing/ — not shared across content/'s
-   siblings the way the tokens above are, so it didn't belong at this
-   level; it stays a plain literal inlined in each file instead.
-   --landing-max-width is different: Footer now has to match it too
-   (see .landingLayout below), so unlike the gutter it can't be left
-   as a same-value literal repeated in three places without them
-   silently drifting apart the next time one changes. */
+/*
+ * The layout of the content area: the article with its table of contents, or
+ * the landing page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* CONTENT TOKENS — the widths several parts share: Footer, NotFound,
+   Skeleton and ArticlePage use --article-max-width; Hero, Section and the
+   footer of a landing page use --landing-max-width. App owns only the
+   .contentArea box around them. */
 :root {
   --toc-width: 16rem;
   --article-max-width: 64rem;
   --landing-max-width: 72rem;
 }
 
-/* ── Article layout ──────────────────────────────────────────
+/* Article layout
    Grid areas: [content | toc]
                 [footer  |  . ]
-   Footer spans only under the article column, not TOC — that's why
-   its placement is decided here rather than inside ArticlePage: Footer
-   is a sibling Content owns, not part of ArticlePage's own content.
-   ─────────────────────────────────────────────────────────── */
+   The footer is only under the article, not under the table of contents. */
 .contentAreaGrid {
   display: grid;
   grid-template-columns: 1fr var(--toc-width);
@@ -56,7 +50,7 @@
   grid-area: footer;
 }
 
-/* ── Responsive — hide TOC below xl ─────────────────────── */
+/* No table of contents below xl */
 @media (max-width: 1279.98px) {
   .contentAreaGrid {
     grid-template-columns: 1fr;
@@ -71,10 +65,9 @@
   }
 }
 
-/* ── Landing layout — full width, no TOC column, Footer stacked below ──
-   --footer-max-width widens Footer (default: --article-max-width, sized
-   for the guide reading column) to match Hero/Section's own width here,
-   so Footer doesn't sit narrower than the content above it. */
+/* Landing layout — full width, no TOC column, Footer stacked below
+   --footer-max-width makes the footer as wide as the hero and sections,
+   instead of the article's width. */
 .landingLayout {
   display: flex;
   flex-direction: column;

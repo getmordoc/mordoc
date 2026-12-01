@@ -1,8 +1,14 @@
 #!/usr/bin/env node
+/*
+ * The `mordoc` command: runs `mordoc dev` or `mordoc build`.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
 
-// Entry point for the Mordoc CLI. This file is intentionally plain JS (not TS)
-// so it can be executed directly by Node without a build step.
-// The actual logic lives in compiled output under dist/.
+// Plain JavaScript, so Node can run it without a build step. The commands
+// themselves are in the compiled code in dist/.
 
 import { runDevCommand } from '../dist/cli/dev/index.js';
 import { runBuildCommand } from '../dist/cli/build/index.js';

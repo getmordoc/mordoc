@@ -1,112 +1,94 @@
-/** A single item in the side navigation tree. */
+/*
+ * The types of the navigation files in config/navigation/: the side
+ * navigation, the top navigation, the header links and the footer.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/** An item in the side navigation: a page, a category, or both. */
 export interface SidenavItem {
   /**
-   * Display text shown in the sidebar.
-   *
-   * Required in an authored nav file, with one exception: an item using
-   * `operation` may omit it, in which case the spec's `summary` is filled in
-   * when the reference is resolved. Supply it anyway when the sidebar wants
-   * something shorter than the page title — "Create" under a "Payments"
-   * group, against "Create a payment" as the heading.
+   * The text in the side navigation. Required, except for an item with
+   * `operation`: without a label, it shows the operation's `summary`. Give it
+   * a label when the side navigation needs something shorter, such as
+   * "Create" for "Create a payment".
    */
   label?: string;
-  /** Route path for this item. Absent when the item is a group-only heading. */
+  /** The page of the item. A category without a page of its own has none. */
   path?: string;
   /**
-   * An API operation to link to, by `operationId`, as an alternative to
-   * spelling out `path`. Resolved to a real route once specs and navigation
-   * are both loaded, after which this item carries an ordinary `path` and
-   * the rest of the shell treats it like any other entry — this is not a
-   * union or a new node kind.
+   * An API operation, by its `operationId`, in place of `path`. Once the
+   * specs are loaded, the item gets the `path` of the operation's page.
    *
-   * Preferred over `path` for operations on three counts: the writer uses
-   * the identifier straight from the spec rather than deriving
-   * `createPayment` → `create-payment` by hand; moving the API's content
-   * folder touches only the registry; and the coverage check compares two
-   * sets of identifiers instead of string-matching computed routes against
-   * the nav tree.
-   *
-   * When `label` is omitted, the spec's `summary` is used.
+   * The author can copy the `operationId` from the spec instead of working
+   * out the page's path, and the path can change without changing the
+   * navigation.
    */
   operation?: string;
-  /** Nested child items. Present for both group-only and navigable parents. */
+  /** The items of a category. */
   children?: SidenavItem[];
-  /**
-   * When true, this group is expanded on initial page load. Has no effect on leaf items.
-   * User can still collapse it during the session; state is not persisted across reloads.
-   */
+  /** Whether the category is open when a page loads. The reader can still close it. */
   expanded?: boolean;
 }
 
-/** Shape of a sidenav YAML file (sidenav.yaml or any topnav-referenced file). */
+/** A side navigation file: sidenav.yaml, or a file that topnav.yaml names. */
 export type SidenavConfig = SidenavItem[];
 
-/** A single item in the top navigation bar. */
+/** A section in the top navigation, with its own side navigation. */
 export interface TopnavItem {
-  /** Display text shown in the top navigation bar. */
   label: string;
-  /** Route path prefix for this section. */
+  /** The path at the start of every page of the section. */
   path: string;
-  /** Filename of the sidenav YAML file in config/navigation/ (e.g. "payments.yaml"). */
+  /** The side navigation file of the section in config/navigation/, such as "payments.yaml". */
   sidenav: string;
 }
 
-/** Shape of the config/navigation/topnav.yaml file. */
+/** config/navigation/topnav.yaml. */
 export type TopnavConfig = TopnavItem[];
 
-/**
- * Resolved top navigation: each item paired with its loaded sidenav tree.
- * This is the runtime representation after all referenced files are loaded.
- */
+/** A section in the top navigation, with its side navigation loaded. */
 export interface ResolvedTopnavItem {
   label: string;
   path: string;
   sidenav: SidenavConfig;
-  /** The file in config/navigation/ that `sidenav` comes from (e.g. "payments.yaml"), for errors in it. */
+  /** The file `sidenav` comes from, such as "payments.yaml", for the errors in it. */
   sidenavSource: string;
 }
 
 export type ResolvedTopnavConfig = ResolvedTopnavItem[];
 
-/** A single link or button-styled link in the header's right-hand action area. */
+/** A link on the right side of the header. */
 export interface HeaderLink {
-  /** Display text. */
   label: string;
-  /** Internal route path or external absolute URL. */
+  /** A path in the site, or the full URL of another site. */
   path: string;
   /**
-   * Visual treatment. 'link' = plain text (default), 'primary' = filled
-   * accent button, 'secondary' = outlined accent button.
+   * `link` (the default) is plain text, `primary` a filled button, and
+   * `secondary` an outlined button.
    */
   variant?: 'link' | 'primary' | 'secondary';
 }
 
-/** Shape of the config/navigation/headernav.yaml file. */
+/** config/navigation/headernav.yaml. */
 export type HeaderLinksConfig = HeaderLink[];
 
 /**
- * One footer line. Plain string, rendered top-to-bottom in a column
- * alongside the rest of its zone (see {@link FooterConfig}). Supports
- * CommonMark-style `[text](url)` links, resolved at render time rather than
- * by the loader — everything outside the brackets renders as plain text,
- * the bracketed part as a link. External URLs (http/https/protocol-relative)
- * open in a new tab; anything else is treated as an internal route.
- * Translated the same way nav labels are: keyed on this literal string in
- * config/navigation/translations/<lang>.yaml, link syntax kept intact by
- * the translator.
+ * A line of text in the footer, with links written as `[text](url)`. A link
+ * to another site opens in a new tab. The line is translated like a label in
+ * the navigation, with the whole line as the key in
+ * config/navigation/translations/<lang>.yaml.
  */
 export type FooterLine = string;
 
 /**
- * Shape of the config/navigation/footer.yaml file: up to three named
- * columns, each an ordered list of {@link FooterLine}s stacked one per line.
- * `start`/`center`/`end` are writing-direction-relative (not `left`/`right`)
- * so the layout stays correct if the shell ever adds RTL support. All three
- * are optional and independently omittable.
+ * config/navigation/footer.yaml: up to three columns of lines. The columns
+ * are named `start`, `center` and `end`, not left and right, so they also fit
+ * languages that are written from right to left.
  *
- * Absent from a project entirely (see {@link loadFooterConfig}) is distinct
- * from an explicit empty object / all-empty columns — the former falls back
- * to Mordoc's built-in default footer, the latter renders no footer at all.
+ * A site without footer.yaml shows Mordoc's own footer. A footer.yaml without
+ * lines shows no footer.
  */
 export interface FooterConfig {
   start?: FooterLine[];

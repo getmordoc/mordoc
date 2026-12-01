@@ -1,20 +1,29 @@
+/*
+ * Checks and prepares the content link in an attribute of a Markdoc tag or
+ * node, such as `path` or `href`.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Config, Node, ValidationError } from '@markdoc/markdoc';
 import { prepareContentLink } from '../content-links.js';
 import type { LinkTargets } from '../../../types/content.js';
 
 /**
- * The link targets in the config's variables, which every Markdoc text gets:
- * the pages from `transformContent`, and the texts for the API reference
- * from the API stages.
+ * What a content link can lead to. Every Markdoc text gets it in its
+ * variables: the pages from `transformContent`, and the API texts from the
+ * API stages.
  */
 function linkTargets(config: Config): LinkTargets {
   return config.variables?.linkTargets as LinkTargets;
 }
 
 /**
- * The problem with the link in a node's attribute, for its schema's
- * `validate`; Markdoc adds the file and the line. A variable in the link is
- * filled in first.
+ * The problem with the link in an attribute, for a schema's `validate`;
+ * Markdoc adds the file and the line. A variable in the link is filled in
+ * first.
  */
 export function contentLinkProblems(
   node: Node,

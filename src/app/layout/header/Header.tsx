@@ -1,3 +1,12 @@
+/*
+ * The header of every page: the logo, search, links, language picker and
+ * theme switch, and the top navigation.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useMordocData } from '../../data-context.js';
 import {
@@ -19,7 +28,7 @@ interface HeaderProps {
   sidenavOpen: boolean;
   onMenuToggle: () => void;
   onSearchOpen: () => void;
-  /** When false, the hamburger/close menu button is not rendered (e.g. on landing pages that have no sidenav). */
+  /** False hides the menu button, such as on a landing page, which has no side navigation. */
   showMenu?: boolean;
 }
 
@@ -60,6 +69,7 @@ function CloseIcon() {
   );
 }
 
+/** The header: logo, search, links, language picker, theme switch, and the top navigation. */
 export function Header({ sidenavOpen, onMenuToggle, onSearchOpen, showMenu = true }: HeaderProps) {
   const { site, assets, language, navigation, headerLinks, translations } = useMordocData();
   const location = useLocation();
@@ -85,9 +95,9 @@ export function Header({ sidenavOpen, onMenuToggle, onSearchOpen, showMenu = tru
 
   return (
     <div className={styles.header}>
-      {/* Primary row */}
+      {/* The first row */}
       <div className={styles.primaryArea}>
-        {/* Left section — hamburger + logo */}
+        {/* Left: the menu button and logo */}
         <div className={styles.leftSection}>
           {showMenu && (
             <button
@@ -112,12 +122,12 @@ export function Header({ sidenavOpen, onMenuToggle, onSearchOpen, showMenu = tru
           </Link>
         </div>
 
-        {/* Middle section — centered search */}
+        {/* Middle: the search */}
         <div className={styles.middleSection}>
           <SearchBar onOpen={onSearchOpen} />
         </div>
 
-        {/* Right section — actions */}
+        {/* Right: the actions */}
         <div className={styles.rightSection}>
           <HeaderLinks links={translatedHeaderLinks} />
           {language && language.languages.length > 1 && (
@@ -131,7 +141,7 @@ export function Header({ sidenavOpen, onMenuToggle, onSearchOpen, showMenu = tru
         </div>
       </div>
 
-      {/* Topnav second row — desktop only, only when topnav navigation is configured */}
+      {/* The second row, with the top navigation, on a wide screen */}
       {hasTopnav && (
         <div className={styles.topnavArea}>
           <Topnav />

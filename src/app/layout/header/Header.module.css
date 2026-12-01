@@ -1,6 +1,13 @@
-/* ============================================================
-   HEADER TOKENS
-   ============================================================ */
+/*
+ * The styles of the header: its first row, and its second row with the top
+ * navigation.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* HEADER TOKENS */
 :root {
   --header-padding: 16px;
   --primary-area-gap: 12px;
@@ -9,12 +16,11 @@
   --menu-btn-radius: 6px;
   --menu-btn-icon: 20px;
 
-  /* Header's own two-row skeleton — Header decides these (they're derived
-     from its own .primaryArea row and .topnavArea row), not App. Other
-     independent files (App's sidenav/overlay offset, Content, Skeleton,
-     LandingPage, NotFound) read --header-height via var() to stay aligned. */
+  /* The heights of the header's two rows, which the header sets. App,
+     Content, Skeleton, LandingPage and NotFound read --header-height, so
+     they line up with it. */
   --primary-area-height: 4rem;
-  --topnav-area-height: 0px; /* overridden by :global(.has-topnav) below */
+  --topnav-area-height: 0px; /* :global(.has-topnav) below sets it. */
   --header-height: calc(var(--primary-area-height) + var(--topnav-area-height));
 }
 
@@ -46,9 +52,9 @@
   }
 }
 
-/* Topnav row height — class-based so @media can override it on mobile.
-   Inline style.setProperty() cannot be overridden by media queries.
-   Written on <html> by Mordoc's Vite plugin, and kept up to date by App.tsx. */
+/* The height of the top navigation row, set by a class, so @media can
+   change it on phones, which an inline style wouldn't allow. Mordoc's Vite
+   plugin writes the class on <html>, and App.tsx keeps it up to date. */
 :global(.has-topnav) {
   --topnav-area-height: 2.75rem;
 }
@@ -59,18 +65,14 @@
   }
 }
 
-/* Inner content layout only — arranges the primary row + topnav row.
-   The box itself (placement, background, border, blur) is owned entirely
-   by App.module.css .headerArea, which this renders inside of. */
+/* Only the two rows: .headerArea in App.module.css places the box and
+   draws its background, border and blur. */
 .header {
   display: flex;
   flex-direction: column;
 }
 
-/* ── Primary row — brand + search + actions ────────────────
-   Header's own directly-owned content (brand/search/actions aren't split
-   into separate components), so this is Header's row, not an Area box
-   wrapping a child — unlike .topnavArea, which wraps Topnav. */
+/* The first row: logo, search and actions, which the header draws itself. */
 .primaryArea {
   width: 100%;
   height: var(--primary-area-height);
@@ -89,8 +91,8 @@
   flex-shrink: 0;
 }
 
-/* Area box for SearchBar — Header decides placement (claims the center
-   column); SearchBar.module.css only styles its own inner content. */
+/* The box of the search field, in the middle; SearchBar.module.css styles
+   only its content. */
 .middleSection {
   flex: 1;
   display: flex;
@@ -105,7 +107,7 @@
   flex-shrink: 0;
 }
 
-/* ── Logo / brand link ──────────────────────────────────── */
+/* Logo */
 .logo {
   display: flex;
   align-items: center;
@@ -127,7 +129,7 @@
   letter-spacing: -0.01em;
 }
 
-/* ── Hamburger ──────────────────────────────────────────── */
+/* Hamburger */
 .menuBtn {
   display: none;
   align-items: center;
@@ -152,9 +154,8 @@
   outline-offset: 2px;
 }
 
-/* ── Topnav second row ──────────────────────────────────── */
-/* Area box for Topnav — Header decides placement/height (the second row);
-   Topnav.module.css only styles its own inner content (height: 100%). */
+/* The second row, with the top navigation; Topnav.module.css styles only
+   its content. */
 .topnavArea {
   width: 100%;
   height: var(--topnav-area-height);
@@ -163,18 +164,16 @@
   align-items: stretch;
 }
 
-/* ── Focus ring on logo ─────────────────────────────────── */
+/* The logo's focus ring */
 .logo:focus-visible {
   outline: 2px solid var(--accent-emphasis);
   outline-offset: 2px;
 }
 
-/* ════════════════════════════════════════════════════════════
-   Responsive
-   ════════════════════════════════════════════════════════════ */
+/* Responsive */
 
-/* < 768px: hamburger visible, search + topnav row hidden.
-   HeaderLinks.module.css handles its own strip/overflow-menu swap. */
+/* Below 768px: the menu button shows, and the search and top navigation
+   row hide. HeaderLinks.module.css switches its own links to a menu. */
 @media (max-width: 767.98px) {
   .menuBtn {
     display: inline-flex;

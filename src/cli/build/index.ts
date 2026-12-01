@@ -1,3 +1,11 @@
+/*
+ * The `mordoc build` command: builds the site as static files in `dist/`.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { performance } from 'node:perf_hooks';
 import { build as viteBuild } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -15,23 +23,17 @@ import type { MordocData } from '../../types/pipeline.js';
 export interface BuildCommandOptions {
   /** Absolute path to the user's project root. */
   projectRoot: string;
-  /** When true, prints full detail (every warning, every chunk, every rendered route) instead of collapsed summaries. */
+  /** True prints every warning, chunk and page, instead of a summary. */
   verbose?: boolean;
 }
 
-/** Output directories — the deployable artifact and the throwaway SSR intermediate. */
+/** The folders the build writes to. */
 interface BuildOutDirs {
-  /**
-   * Where the user's deployable output lands. Everything in here is
-   * shippable: rendered HTML, hashed JS/CSS, copied assets. The user
-   * uploads this folder to their host of choice.
-   */
+  /** The built site, which the author puts on a host: HTML, JS, CSS and files. */
   clientOutDir: string;
   /**
-   * Where the SSR build intermediate lands. Used only by the SSG runner
-   * during this command; never deployed. Lives under `node_modules/.mordoc/`
-   * because that path is universally gitignored, signals "tool cache" by
-   * convention, and `rm -rf node_modules` clears it without ceremony.
+   * The SSR bundle, which only the SSG runner uses during the build. It is in
+   * `node_modules/.mordoc/`, which git ignores and which is known as a cache.
    */
   ssrOutDir: string;
 }
@@ -43,7 +45,7 @@ function getOutDirs(projectRoot: string): BuildOutDirs {
   };
 }
 
-/** One entry of a Rollup/Vite build result's output array — chunk or asset, duck-typed to avoid a hard dependency on Rollup's own types. */
+/** A chunk or file of a Vite build result, as a type of its own, so Rollup's types aren't needed. */
 interface BuildOutputFile {
   type: 'chunk' | 'asset';
   fileName: string;
@@ -59,13 +61,9 @@ function fileBytes(file: BuildOutputFile): number {
 }
 
 /**
- * Reduces a Vite `build()` result (one `RollupOutput`, or one per
- * environment) to the handful of numbers worth printing by default: how
- * many JS chunks came out, the total size of everything written, and the
- * single largest chunk — the one figure that actually flags a bloat
- * regression. Everything else Vite would normally print per-file is
- * suppressed via `logLevel: 'silent'` at the call site; `--verbose`
- * restores Vite's own full table instead of calling this at all.
+ * The numbers of a Vite build to print: the number of JS chunks, the total
+ * size, and the largest chunk, which shows when the bundle grows too much.
+ * With `--verbose`, Vite prints its own table instead.
  */
 function summarizeBuildOutput(result: unknown): string {
   const outputs: BuildOutputFile[] = Array.isArray(result)
@@ -92,54 +90,22 @@ function summarizeBuildOutput(result: unknown): string {
 }
 
 /**
- * Runs the full Mordoc production build for a project.
+ * Builds the site, like the dev server with Vite's `root` in Mordoc's own
+ * `src/app/`: the site's data comes in through the plugin's virtual modules.
+ * `configFile: false` ignores a `vite.config.js` in the site.
  *
- * Architecture mirrors `cli/dev/`:
- *   - Vite's `root` is `mordocAppRoot` (mordoc's own `src/app/`) — the
- *     user's project contains no TSX/HTML that Vite ever sees as code.
- *     All user-side data flows through the mordoc plugin's virtual modules.
- *   - `publicDir` is pointed at `<projectRoot>/public/` for the client
- *     build so that author assets (referenced from markdown as
- *     `/images/foo.png` etc.) get copied into `dist/` verbatim. The SSR
- *     build sets `publicDir: false` to avoid copying the same files into
- *     the throwaway SSR intermediate.
- *   - `configFile: false` prevents Vite from picking up any stray
- *     `vite.config.js` the user might have lying around.
+ *   1. Run the pipeline once, and give its data to both Vite builds.
+ *   2. Remove the old `dist/` and SSR bundle. Vite's `emptyOutDir` is careful
+ *      with folders outside its `root`, so the build does it itself.
+ *   3. Client build: `main.tsx` and each page's chunk in `dist/assets/`, the
+ *      site's `public/` copied as it is, and `dist/index.html` with the
+ *      script tag of the entry, which is the template of every page.
+ *   4. SSR build: `entry-server.tsx` for Node in `node_modules/.mordoc/ssr/`,
+ *      with each page's module as a file of its own, without `public/`.
+ *   5. The SSG runner renders every page to HTML.
  *
- * Pipeline shape:
- *   1. `runPipeline(projectRoot)` once, up front. The result is injected
- *      into both Vite plugin instances below so the pipeline doesn't run
- *      twice. This also gives us a single point to mutate the data later
- *      (e.g. asset URL rewriting) before either Vite pass starts.
- *   2. Wipe the previous `dist/` and SSR cache. We do this manually
- *      rather than relying on Vite's `emptyOutDir` because both output
- *      directories live outside Vite's `root`, where Vite's auto-empty
- *      logic is intentionally cautious. Manual wipe keeps the behaviour
- *      explicit and the same for both passes.
- *   3. Client build: bundles `main.tsx` + every route's lazy chunk into
- *      hashed `dist/assets/*.js`. `manifest: true` emits the chunk-graph
- *      manifest the SSG runner will read to inject per-route preloads.
- *      Vite also transforms `index.html` (rewriting the `<script>` tag
- *      from `/main.tsx` to the hashed entry) and writes it to
- *      `dist/index.html` — that becomes the SSG runner's per-route
- *      template.
- *   4. SSR build: bundles `entry-server.tsx` for Node consumption into
- *      `node_modules/.mordoc/ssr/`. Vite preserves the dynamic
- *      `import('virtual:mordoc/page/...')` calls as runtime imports,
- *      code-split into sibling files, so the SSG runner can lazily load
- *      each route's content as it renders.
- *   5. SSG runner: loads the SSR bundle, calls `render()` per route,
- *      writes the resulting HTML files.
- *
- * Terminal output is collapsed to one line per phase by default (a
- * progress line rewritten in place on a TTY, finishing as `✓ ... (Xs)`);
- * `--verbose` restores full detail everywhere — every warning, Vite's own
- * per-chunk table, and one line per rendered route — instead of the
- * summarized version.
- *
- * The dev path is unaffected by any of this — its plugin instance still
- * runs the pipeline itself, exactly as before. Build is the only caller
- * that pre-loads `data`.
+ * It prints one line for each step; `--verbose` prints every warning, Vite's
+ * table of chunks and every page.
  */
 export async function runBuildCommand(options: BuildCommandOptions): Promise<void> {
   const { projectRoot, verbose = false } = options;
@@ -158,13 +124,9 @@ export async function runBuildCommand(options: BuildCommandOptions): Promise<voi
   await fs.rm(ssrOutDir, { recursive: true, force: true });
   wipeStep.done('cleared previous output');
 
-  // Asset rewrite has to happen before either Vite pass: both bundles
-  // import `virtual:mordoc/assets` (transitively, via `main.tsx`'s
-  // ShellData assembly), and the SSG runner builds its `shellData`
-  // from the same `MordocData`. One rewrite, three consistent views.
-  // Note: this also creates `dist/_assets/` with the copied files.
-  // Vite's subsequent client build runs with `emptyOutDir: false` so
-  // those copies survive.
+  // Before both Vite builds, which import `virtual:mordoc/assets`, and the
+  // SSG runner, which uses the same data. It also copies the files to
+  // `dist/_assets/`, which `emptyOutDir: false` keeps.
   const assetsStep = beginStep('copying assets');
   const data = await copyAndRewriteAssets(rawData, clientOutDir);
   assetsStep.done('copied assets');
@@ -178,13 +140,10 @@ export async function runBuildCommand(options: BuildCommandOptions): Promise<voi
     plugins: [react(), mordocVitePlugin({ projectRoot, mode: 'build', data })],
     build: {
       outDir: clientOutDir,
-      // We wiped above; suppress Vite's "outDir is outside root" guard.
-      // Also keeps `dist/_assets/` from being deleted between this
-      // build and the next phase.
+      // The folder was cleared above, and `dist/_assets/` must stay.
       emptyOutDir: false,
       manifest: true,
-      // Gzip sizing is real per-chunk work that only earns its keep when
-      // someone's actually looking at the per-file table it feeds.
+      // The gzip sizes take time, and only Vite's table shows them.
       reportCompressedSize: verbose,
     },
   });
@@ -194,10 +153,7 @@ export async function runBuildCommand(options: BuildCommandOptions): Promise<voi
   const ssrOutput = await viteBuild({
     configFile: false,
     root: mordocAppRoot,
-    // The SSR pass produces a Node-loadable bundle in a throwaway
-    // intermediate; copying author assets into it is wasted I/O and
-    // would put them under `node_modules/.mordoc/ssr/` rather than
-    // `dist/`. Disable publicDir entirely for this pass.
+    // The SSR bundle doesn't need the site's `public/` files.
     publicDir: false,
     logLevel: verbose ? 'info' : 'silent',
     plugins: [react(), mordocVitePlugin({ projectRoot, mode: 'build', data })],
@@ -208,41 +164,22 @@ export async function runBuildCommand(options: BuildCommandOptions): Promise<voi
       reportCompressedSize: verbose,
     },
     ssr: {
-      // Bundle all node_modules into the SSR output so the throwaway
-      // intermediate is self-contained. Without this, Vite leaves bare
-      // `import 'react'` etc. in entry-server.js; Node then resolves them
-      // from node_modules/.mordoc/ssr/ and cannot find packages that are
-      // transitive dependencies of mordoc but not hoisted into the consumer
-      // project's top-level node_modules.
+      // Bundle every package, so the SSR bundle needs nothing else: from
+      // `node_modules/.mordoc/ssr/`, Node can't find a package of Mordoc's
+      // that isn't at the top of the site's `node_modules`.
       noExternal: true,
     },
   });
   ssrStep.done(`SSR bundle · ${summarizeBuildOutput(ssrOutput)}`);
 
-  // Declare the SSR output directory as an ESM scope.
-  //
-  // Vite emits the SSR bundle in ESM syntax (because mordoc's own
-  // package.json has `"type": "module"`, which Vite uses to pick the
-  // SSR output format). Without a package.json here, Node's loader
-  // walks up looking for `"type": "module"` and — because the bundle
-  // lives under the user project's `node_modules/.mordoc/ssr/`, and
-  // `node_modules/` acts as a package-scope boundary — falls back to
-  // CommonJS. The first `import { ... } from "..."` then SyntaxErrors.
-  //
-  // Dropping a one-liner package.json next to the bundle declares the
-  // scope unambiguously and is the standard pattern other SSR-emitting
-  // frameworks (Astro, SvelteKit, Nuxt, Remix) use for the same reason.
-  // The cleanup step at the end of this command wipes ssrOutDir
-  // entirely, so this file vanishes along with the rest.
+  // The SSR bundle is ESM. Under `node_modules/`, Node would read it as
+  // CommonJS and fail at its first `import`, so a package.json with
+  // `"type": "module"` goes next to it, as other frameworks do.
   await fs.writeFile(path.join(ssrOutDir, 'package.json'), '{"type":"module"}\n', 'utf-8');
 
   await runSsg({ data, clientOutDir, ssrOutDir, verbose });
 
-  // The SSR bundle is a build-time intermediate; once the SSG runner has
-  // finished rendering every route there's no consumer left for it.
-  // Wiping it keeps `node_modules/.mordoc/` from accumulating stale
-  // chunks across builds and reinforces the "anything not in dist/ is
-  // not deployable" mental model.
+  // Nothing needs the SSR bundle anymore, so old chunks don't pile up.
   const cleanupStep = beginStep('cleaning up SSR intermediate');
   await fs.rm(ssrOutDir, { recursive: true, force: true });
   cleanupStep.done('cleaned up SSR intermediate');
@@ -262,24 +199,18 @@ export async function runBuildCommand(options: BuildCommandOptions): Promise<voi
 }
 
 /**
- * Writes `sitemap.xml` and `robots.txt` into the client output directory.
- *
- * Every page discovered by the pipeline gets a `<loc>` entry — the sitemap
- * is filesystem-driven, not sidenav-driven, so orphaned pages are included.
- * Both files reference `site.baseUrl`, which is validated to be a full URL
- * with no trailing slash.
+ * Writes `sitemap.xml` and `robots.txt`. The sitemap has every page that
+ * isn't a fallback, also pages without a link in the navigation. Both use
+ * `site.baseUrl`, a full URL without a slash at the end.
  */
 async function writeSitemapAndRobots(data: MordocData, clientOutDir: string): Promise<void> {
   const { baseUrl } = data.site;
 
-  // XML spec requires & to be encoded as &amp; in attribute/text content.
-  // routePaths are always slash-only ASCII paths so this is academic, but correct.
+  // XML needs `&` as `&amp;`. A page path has no `&`, but a base URL can.
   const escapeXml = (v: string) => v.replace(/&/g, '&amp;');
 
-  // Fallback pages serve default-language content at a language-prefixed URL;
-  // their canonical already points elsewhere, so omitting them from the sitemap
-  // avoids advertising duplicate URLs to crawlers. That covers every
-  // non-default-language operation page too.
+  // A fallback page, also an API page in another language, has the default
+  // language's page as its canonical URL, so it stays out of the sitemap.
   const indexedRoutes = [
     ...data.pages.filter((page) => !page.entry.isFallback).map((page) => page.entry.routePath),
     ...data.operations.filter((view) => !view.isFallback).map((view) => view.routePath),
@@ -308,25 +239,12 @@ async function writeSitemapAndRobots(data: MordocData, clientOutDir: string): Pr
 }
 
 /**
- * Defensive post-build checks.
+ * Checks the built site:
  *
- * The SSG runner already throws on the obvious failure modes
- * (`writeFile` errors, missing render export). These checks catch
- * subtler regressions:
- *
- *   1. Every route in the pipeline produced a corresponding HTML file.
- *      Defense-in-depth — the runner walks `data.pages` to write, and
- *      this walks `data.pages` to read; a future refactor that skips
- *      a route silently would surface here.
- *
- *   2. The rendered root HTML still contains literal `$$mdtype` markers
- *      (the Markdoc Tag fingerprint) inside the hydration `<script>`.
- *      If the value is absent, the substitution mangled it (string form
- *      of `String.replace` collapsed `$$` → `$`), which would manifest
- *      on the client as the "Objects are not valid as a React child"
- *      crash the moment hydration tried to re-render. Cheapest possible
- *      regression test for that bug; runs in milliseconds.
- *      Skipped when no page has Markdoc content (empty project).
+ *   1. Every content page has its HTML file.
+ *   2. The home page's hydration `<script>` still has Markdoc's `$$mdtype`.
+ *      A replace text instead of a replace function turns `$$` into `$`,
+ *      which breaks hydration. It is skipped for a site without content.
  */
 async function verifyBuildOutput(
   data: Awaited<ReturnType<typeof runPipeline>>,

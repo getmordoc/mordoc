@@ -1,9 +1,15 @@
-/* ============================================================
-   FIELD TREE TOKENS
-   ============================================================ */
+/*
+ * The styles of the fields of an API page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* FIELD TREE TOKENS */
 :root {
-  /* Reserved for actual interactive controls (variant tabs) — the type,
-     schema-ref and format labels are plain metadata and stay neutral gray. */
+  /* Only for controls, such as the tabs of the variants; the type, schema
+     and format stay grey. */
   --field-accent-color: var(--accent-emphasis);
   --field-code-bg: var(--color-surface);
   --field-required-color: #c62828;
@@ -17,9 +23,8 @@
   --badge-conditional-color: #e6a94a;
 }
 
-/* ── Container — the bordered box wrapping a root-level field list.
-   Nested levels sit inside it, indented, rather than each getting their
-   own box (see `.children` below). ───────────────────────────────── */
+/* The box around a list of fields; nested fields are indented inside it,
+   without a box of their own (see `.children`). */
 .list[data-depth="0"] {
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -40,11 +45,10 @@
   padding: 0.75rem 0;
 }
 
-/* ── Header row ─────────────────────────────────────────────── */
+/* Header row */
 
-/* This is an <h4> (see FieldTree.tsx) purely so Pagefind can anchor search
-   sub-results to it — reset every default heading style so it still renders
-   as a plain metadata row, not a heading. */
+/* An <h4>, only so Pagefind can link a search result to it (see
+   FieldTree.tsx), so it has none of a heading's styles. */
 .row {
   display: flex;
   align-items: baseline;
@@ -53,10 +57,7 @@
   margin: 0;
   font-size: inherit;
   font-weight: normal;
-  /* Deep-linked fields are scrolled to by the browser; offset so the sticky
-     header doesn't cover the row that was just navigated to. Lives here now
-     rather than on .field because .row is the element the id (and so the
-     scroll target) actually lives on. */
+  /* A link to a field scrolls here, below the header: .row has the id. */
   scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
@@ -112,7 +113,7 @@
   color: var(--color-fg);
 }
 
-/* See Sep() in FieldTree.tsx — a real space character, zero-width. */
+/* A space without width; see Sep() in FieldTree.tsx. */
 .sep {
   font-size: 0;
   line-height: 0;
@@ -143,23 +144,23 @@
   text-decoration: line-through;
 }
 
-/* ── Expand control ─────────────────────────────────────────── */
+/* Expand control */
 
 .expandToggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem; /* gap-1.5 */
-  height: 1.75rem; /* h-7 */
+  gap: 0.375rem;
+  height: 1.75rem;
   margin-top: 0.5rem;
   background: none;
   border: none;
   border-radius: 6px;
-  padding: 0 0.5rem; /* px-2 */
+  padding: 0 0.5rem;
   cursor: pointer;
   font: inherit;
-  font-size: 0.75rem; /* text-xs */
-  font-weight: 500; /* font-medium */
-  color: color-mix(in oklch, var(--color-fg) 80%, transparent); /* text-foreground/80 */
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: color-mix(in oklch, var(--color-fg) 80%, transparent);
   transition:
     background-color 150ms ease,
     color 150ms ease;
@@ -174,7 +175,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 0.875rem; /* h-3.5 w-3.5 */
+  width: 0.875rem;
   height: 0.875rem;
   flex-shrink: 0;
 }
@@ -183,8 +184,8 @@
   color: var(--badge-conditional-color);
 }
 
-/* Free-text badge — inline-code shape on a light accent tint. Text stays
-   neutral so it doesn't read as an interactive control. */
+/* A badge: inline code on a light accent color, with normal text, so it
+   doesn't look like a control. */
 .badgeCode {
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -194,26 +195,24 @@
   color: var(--color-fg);
 }
 
-/* ── Body ───────────────────────────────────────────────────── */
+/* Body */
 
 .description,
 .condition,
 .enumRow,
 .recursive {
-  font-size: 0.875rem; /* text-sm */
-  line-height: 1.5; /* leading-6 */
+  font-size: 0.875rem;
+  line-height: 1.5;
   color: var(--color-fg-muted);
-  margin-top: 0.25rem; /* mt-1 */
+  margin-top: 0.25rem;
 }
 
 .description :global(p:last-child) {
   margin-bottom: 0;
 }
 
-/* Inline code inside a description/note — this block never inherits
-   Typography.module.css's `.prose code` rule (it isn't wrapped in `.prose`,
-   only the operation's top-level narrative is — see Operation.tsx), so
-   without this it renders as bare unstyled text instead of a code chip. */
+/* Inline code in a description or note, which isn't inside `.prose`, so
+   it doesn't get Typography.module.css's `.prose code`. */
 .description :global(code) {
   padding: 0.1em 0.375em;
   background: var(--field-code-bg);
@@ -253,16 +252,16 @@
   color: var(--color-fg);
 }
 
-/* ── Nesting ────────────────────────────────────────────────── */
+/* Nesting */
 
 .children {
   margin-top: 0.5rem;
-  margin-left: 1rem; /* ml-4 */
-  padding-left: 1rem; /* pl-4 */
+  margin-left: 1rem;
+  padding-left: 1rem;
   border-left: 1px solid var(--color-border);
 }
 
-/* ── Variants ───────────────────────────────────────────────── */
+/* Variants */
 
 .variantTabs {
   display: flex;

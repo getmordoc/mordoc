@@ -1,3 +1,12 @@
+/*
+ * The API stages: prepares the API pages, and builds them from the specs and
+ * the enrichment files. `pipeline.ts` imports only this module.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { ApiPage, ApiRegistry, OperationView } from '../../types/api.js';
 import type { LinkTargets } from '../../types/content.js';
 import type { NavigationConfig } from '../../types/pipeline.js';
@@ -17,17 +26,8 @@ import { loadApiSpecs } from './spec-loader.js';
 
 export { loadApiRegistry, API_CONFIG_PATH } from './registry-loader.js';
 
-/**
- * Entry point for the API reference stages.
- *
- * This module exists so `pipeline.ts` has exactly one thing to import, and
- * so that import can be dynamic: a project without `config/api.yaml` never
- * loads this file, and therefore never loads the OpenAPI library sitting
- * behind it. That gets most of the isolation benefit of shipping the
- * feature as a separate package at none of the cost — no plugin API
- * designed against a sample size of one, no cross-package component
- * registry for the SSG.
- */
+// `pipeline.ts` imports this one module, dynamically, so a site without
+// `config/api.yaml` never loads it, or the OpenAPI library behind it.
 
 /** What the API pages are built from, prepared before the pages are transformed. */
 export interface PreparedApis {
@@ -95,7 +95,7 @@ export interface RunApiStagesInput {
   linkTargets: LinkTargets;
   defaultLanguage: string;
   languages: string[];
-  /** When true, `flush()` prints full warning detail inline instead of a `--verbose` hint. */
+  /** True shows the detail of each warning, instead of a `--verbose` hint. */
   verbose: boolean;
   /** Validates the enrichment files and the spec descriptions, in the same run as the pages. */
   validator: ContentValidator;
@@ -103,19 +103,15 @@ export interface RunApiStagesInput {
 
 export interface RunApiStagesResult {
   operations: OperationView[];
-  /** Count of distinct warnings recorded across every stage — lets the CLI print a final tally. */
+  /** The number of warnings, for the summary the command line prints. */
   warningCount: number;
 }
 
 /**
- * Runs stage B, then C and D, then resolves the navigation, then reports.
- * Stage A, loading the specs, ran earlier, in `prepareApiPages`.
- *
- * Diagnostics are collected across every stage and flushed once at the end,
- * so a spec with twenty problems reports all twenty instead of making the
- * author fix and re-run twenty times. `flush()` throws if anything in the
- * hard-failure class was recorded — or, under `strict: true`, if anything at
- * all was.
+ * Reads the enrichment files, builds the API pages, fills in the navigation,
+ * and reports. The specs were loaded before, by `prepareApiPages`. The
+ * problems of every stage are printed at the end, so the author sees them all
+ * at once; it throws when one of them stops the build.
  */
 export async function runApiStages(input: RunApiStagesInput): Promise<RunApiStagesResult> {
   const {
@@ -156,10 +152,9 @@ export async function runApiStages(input: RunApiStagesInput): Promise<RunApiStag
     validator,
   });
 
-  // Enrichment files that name nothing in the spec. Warn and skip, never
-  // fail: an upstream `operationId` rename would otherwise turn docs CI red
-  // and block every unrelated deploy until the docs team reconciled
-  // filenames they were never told had changed.
+  // An enrichment file that names nothing in the spec is a warning, not an
+  // error: a renamed `operationId` in another team's spec mustn't stop every
+  // build of the docs.
   const knownOperations = new Set(
     preparedSpecs.flatMap(({ spec, operations: collected }) =>
       collected.map((operation) => `${spec.id}/${operation.operationId}`),
@@ -190,10 +185,9 @@ export async function runApiStages(input: RunApiStagesInput): Promise<RunApiStag
     );
   }
 
-  // The navigation is compared against the set of operations that exist. If
-  // a spec failed to load that set is empty through no fault of the nav, so
-  // resolving it would bury the real cause under one unknown-operation error
-  // per entry. Report the cause; the nav is checked on the next run.
+  // When a spec didn't load, its operations are missing, so every `operation`
+  // item would be an error that hides the real cause. The navigation is
+  // checked on the next run.
   if (!diagnostics.hasFailures) {
     applyApiNavigation({ navigation, operations, defaultLanguage, diagnostics });
   }

@@ -1,35 +1,25 @@
-/* ============================================================
-   OPERATION PAGE TOKENS
-   ============================================================ */
+/*
+ * The styles of an API page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* OPERATION PAGE TOKENS */
 :root {
   --operation-rail-width: 420px;
-  --operation-max-width: 48rem; /* max-w-3xl, for the description only */
-  /* Deliberately wider than the guide page's reading column + TOC rail
-     (80rem): the page splits into fields and code-sample columns, so it
-     uses more of a wide screen. Beyond that width the box is centered, so
-     its left edge no longer lines up with guide pages. The footer matches
-     this width — see .footerArea. */
+  --operation-max-width: 48rem; /* For the text only. */
+  /* Wider than an article with its table of contents (80rem), for the
+     columns of fields and examples; past it, the page is centered. The
+     footer is as wide; see .footerArea. */
   --operation-page-max-width: 90rem;
 }
 
-/* ── Content container ─────────────────────────────────────
-   Padding and breakpoint match .article's exactly — any mismatch there
-   would throw the two pages' gutters out of sync below 1024px.
-
-   Grid rows [content: 1fr] / [footer: auto], same structure as
-   Content.module.css's .contentAreaGrid — content grows to fill the
-   min-height, footer hugs the bottom instead of floating right below
-   short article content.
-
-   No bottom padding here, deliberately — bottom padding on this box
-   would (with the global border-box sizing) eat into the fixed
-   min-height from the inside and shove the auto footer row up above
-   the box's true bottom edge before it ever reaches it. The guide
-   page avoids this the same way: Content.module.css's grid carries no
-   padding of its own either, and ArticlePage.module.css's .article
-   owns the vertical rhythm instead, confined to the 1fr content row.
-   Here that same bottom spacing lives on .articleArea below.
-   ─────────────────────────────────────────────────────────── */
+/* The page, with the padding of .article, so the edges line up.
+   Rows [content: 1fr] / [footer: auto], as in .contentAreaGrid, so the
+   footer stays at the bottom of a short page. No padding at the bottom,
+   which would push the footer up; .articleArea has it instead. */
 .page {
   display: grid;
   grid-template-rows: 1fr auto;
@@ -56,24 +46,17 @@
   }
 }
 
-/* Widens Footer (default: --article-max-width) to match this page's own
-   width, so it spans to the code-sample rail's right edge instead of
-   stopping at the narrower prose reading-width used by .narrative.
-   Also zeroes Footer's own horizontal padding: unlike Content's grid
-   (which applies no padding of its own, leaving Footer's default padding
-   as the only gutter), .page above already applies its own gutter at
-   the container level — Footer's default padding would double up on
-   top of it and inset the footer's content from fieldsCol/railCol,
-   which have no padding of their own either. */
+/* The footer as wide as the page, to the edge of the examples, without its
+   own side padding, because .page already has it. */
 .footerArea {
   --footer-max-width: var(--operation-page-max-width);
   --footer-padding-x: 0;
 }
 
-/* ── Header ─────────────────────────────────────────────────── */
+/* Header */
 
 .breadcrumbRow {
-  margin-bottom: 1.75rem; /* mt-7 after breadcrumb */
+  margin-bottom: 1.75rem;
 }
 
 .deprecated {
@@ -88,21 +71,21 @@
 .separator {
   border: none;
   border-top: 1px solid var(--color-border);
-  margin: 2rem 0 0; /* mt-8 */
-  padding-top: 2rem; /* pt-8 */
+  margin: 2rem 0 0;
+  padding-top: 2rem;
 }
 
 .narrative {
   max-width: var(--operation-max-width);
 }
 
-/* ── Sections ───────────────────────────────────────────────── */
+/* Sections */
 
 .sectionRow {
   display: grid;
   grid-template-columns: 1fr;
   row-gap: 1.5rem;
-  padding: 2.5rem 0; /* py-10 */
+  padding: 2.5rem 0;
 }
 
 .sectionRow + .sectionRow {
@@ -111,12 +94,10 @@
 
 @media (min-width: 1280px) {
   .sectionRow {
-    /* The rail's width is a minimum, not a cap — it flexes to fill whatever
-       space is left once the fields column takes the rest, the same way
-       Content.module.css's main column (`1fr`) fills past its fixed TOC
-       rail. */
+    /* The examples' width is the least they get; they fill the space the
+       fields leave. */
     grid-template-columns: minmax(0, 1fr) minmax(var(--operation-rail-width), 0.82fr);
-    column-gap: 3.5rem; /* xl:gap-14 */
+    column-gap: 3.5rem;
     row-gap: 0;
     align-items: start;
   }
@@ -124,7 +105,7 @@
 
 @media (max-width: 1279.98px) {
   .sectionRow {
-    column-gap: 2.5rem; /* gap-10 below xl */
+    column-gap: 2.5rem;
   }
 }
 
@@ -140,32 +121,27 @@
   .railCol {
     position: sticky;
     top: calc(var(--header-height) + 1.5rem);
-    /* Cap to the visible viewport below the sticky offset, not a fixed pixel
-       count — the code sample inside grows to fill whatever screen space is
-       actually free (more on a short schema, less on a small window) and
-       scrolls internally past that, rather than either stopping at a flat
-       480px regardless of available room or spilling below the fold with no
-       way to reach the rest while pinned. `min-height: 0` lets a flex child
-       shrink below its content size, which `max-height` alone can't force. */
+    /* At most the screen below the header, so the code sample grows with
+       the screen and scrolls inside it. `min-height: 0` lets it shrink
+       below its content, which `max-height` alone doesn't. */
     max-height: calc(100svh - var(--header-height) - 3rem);
     display: flex;
     flex-direction: column;
     min-height: 0;
-    /* The code block's own fixed cap would otherwise fight this one — this is
-       the only height limit that should apply inside the rail. */
+    /* Without the code block's own limit; the one above is enough. */
     --cb-max-height: none;
   }
 }
 
 .sectionTitle {
-  font-size: 24px; /* text-subsection */
+  font-size: 24px;
   font-weight: 700;
   color: var(--color-fg);
   margin: 0 0 1.5rem;
 }
 
 .subsection {
-  margin-top: 2.25rem; /* mt-9 between subsections */
+  margin-top: 2.25rem;
 }
 
 .subsectionTitle {
@@ -176,7 +152,7 @@
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-fg);
-  margin: 0 0 0.75rem; /* mt-3 between heading and list */
+  margin: 0 0 0.75rem;
 }
 
 .mediaType {
@@ -186,23 +162,23 @@
   color: var(--color-fg-muted);
 }
 
-/* ── Response status tabs ───────────────────────────────────── */
+/* Response status tabs */
 
 .statusTabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem; /* gap-1 */
+  gap: 0.25rem;
   border-bottom: 1px solid var(--color-border);
   margin-bottom: 1rem;
 }
 
 .statusTab {
   font: inherit;
-  height: 2.5rem; /* h-10 */
+  height: 2.5rem;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0 0.75rem; /* px-3 */
+  padding: 0 0.75rem;
   border: none;
   border-bottom: 2px solid transparent;
   border-radius: 0;
@@ -226,15 +202,10 @@
   margin: 0 0 0.75rem;
 }
 
-/* ── Responsive — side-by-side collapses to stacked ─────────── */
+/* On a narrow screen, the examples go under their fields. */
 @media (max-width: 1279.98px) {
-  /* The sample drops below its section's fields (natural DOM order) rather
-     than sticking beside them — it no longer needs `order` to reach that
-     position at all. Putting it first read fine when it was only as tall as
-     its own content, but now that it grows to fill most of the viewport
-     height on desktop, leading with it would bury the schema — the thing a
-     reader who isn't just copy-pasting a curl command actually came for —
-     under a nearly full-screen, independently-scrolling code block. */
+  /* Under the fields, in the page's order: a code block of almost the whole
+     screen first would hide the fields, which most readers came for. */
   .railCol {
     position: static;
   }

@@ -1,3 +1,11 @@
+/*
+ * Loads, checks and bundles the spec of each API, with the OpenAPI library.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ApiRegistry, OpenApiDocument, ResolvedSpec } from '../../types/api.js';
@@ -5,13 +13,12 @@ import type { Diagnostics } from './diagnostics.js';
 import { apiRoutePrefix } from './api-paths.js';
 import { beginStep } from '../reporter.js';
 
-/** Directory holding the machine-generated specs, relative to the project root. */
+/** The folder of the specs. */
 export const SPEC_DIR = join('api', 'specs');
 
 /**
- * A problem reported by the spec linter, formatted for a build log.
- * `location[0].pointer` is the JSON pointer into the document, which is the
- * one piece of context that makes a struct error actionable.
+ * A problem the OpenAPI linter finds. `location[0].pointer` points to the
+ * place in the spec, which the author needs to fix it.
  */
 interface SpecProblem {
   message: string;
@@ -27,41 +34,26 @@ function formatProblem(specFile: string, problem: SpecProblem): string {
 }
 
 /**
- * Stage A — loads, validates and bundles every spec in the registry.
+ * Loads, checks and bundles the spec of each API. It is the only code that
+ * uses the OpenAPI library; the stages after it read the spec as plain data.
  *
- * The only stage that touches the OpenAPI library. Everything downstream
- * walks a plain object, which is what keeps `buildOperationViews` free of
- * library imports and cheap to extract if a second spec format ever earns
- * its own module.
+ * The spec is bundled: `$ref`s to other files are filled in, and `$ref`s
+ * within the spec (`#/components/...`) stay. Filling those in too would lose
+ * the schema names that `FieldView.schemaRef` links to, and make a recursive
+ * schema loop forever.
  *
- * The document is **bundled, not dereferenced**. Bundling inlines external
- * file `$ref`s and leaves internal `#/components/...` pointers alone.
- * Dereferencing would break two things at once: it erases the component
- * name `FieldView.schemaRef` needs to render the type link, and it turns a
- * recursive schema into a circular object graph that cannot be
- * JSON-serialized into a virtual module. The field walker follows internal
- * pointers itself, and knows how to stop at a cycle.
- *
- * Validation runs the `minimal` ruleset — `struct` and `no-unresolved-refs`
- * at error severity, with the stylistic rules off. A spec that isn't valid
- * OpenAPI fails the build; one that merely lacks an `info.contact` does not,
- * because the docs site is not the API team's linter and failing there would
- * block a docs deploy over something the docs team cannot fix.
+ * The check uses the `minimal` rules: a spec that isn't valid OpenAPI stops
+ * the build, but one without `info.contact` doesn't, because the docs team
+ * can't fix the API team's spec.
  */
 export async function loadApiSpecs(
   projectRoot: string,
   registry: ApiRegistry,
   diagnostics: Diagnostics,
 ): Promise<ResolvedSpec[]> {
-  // Imported here rather than at module scope so the cost lands only on
-  // projects that actually registered a spec. `core/openapi/` as a whole is
-  // already dynamically imported by the pipeline, so this is belt-and-braces
-  // for the case where some other entry point reaches this module directly.
-  //
-  // This import alone is the single biggest cost in the whole pipeline —
-  // ~1.5s cold, dominated by requiring the library's dependency tree (ajv,
-  // graphql, etc.) — so it gets its own visible step rather than vanishing
-  // into a silent pause before the first spec's line appears.
+  // Imported here, so only a site with a spec loads the library. Loading it
+  // is the slowest part of the pipeline, about 1.5 seconds, so it is a step
+  // of its own instead of a silent pause.
   const loadStep = beginStep('loading OpenAPI validator', { indent: '  ' });
   const { bundle, createConfig, lint } = await import('@redocly/openapi-core');
   const config = await createConfig({ extends: ['minimal'] });
@@ -75,8 +67,7 @@ export async function loadApiSpecs(
     try {
       await access(specPath);
     } catch {
-      // A registry pointing at a missing file is unbuildable, not merely
-      // unenriched — there is no baseline to render.
+      // Without the spec, there is nothing to build the pages from.
       diagnostics.fail(
         `config/api.yaml: API "${entry.id}" declares spec "${entry.spec}", but ` +
           `${join(SPEC_DIR, entry.spec)} does not exist.`,
@@ -86,14 +77,9 @@ export async function loadApiSpecs(
 
     const specStep = beginStep(`${entry.spec}: linting`, { indent: '  ' });
 
-    // Only error-severity problems are surfaced. The ruleset's warn-severity
-    // rules are style opinions about the *API* — "every operation should have
-    // security defined", "prefer no trailing slash" — not defects in the
-    // docs, and the spec is never hand-edited, so the docs team could not act
-    // on them even if they wanted to. Worse, `strict: true` would then fail a
-    // docs deploy over the API team's `security` block. The docs site is not
-    // the API team's linter; it only needs the spec to be valid enough to
-    // render, which is exactly the error class.
+    // Only the errors: the warnings are about the style of the API, such as
+    // "every operation should have security", which the docs team can't fix.
+    // With `strict: true`, they would stop the build for nothing.
     const problems = (await lint({ ref: specPath, config })) as unknown as SpecProblem[];
     const errors = problems.filter((p) => p.severity === 'error');
     if (errors.length > 0) {

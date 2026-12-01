@@ -1,12 +1,9 @@
-/**
- * Skeleton loading screen shown during SPA navigations.
+/*
+ * The placeholder shown while a page loads.
  *
- * Mirrors the article-column layout (same max-width, padding, grid structure
- * as Content.tsx) so the transition feels continuous rather than jarring.
- * Rendered by App.tsx when useNavigation().state === 'loading'.
- *
- * Each Block is a shimmer pill whose width and height are supplied as inline
- * styles. The shimmer animation is driven purely by CSS — no JS timers.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useUiStrings } from '../../i18n/useUiStrings.js';
@@ -16,6 +13,11 @@ function Block({ width = '100%', height = '1rem' }: { width?: string; height?: s
   return <div className={styles.block} style={{ width, height }} aria-hidden="true" />;
 }
 
+/**
+ * The placeholder App shows while the next page loads, laid out like an
+ * article, so the page doesn't jump. Each bar gets its size inline; the CSS
+ * moves the band, without script.
+ */
 export function Skeleton() {
   const t = useUiStrings();
   return (
@@ -27,12 +29,12 @@ export function Skeleton() {
     >
       <div className={styles.articleArea}>
         <div className={styles.article}>
-          {/* Breadcrumb stub */}
+          {/* Breadcrumb */}
           <div className={styles.breadcrumbRow}>
             <Block width="8rem" height="0.75rem" />
           </div>
 
-          {/* Article header: title, description lines, meta row */}
+          {/* Title, description and the line under it */}
           <div className={styles.header}>
             <Block width="62%" height="2.5rem" />
             <div className={styles.headerDesc}>
@@ -42,7 +44,7 @@ export function Skeleton() {
             <Block width="5rem" height="0.7rem" />
           </div>
 
-          {/* Prose body: paragraph groups + a heading break */}
+          {/* Paragraphs, with a heading between them */}
           <div className={styles.prose}>
             <div className={styles.paraGroup}>
               <Block width="100%" />

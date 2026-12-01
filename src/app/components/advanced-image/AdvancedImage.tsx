@@ -1,19 +1,10 @@
-/**
- * AdvancedImage — the `advancedImage` tag: an image with a caption, which opens larger
- * in a lightbox.
+/*
+ * The `advancedImage` tag: an image with a caption that opens larger in a
+ * lightbox.
  *
- * Renders a <figure>; its image sits in a button, so the lightbox opens with
- * the mouse and with the keyboard. The lightbox is a full-screen modal
- * <dialog> (see use-modal-dialog.ts), mounted via a React portal on
- * document.body.
- *
- * SSR safety: the portal is only rendered when `isOpen` is true, which starts
- * as false — so document.body is never accessed during server-side rendering.
- *
- * A <figure> is a block element, so the `advancedImage` tag in
- * core/content/schema/tags/advanced-image.ts may only stand on its own line
- * (`inline: false`), never inside a paragraph. Registered in component-map.ts
- * and LandingPage.tsx's components map.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -28,6 +19,12 @@ interface AdvancedImageProps {
   caption?: string;
 }
 
+/**
+ * A `<figure>` with the image in a button, so the lightbox opens with the
+ * mouse and the keyboard. The lightbox is a modal `<dialog>` (see
+ * use-modal-dialog.ts) in a portal on `document.body`, rendered only when
+ * open, so the server never touches `document`.
+ */
 export function AdvancedImage({ src, alt = '', caption }: AdvancedImageProps) {
   const [isOpen, setIsOpen] = useState(false);
   const close = useCallback(() => setIsOpen(false), []);

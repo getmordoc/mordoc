@@ -1,17 +1,9 @@
-/**
- * Diagram — the one React component every diagram type renders through
- * (only sequence-diagram exists today; a future flowchart-diagram etc.
- * reuses this unchanged). Renders the Scene inline as SVG via SceneSvg.tsx,
- * in a button that opens a fullscreen lightbox, with the mouse and the keyboard.
+/*
+ * A diagram in a page, drawn as SVG, which opens larger in a lightbox.
  *
- * Mirrors AdvancedImage.tsx's lightbox: a modal <dialog> (see
- * use-modal-dialog.ts) in a portal on document.body, rendered only once
- * `isOpen` flips true, so document.body is never touched during server-side
- * rendering.
- *
- * Wired via the `fence` node's transform in core/content/schema/nodes/fence.ts
- * (which produces a `Diagram` tag for any ```<type>-diagram fence), registered
- * in ArticlePage.tsx's components map.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import {
@@ -37,6 +29,13 @@ const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
 const ZOOM_STEP = 0.25;
 
+/**
+ * A diagram of any type, drawn from its `Scene` by `SceneSvg`, in a button
+ * that opens a lightbox with the mouse and the keyboard. Like AdvancedImage,
+ * the lightbox is a modal `<dialog>` (see use-modal-dialog.ts) in a portal on
+ * `document.body`, rendered only when open, so the server never touches
+ * `document`.
+ */
 export function Diagram({ scene }: DiagramProps) {
   const [isOpen, setIsOpen] = useState(false);
   const close = useCallback(() => setIsOpen(false), []);
@@ -65,9 +64,8 @@ export function Diagram({ scene }: DiagramProps) {
  * fitted, because the lightbox mounts anew.
  */
 function DiagramLightbox({ scene, onClose }: DiagramProps & { onClose: () => void }) {
-  // `zoom` is a multiplier on top of `fitScale`, not an absolute scale —
-  // 100% means "the whole diagram fits the lightbox viewport", whatever
-  // that takes, so small diagrams get scaled up and large ones scaled down.
+  // `zoom` multiplies `fitScale`: 100% is the whole diagram in the lightbox,
+  // so a small diagram grows and a large one shrinks.
   const [zoom, setZoom] = useState(1);
   const [fitScale, setFitScale] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -83,9 +81,8 @@ function DiagramLightbox({ scene, onClose }: DiagramProps & { onClose: () => voi
     [],
   );
 
-  // `fitScale` is how much the diagram's native size must be scaled to
-  // exactly fill `wrapRef`'s content box (no padding of its own — see
-  // Diagram.module.css) — measured live so it tracks viewport resizes too.
+  // `fitScale` makes the diagram fill `wrapRef`, measured again when the
+  // window changes size.
   useLayoutEffect(() => {
     const node = wrapRef.current;
     if (!node) return;
@@ -105,7 +102,7 @@ function DiagramLightbox({ scene, onClose }: DiagramProps & { onClose: () => voi
 
   const effectiveScale = (fitScale ?? 1) * zoom;
 
-  // +/- zoom; Escape is the dialog's own. Body scroll is locked while open.
+  // + and - zoom; Escape belongs to the dialog.
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -172,9 +169,7 @@ function DiagramLightbox({ scene, onClose }: DiagramProps & { onClose: () => voi
 
       <div
         className={styles.lightboxViewport}
-        // Drives the CSS aspect-ratio the viewport box sizes itself to (see
-        // Diagram.module.css) so the box matches this diagram's own shape
-        // instead of a fixed rectangle unrelated to it.
+        // The box takes the diagram's shape; see Diagram.module.css.
         style={{ '--diagram-ratio': scene.width / scene.height } as CSSProperties}
       >
         <div ref={wrapRef} className={styles.lightboxDiagramWrap}>

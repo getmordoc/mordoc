@@ -1,6 +1,12 @@
-/* ============================================================
-   CODE BLOCK TOKENS
-   ============================================================ */
+/*
+ * The styles of a code block and its syntax colors.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* CODE BLOCK TOKENS */
 :root {
   --cb-bg: #f5f5f5; /* the title bar: a darker grey than the code under it */
   --cb-code-bg: #fafafa;
@@ -17,7 +23,7 @@
   --cb-hover-bg: rgba(255, 255, 255, 0.08);
 }
 
-/* ── Wrapper ────────────────────────────────────────────────── */
+/* Wrapper */
 
 .wrapper {
   position: relative;
@@ -25,23 +31,20 @@
   border-radius: var(--cb-radius);
   border: 1px solid var(--cb-border);
   overflow: hidden;
-  /* Inert in normal prose flow (a plain block with no imposed height lays
-     out identically whether or not it's also a flex container). Only
-     matters when an ancestor caps this wrapper's height — like the
-     operation page's example rail — in which case it lets `.pre` below be
-     the one part that stretches or shrinks to fill it. */
+  /* Only does something when a parent limits the height, as the examples
+     of an API page do: then `.pre` grows or shrinks to fill it. */
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-/* ── Header ─────────────────────────────────────────────────── */
+/* Header */
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 2.75rem; /* h-11 */
+  height: 2.75rem;
   padding: 0 1rem;
   background-color: var(--cb-bg);
   border-bottom: 1px solid var(--cb-border);
@@ -55,13 +58,13 @@
   font-family: var(--font-mono);
 }
 
-/* ── Copy button ─────────────────────────────────────────────── */
+/* Copy button */
 
 .copyButton {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem; /* h-7 w-7 */
+  width: 1.75rem;
   height: 1.75rem;
   background: transparent;
   border: none;
@@ -82,7 +85,7 @@
   transform: scale(0.95);
 }
 
-/* ── Pre / code ──────────────────────────────────────────────── */
+/* Pre / code */
 
 .pre {
   margin: 0;
@@ -91,9 +94,7 @@
   overflow-x: auto;
   overflow-y: auto;
   max-height: var(--cb-max-height);
-  /* Only grows/shrinks when `.wrapper`'s own height is externally
-     constrained (see `.wrapper`'s comment above) — a no-op in normal prose
-     flow, where there's no extra space to distribute. */
+  /* Grows or shrinks only when the height of `.wrapper` is limited. */
   flex: 1 1 auto;
   min-height: 0;
   font-family: var(--font-mono);
@@ -112,7 +113,7 @@
   border-radius: 0;
 }
 
-/* Plain (no language) fallback */
+/* A code block without a language. */
 .plain {
   margin: 1.25rem 0;
   padding: 1.25rem 1.5rem;
@@ -137,10 +138,8 @@
   color: var(--color-fg);
 }
 
-/* ============================================================
-   PRISM TOKEN COLORS
-   Light values are default; dark values under .dark
-   ============================================================ */
+/* PRISM TOKEN COLORS
+   Light mode by default; dark mode under .dark */
 
 :global(.token.comment),
 :global(.token.prolog),

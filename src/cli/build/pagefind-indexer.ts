@@ -1,3 +1,11 @@
+/*
+ * Builds the Pagefind search index of the built site, one for each language.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { createIndex } from 'pagefind';
@@ -20,8 +28,8 @@ async function buildIndex(distDir: string, globs: string[], outputPath: string):
 }
 
 /**
- * Returns top-level subdirectory names of distDir, excluding the given names
- * and any Pagefind output dirs or Vite asset dirs that begin with `_`.
+ * The folders at the top of distDir, without `exclude`, the Pagefind folders
+ * and the folders that start with `_`, such as `_assets`.
  */
 async function getContentDirs(distDir: string, exclude: string[]): Promise<string[]> {
   const entries = await fs.readdir(distDir, { withFileTypes: true });

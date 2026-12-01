@@ -1,3 +1,11 @@
+/*
+ * The switch between light and dark mode.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { setTheme, useTheme } from './useTheme.js';
 import styles from './ThemeToggle.module.css';
 
@@ -43,6 +51,7 @@ function SunIcon() {
   );
 }
 
+/** Switches between light and dark mode. */
 export function ThemeToggle() {
   const theme = useTheme();
 

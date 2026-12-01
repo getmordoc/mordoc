@@ -1,33 +1,31 @@
-/* ============================================================
-   DIAGRAM TOKENS
-   ============================================================ */
+/*
+ * The styles of a diagram and its lightbox, and the colors of diagrams.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* DIAGRAM TOKENS */
 :root {
   --diagram-overlay-bg: rgba(0, 0, 0, 0.82);
   --diagram-grid-spacing: 20px;
   --diagram-grid-dot: radial-gradient(circle, var(--color-border) 1px, transparent 1px);
 
   --diagram-radius: 10px;
-  /* Shared by .closeButton and .zoomControls — both the same floating,
-     blurred-glass chrome pattern, just positioned differently. */
+  /* For .closeButton and .zoomControls, which look the same. */
   --diagram-button-radius: 6px;
   --diagram-lightbox-radius: 6px;
   --diagram-zoom-button-radius: 4px;
 
-  /* Diagram ink — generic diagram primitives (consumed by a diagram type's
-     theme.ts, e.g. src/core/content/diagrams/sequence-diagram/theme.ts, via var()
-     references baked into the Scene at build time — see that file's doc
-     comment). Only sequence-diagram draws on these today, but nothing here
-     is sequence-diagram-specific, so they're named for what they are, not
-     who currently uses them. Light values below match that type's original,
-     hand-tuned defaults; dark values are re-tuned for contrast against
-     --color-surface's dark value rather than reused as-is.
-     --diagram-label isn't listed here — it just tracks --color-fg, so one
-     definition in :root already covers both modes. */
+  /* The colors of diagrams, which a diagram type's theme.ts writes into
+     the scene with var(), such as sequence-diagram/theme.ts. They are named
+     for what they are, not for the one type that uses them now. The dark
+     colors are tuned for contrast on --color-surface. --diagram-label
+     follows --color-fg, so it needs no dark color. */
   --diagram-label: var(--color-fg);
-  /* Deliberately the same tone as the canvas surface behind it (not a new
-     color): a message label's background rect exists to erase the dotted
-     grid locally, not to draw a visible box. No `.dark` override needed —
-     it just tracks --color-surface, same as --diagram-label above. */
+  /* The color of the canvas, so a label's background hides the dotted grid
+     without showing a box. It follows --color-surface. */
   --diagram-label-bg: var(--color-surface);
   --diagram-lifeline: #757575;
   --diagram-arrow: #52514e;
@@ -54,14 +52,10 @@
   --diagram-activation-8: #ef6665; /* red */
 }
 
-/* ── Inline figure ───────────────────────────────────────────── */
+/* Inline figure */
 
-/* The dotted grid backdrop is shared canvas chrome for every diagram type
-   (not a per-type theme choice), so it lives here rather than in any
-   individual diagram type's theme.ts. `background-attachment: local` keeps
-   the dots scrolling together with the diagram in the `overflow-x: auto`
-   case, rather than staying fixed to the viewport while content scrolls
-   under them. */
+/* The dotted grid of every diagram type. `background-attachment: local`
+   makes the dots scroll with a wide diagram. */
 .figure {
   margin: 1.5rem 0;
   display: block;
@@ -100,7 +94,7 @@
   cursor: zoom-in;
 }
 
-/* ── Lightbox overlay ────────────────────────────────────────── */
+/* Lightbox overlay */
 
 /* A modal <dialog> that fills the screen; the browser's own dialog box and
    backdrop are reset, so it looks like a plain overlay. */
@@ -139,7 +133,7 @@
   }
 }
 
-/* ── Close button ────────────────────────────────────────────── */
+/* Close button */
 
 .closeButton {
   position: fixed;
@@ -164,19 +158,13 @@
   background: rgba(20, 20, 20, 0.8);
 }
 
-/* ── Lightbox diagram ────────────────────────────────────────── */
+/* Lightbox diagram */
 
-/* The shell's box size (not the SVG's) is what "fit to viewport" is measured
-   against. Its width/height track --diagram-ratio (set inline per-diagram in
-   Diagram.tsx) up to the 94vw/1400px/90svh caps below — the same "shrink to
-   fit, preserve aspect ratio" math as `object-fit: contain`, but sizing the
-   container itself rather than fitting a replaced element inside a fixed
-   one. Without this, a fixed-shape box leaves large empty grid-background
-   margins around wide/short diagrams on narrow (portrait) screens.
-   `svh` (not `vh`): on mobile Chrome, plain `vh` resolves against the large
-   (toolbar-hidden) viewport rather than the real, currently-visible one —
-   `svh` always matches the worst-case (toolbar visible) height, so it fits
-   what's really on screen. */
+/* The diagram fits this box, which takes the diagram's shape from
+   --diagram-ratio (set in Diagram.tsx), up to 94vw, 1400px and 90svh, like
+   `object-fit: contain`. A box of a fixed shape would leave large empty
+   edges on a narrow screen. `svh`, not `vh`, because mobile Chrome measures
+   `vh` without its toolbar. */
 .lightboxViewport {
   display: flex;
   cursor: default;
@@ -202,11 +190,9 @@
   }
 }
 
-/* The measured, scrollable content area — no padding of its own, so its
-   clientWidth/clientHeight is exactly the space available to fit the
-   diagram into. `margin: auto` on the SVG child centers it while it's
-   smaller than this box, and still lets scrolling reach every edge once
-   zooming makes it bigger. */
+/* The area that scrolls, without padding, so its size is the space the
+   diagram fits. `margin: auto` centers a small diagram, and still lets a
+   zoomed one scroll to every edge. */
 .lightboxDiagramWrap {
   flex: 1;
   min-width: 0;
@@ -221,7 +207,7 @@
   margin: auto;
 }
 
-/* ── Zoom controls ───────────────────────────────────────────── */
+/* Zoom controls */
 
 .zoomControls {
   position: fixed;
@@ -240,11 +226,9 @@
   padding: 0.375rem;
 }
 
-/* Touch-primary devices (phones, most tablets) can already pinch-to-zoom the
-   lightbox natively — nothing here disables that — so the on-screen +/-
-   buttons are redundant chrome that also risks covering content on short
-   viewports. Keyed on input type, not screen width, so a narrow desktop
-   window (mouse, no touch) still gets the buttons. */
+/* A touch screen zooms with two fingers, so it has no +/- buttons, which
+   could cover the diagram. By input, not width, so a narrow window with a
+   mouse keeps them. */
 @media (pointer: coarse) {
   .zoomControls {
     display: none;

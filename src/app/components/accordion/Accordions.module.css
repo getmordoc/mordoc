@@ -1,6 +1,12 @@
-/* Reuses Accordion.module.css's --accordion-* tokens (declared once there,
-   in that file's :root block) rather than declaring its own — see that
-   file's token block comment for why. */
+/*
+ * The styles of the `accordions` tag: one box around a group of accordions.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* Uses the --accordion-* variables of Accordion.module.css. */
 .accordions {
   margin: 1.25rem 0;
   background: var(--accordion-bg);

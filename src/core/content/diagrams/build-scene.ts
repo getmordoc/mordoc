@@ -1,15 +1,10 @@
-/**
- * This file — not `generic/` — is the right home for the dispatch table and
- * `buildScene` below, even though neither is specific to any one diagram type.
- * `generic/` is reserved for shared *contracts* (`Scene`, `DiagramDefinition`)
- * that every concrete diagram type folder depends on, and which have no
- * knowledge that any concrete type exists. This file is the reverse: it's the
- * one place that imports every concrete diagram type
- * (`sequence-diagram/index.js` today, a future `flowchart-diagram/index.js`
- * later) to dispatch between them, and it's the public entry point
- * `schema/nodes/fence.ts` calls into — so it belongs at
- * `core/content/diagrams/`'s root, a peer to `generic/` and each type folder,
- * not nested inside either.
+/*
+ * Turns the text of a diagram code block into a `Scene`, with the diagram
+ * type its language names. It is the only file that knows every type.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import type { Scene } from '../../../types/scene.js';
@@ -17,9 +12,8 @@ import type { DiagramDefinition } from './generic/diagram-definition.js';
 import * as sequenceDiagram from './sequence-diagram/index.js';
 
 /**
- * Dispatch table keyed by a fence's `language` string (e.g.
- * `"sequence-diagram"`). Adding a new diagram type means adding one entry here
- * plus a new `core/content/diagrams/<type>/` folder — nothing under `src/app/`
+ * The diagram types by their code block language, such as `sequence-diagram`.
+ * A new type needs an entry here and its own folder; nothing in `src/app/`
  * changes.
  */
 const diagramTypes: Record<string, DiagramDefinition> = {
@@ -27,12 +21,9 @@ const diagramTypes: Record<string, DiagramDefinition> = {
 };
 
 /**
- * Parses and lays out a fenced diagram block's DSL source into a `Scene`.
- * Called once per diagram, in Node, at Markdoc transform time (see the
- * `fence` node's transform in `schema/nodes/fence.ts`) — never on the client.
- *
- * Throws a descriptive error for an unregistered diagram type or invalid
- * DSL syntax, which fails the build rather than silently producing nothing.
+ * Parses a diagram and lays it out as a `Scene`, in the build, when the
+ * `fence` node transforms it. An unknown type or wrong syntax throws, which
+ * stops the build.
  */
 export function buildScene(language: string, content: string): Scene {
   const definition = diagramTypes[language];

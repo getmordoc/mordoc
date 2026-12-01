@@ -1,4 +1,12 @@
-/* ── Button tokens ────────────────────────────────────────────── */
+/*
+ * The styles of the `button` tag.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* Button tokens */
 
 :root {
   --button-primary-fg: white;
@@ -7,8 +15,8 @@
   --button-font-size: 0.9375rem;
   --button-radius: 6px;
 
-  /* Default to the global accent scale (derived), independently
-     overridable per state/variant. */
+  /* The site's accent colors by default; each state and variant can be
+     changed on its own. */
   --button-primary-bg: var(--accent);
   --button-primary-border: var(--accent);
   --button-primary-hover-bg: var(--accent-strong);
@@ -16,16 +24,14 @@
   --button-secondary-fg: var(--accent);
   --button-secondary-hover-bg: var(--accent-subtle);
 
-  /* Off by default (no visual change for themes that don't set these) —
-     a theme with same-color-as-background buttons (e.g. an accent-filled
-     hero on an accent-colored button) can opt in to a shadow so the
-     button still reads as a distinct shape. See card.css's --card-shadow
-     for the same pattern applied to cards. */
+  /* No shadow by default. A theme whose buttons have the color of their
+     background, such as on an accent-colored hero, can add one, as
+     --card-shadow does for cards. */
   --button-shadow: none;
   --button-shadow-hover: none;
 }
 
-/* ── Button ───────────────────────────────────────────────────── */
+/* Button */
 
 .button {
   display: inline-flex;
@@ -53,7 +59,7 @@
   box-shadow: var(--button-shadow-hover);
 }
 
-/* ── Primary ──────────────────────────────────────────────────── */
+/* Primary */
 
 .primary {
   background: var(--button-primary-bg);
@@ -66,7 +72,7 @@
   border-color: var(--button-primary-hover-border);
 }
 
-/* ── Secondary ────────────────────────────────────────────── */
+/* Secondary */
 
 .secondary {
   background: transparent;
@@ -78,8 +84,8 @@
   background: var(--button-secondary-hover-bg);
 }
 
-/* Markdoc wraps button body text in <p> — collapse it so the button
-   renders cleanly without affecting inline-flex layout */
+/* Markdoc puts the button's text in a <p>, which must not change its
+   layout. */
 .button :global(p) {
   display: contents;
 }

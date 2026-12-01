@@ -1,14 +1,19 @@
-/* ============================================================
-   HERO TOKENS
-   ============================================================ */
+/*
+ * The styles of the `hero` tag.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* HERO TOKENS */
 :root {
-  /* Solid background color and text colors — design decisions, not
-     content. A `background` image (set per-instance in markdown) layers
-     on top of --hero-bg via its own inline style. */
+  /* The colors are set here, not in the page; a `background` image lies on
+     top of --hero-bg. */
   --hero-bg: #f5f5f5;
   --hero-title-color: var(--color-fg);
   --hero-title-accent-color: var(--accent-emphasis);
-  /* Darker than --color-fg-muted, so it stays readable on --hero-bg */
+  /* Darker than --color-fg-muted, so it stays readable on --hero-bg. */
   --hero-desc-color: #616161;
 
   --hero-image-radius: 10px;
@@ -20,7 +25,7 @@
   --hero-desc-color: var(--color-fg-muted);
 }
 
-/* ── Base ─────────────────────────────────────────────────────── */
+/* Base */
 
 .hero {
   position: relative;
@@ -31,7 +36,7 @@
   background-repeat: no-repeat;
 }
 
-/* ── Inner — always a centered column ────────────────────────── */
+/* Inner — always a centered column */
 
 .inner {
   position: relative;
@@ -45,7 +50,7 @@
   gap: 2.5rem;
 }
 
-/* ── Text block — narrower than inner for readability ─────────── */
+/* Text block — narrower than inner for readability */
 
 .heroText {
   display: flex;
@@ -57,7 +62,7 @@
   width: 100%;
 }
 
-/* ── Title ────────────────────────────────────────────────────── */
+/* Title */
 
 .heroTitle {
   font-size: clamp(2rem, 4vw, 3.125rem);
@@ -68,12 +73,12 @@
   margin: 0;
 }
 
-/* Second title line — accent color, see --hero-title-accent-color */
+/* The second line of the title, in --hero-title-accent-color. */
 .titleAccent {
   color: var(--hero-title-accent-color);
 }
 
-/* ── Description ──────────────────────────────────────────────── */
+/* Description */
 
 .heroDescription {
   font-size: 1.125rem;
@@ -82,7 +87,7 @@
   margin: 0;
 }
 
-/* ── CTAs ─────────────────────────────────────────────────────── */
+/* CTAs */
 
 .heroCtas {
   display: flex;
@@ -92,12 +97,12 @@
   justify-content: center;
 }
 
-/* Markdoc may wrap button tags in a <p> — collapse it */
+/* Markdoc may put the buttons in a <p>, which must not change the layout. */
 .heroCtas :global(p) {
   display: contents;
 }
 
-/* ── Foreground image — full inner width, below CTAs ─────────── */
+/* Foreground image — full inner width, below CTAs */
 
 .heroImageWrap {
   width: 100%;
@@ -112,11 +117,9 @@
   display: block;
 }
 
-/* ── Responsive ───────────────────────────────────────────────── */
+/* Responsive */
 
-/* 767.98px matches the site's shared mobile breakpoint (App.module.css's
-   sidenav collapse) — reused here for consistency, not because Hero cares
-   about the sidenav. */
+/* 767.98px is the site's width for phones, as in App.module.css. */
 @media (max-width: 767.98px) {
   .inner {
     padding: 7rem 1rem;

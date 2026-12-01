@@ -1,19 +1,20 @@
-/**
- * Default colors and spacing for the sequence-diagram type.
+/*
+ * The colors and sizes of a sequence diagram.
  *
- * Colors are `var(--diagram-...)` references, not literal hex — they're baked
- * into each message's `Scene` primitives once, in Node, at build time, but
- * resolve in the browser at paint time, so they follow Mordoc's light/dark
- * toggle live. The actual light/dark hex pairs live in Diagram.module.css
- * (`:root` / `:global(.dark)`), alongside this codebase's other themeable
- * chrome tokens.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
-// Per-actor activation-bar colors, in fixed assignment order (actor 1 always
-// gets slot 1, etc. — never re-ordered or randomly cycled, so the same
-// diagram always colors its actors identically across renders). Values are
-// Mordoc's validated categorical palette, chosen so adjacent activation bars
-// stay visually distinct for colorblind and full-color readers alike.
+// The colors are CSS variables, not fixed colors: the build writes them into
+// the scene, and the browser fills them in, so they follow light and dark
+// mode. Diagram.module.css has the colors.
+
+/**
+ * The colors of the activation bars, by actor in order, so a diagram always
+ * has the same colors. Bars next to each other stay apart for readers with
+ * color blindness too.
+ */
 const ACTIVATION_COLORS = [
   'var(--diagram-activation-1)', // blue
   'var(--diagram-activation-2)', // green
@@ -28,7 +29,7 @@ const ACTIVATION_COLORS = [
 export const theme = {
   activationColors: ACTIVATION_COLORS,
 
-  // ── Layout ──────────────────────────────────────────────────────────────
+  // Layout
   marginX: 90, // horizontal margin before the first / after the last lifeline
   columnWidth: 260, // horizontal space allotted per actor lifeline
   headerHeight: 70, // vertical space reserved for each actor's icon + label
@@ -37,35 +38,33 @@ export const theme = {
   stepHeight: 60, // vertical space allotted per message
   bottomPadding: 30, // gap between the last message and the lifeline's end
 
-  // ── Activation bars ─────────────────────────────────────────────────────
+  // Activation bars
   activationWidth: 10,
   activationPadding: 14, // how far a bar extends above/below the arrows it spans
 
-  // ── Self-message loop ────────────────────────────────────────────────────
+  // Self-message loop
   selfLoopWidth: 40,
   selfLoopHalfHeight: 20,
 
-  // ── Arrowheads ───────────────────────────────────────────────────────────
+  // Arrowheads
   arrowheadLength: 8,
   arrowheadWidth: 5,
 
-  // ── Ink ──────────────────────────────────────────────────────────────────
+  // Ink
   lifelineStroke: 'var(--diagram-lifeline)', // muted, uniform across every actor
   arrowStroke: 'var(--diagram-arrow)',
   labelColor: 'var(--diagram-label)',
   labelFontSize: 13,
-  // Baseline-to-baseline distance between an author's `\n`-broken label
-  // lines. Also drives how much extra vertical room a row needs beyond the
-  // single-line default.
+  // The distance between the lines of a label, which also sets how much
+  // higher a row gets for each extra line.
   labelLineHeight: 15,
-  // Gap between a cross-actor message label's bottom line and the arrow it
-  // sits above.
+  // The space between a message's label and the arrow under it.
   labelArrowGap: 10,
   actorLabelFontSize: 14,
 
-  // ── Message label background ────────────────────────────────────────────
-  // Same color as the canvas itself (not a new hue) — the goal is to erase
-  // the dotted grid immediately behind a label, not to draw an obvious box.
+  // Message label background
+  // The color of the canvas, so it hides the dotted grid behind a label
+  // without showing a box.
   labelBg: 'var(--diagram-label-bg)',
   labelBgPaddingX: 4,
   labelBgPaddingY: 3,

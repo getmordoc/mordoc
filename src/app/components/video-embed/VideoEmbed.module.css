@@ -1,4 +1,12 @@
-/* ── Inline figure ───────────────────────────────────────────── */
+/*
+ * The styles of the `videoEmbed` tag.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* Inline figure */
 
 .figure {
   margin: 1.5rem 0;
@@ -6,13 +14,9 @@
   max-width: 640px;
 }
 
-/* 16:9 by default — right for YouTube/Vimeo almost always, and a reasonable
-   guess for Loom too, though Loom recordings inherit whatever shape the
-   recorder's screen/window was and often aren't 16:9. VideoEmbed.tsx
-   overrides this with an inline `aspectRatio` style when the author passes
-   the `aspectRatio` prop, or (in the unrecognized-provider fallback case
-   only) once it measures the real `thumbnail` image's natural dimensions on
-   load — see the component's doc comment. */
+/* 16:9 by default, right for YouTube and Vimeo. VideoEmbed.tsx sets
+   another shape for `aspectRatio`, or, on the card of an unknown site, the
+   shape of the `thumbnail`. */
 .wrap {
   position: relative;
   display: block;
@@ -20,8 +24,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 6px;
   overflow: hidden;
-  /* Same values as Card.module.css's --card-shadow, for a consistent
-     "floating card" feel across content components. */
+  /* The same shadow as a card. */
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.06),
     0 1px 2px rgba(0, 0, 0, 0.04);
@@ -34,9 +37,8 @@
   border: 0;
 }
 
-/* ── Fallback link-out card (thumbnail-or-fallback + toggle), used only
-   when `src` doesn't resolve to a recognized provider — a real provider
-   iframe renders its own cover state instead of this. ───────── */
+/* The card that links to a video on a site Mordoc doesn't know; a known
+   provider's player shows its own cover. */
 
 .card {
   position: relative;
@@ -57,15 +59,9 @@
   object-fit: cover;
 }
 
-/* Fixed dark background, deliberately not theme-reactive — real video
-   players (YouTube, Vimeo, native browser controls) always show dark
-   chrome regardless of the surrounding page's light/dark mode, and the play
-   toggle below is already fixed-dark for the same reason. A theme-following
-   background would be the one inconsistent piece. #121212 is this site's
-   own dark-mode --color-bg value, reused as a literal so it stays constant
-   in light mode too; the glow uses the site's base --accent (stable across
-   light/dark, unlike --accent-muted) for a touch of brand identity instead
-   of a dead-flat black. */
+/* Always dark, as video players are in light and dark mode. #121212 is the
+   dark mode's --color-bg; the glow uses --accent, which stays the same in
+   both modes. */
 .fallback {
   width: 100%;
   height: 100%;
@@ -84,8 +80,7 @@
   font-style: italic;
 }
 
-/* ── Play toggle — same circular-button vocabulary as Clip.module.css's
-   .toggle and AdvancedImage.module.css's .closeButton, centered over the card. ── */
+/* Play button: round, as in Clip and AdvancedImage, in the middle */
 
 .toggle {
   position: absolute;
@@ -107,8 +102,7 @@
   background: rgba(0, 0, 0, 0.72);
 }
 
-/* Play icon has a visual right-bias (it's a triangle), nudge it back to
-   optically center inside the circle. */
+/* The play triangle looks off to the right, so it moves a little left. */
 .toggle svg {
   margin-left: 2px;
 }
