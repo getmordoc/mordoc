@@ -168,15 +168,6 @@
   font-weight: var(--sidenav-active-font-weight);
 }
 
-/* A top-level page next to categories lines up with the pages inside them
-   (8px row padding + 16px group indent), so only category titles stand out. */
-.sidenav
-  > .menu:has(> .menuItem > .groupLabelTrigger, > .menuItem > .linkedGroupLabel)
-  > .menuItem
-  > .navLink {
-  padding-left: 24px;
-}
-
 /* ============================================================
    GROUP CONTENT AREA — slight breathing room under label
    ============================================================ */
