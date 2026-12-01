@@ -250,7 +250,7 @@ export function mergeExamples(
   authored: AuthoredExample[],
 ): ExampleView[] {
   const merged = new Map<string, ExampleView>();
-  // By status too: 201 and 402 can each have an "AmazonPay" example.
+  /** Adds an example by its kind, status and key: 201 and 402 can each have an "AmazonPay" example. */
   const put = (view: ExampleView) =>
     merged.set(`${view.kind}:${view.status ?? ''}:${view.key}`, view);
 

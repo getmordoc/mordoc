@@ -569,7 +569,7 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
       let debounceTimer: ReturnType<typeof setTimeout> | null = null;
       const pending = new Map<string, WatchEvent>();
 
-      // Handles the events in `pending`, after the timer of `schedule`.
+      /** Handles the events in `pending`, after the timer of `schedule`. */
       const flush = async () => {
         debounceTimer = null;
         if (pending.size === 0) return;
@@ -612,8 +612,10 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
         }
       };
 
-      // Records an event, and starts the timer again: `flush` runs 75ms after
-      // the last event, because an editor often writes a file several times.
+      /**
+       * Records an event, and starts the timer again: `flush` runs 75ms after
+       * the last event, because an editor often writes a file several times.
+       */
       const schedule = (absPath: string, event: WatchEvent) => {
         pending.set(absPath, event);
         if (debounceTimer) clearTimeout(debounceTimer);

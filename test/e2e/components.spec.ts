@@ -452,7 +452,7 @@ test.describe('font sizes and colors', () => {
       expect(await computed(current, 'color')).toBe('rgb(216, 67, 21)');
     }
 
-    // Where the text of a row starts: its left side and its padding.
+    /** Where the text of a row starts: its left side and its padding. */
     const textStart = (row: Locator) =>
       row.evaluate(
         (el) =>
