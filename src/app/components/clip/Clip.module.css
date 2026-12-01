@@ -1,4 +1,12 @@
-/* ── Inline figure ───────────────────────────────────────────── */
+/*
+ * The styles of the `clip` tag.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* Inline figure */
 
 .figure {
   margin: 1.5rem 0;
@@ -18,8 +26,7 @@
   max-width: 100%;
   height: auto;
   border-radius: 6px;
-  /* Same values as Card.module.css's --card-shadow, for a consistent
-     "floating card" feel across content components. */
+  /* The same shadow as a card. */
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.06),
     0 1px 2px rgba(0, 0, 0, 0.04);
@@ -34,20 +41,13 @@
   font-style: italic;
 }
 
-/* ── Play/pause toggle ───────────────────────────────────────────
-   Same circular-button vocabulary as VideoEmbed.module.css's toggle,
-   centered over the clip. Stays visible (not hover-only) so touch
-   devices — which have no hover state — can still discover it.
+/* Play/pause button
+   A round button in the middle, like VideoEmbed's. It always shows, also
+   on touch screens, which have no hover.
 
-   .toggleMask (not .toggle) owns position/size/border-radius/overflow —
-   it's a non-interactive span that clips the real <button> inside it to a
-   circle. This isn't decorative: without a separate clipping ancestor, the
-   browser's native button chrome (a default 3D bevel some browsers/OS
-   accessibility themes paint on real <button> elements) spills past the
-   circle's edge — overflow:hidden on .toggle itself wouldn't help, since
-   that only clips a *different* element's content, never the element's
-   own border. This mirrors why VideoEmbed's .card button never shows the
-   same artifact: it sits inside its own overflow-hidden .wrap. */
+   .toggleMask, a span around the <button>, cuts it to a circle: some
+   browsers draw a bevel on a button that would stick out, and
+   overflow: hidden on the button itself doesn't cut its own border. */
 
 .toggleMask {
   position: absolute;
@@ -79,8 +79,7 @@
   background: rgba(0, 0, 0, 0.72);
 }
 
-/* Play icon has a visual right-bias (it's a triangle), nudge it back to
-   optically center inside the circle. */
+/* The play triangle looks off to the right, so it moves a little left. */
 .toggle svg {
   margin-left: 2px;
 }

@@ -1,19 +1,9 @@
-/**
- * Button — styled CTA link for landing pages and content pages.
+/*
+ * The `button` tag: a link that looks like a button.
  *
- * Renders as a React Router Link for internal paths (starting with "/")
- * or a plain <a target="_blank"> for external URLs.
- *
- * Markdoc wraps the button's body text in a <p> tag because the tag is
- * block-level. The CSS collapses it with `display: contents` so the
- * button renders as a clean inline-flex element regardless.
- *
- * Registered as a Markdoc tag (`button`) in core/content/schema/tags/button.ts
- * and in LandingPage.tsx's components map. Also registered in ArticlePage.tsx
- * so it can be used in regular content pages.
- *
- * The prop is named `path` (not `href`) to match Mordoc's authoring
- * convention — consistent with sidenav/topnav YAML and card tags.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { Link } from 'react-router';
@@ -32,6 +22,12 @@ function isExternal(path: string) {
   return path.startsWith('http://') || path.startsWith('https://') || path.startsWith('//');
 }
 
+/**
+ * A link that looks like a button, on any page: React Router's `Link` for a
+ * path in the site, and a new tab for another site. Markdoc puts its text in
+ * a `<p>`, which the CSS hides with `display: contents`. Its attribute is
+ * `path`, not `href`, as in the navigation files and on cards.
+ */
 export function Button({ path, variant = 'primary', reloadDocument, children }: ButtonProps) {
   const className = `${styles.button} ${styles[variant]}`;
 

@@ -1,3 +1,12 @@
+/*
+ * Parses the enrichment files of the API pages into their text and their
+ * fields.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import Markdoc from '@markdoc/markdoc';
 import type { Config, Node, RenderableTreeNode } from '@markdoc/markdoc';
@@ -15,36 +24,20 @@ import type {
 } from '../../types/api.js';
 import type { Diagnostics } from './diagnostics.js';
 
-/**
- * Stage C — parses enrichment markdown into a narrative tree plus a flat
- * list of field entries.
- *
- * The `{% params %}` split happens on the **raw AST**, before transform.
- * That is what makes §9's trace true: a `###` inside a params block is
- * consumed as a lookup key and never reaches the heading transform, so it
- * produces no `Heading` tag, no anchor id, and no TOC entry. Each entry's
- * body is then transformed on its own, through the enrichment config, which
- * is the article config guides use plus `badge` — so `{% callout %}`, tables,
- * variables and links behave identically inside a field description.
- *
- * The structural problems found here are warnings: a malformed block is
- * skipped and the spec baseline still renders, per the enrichment invariant.
- * Each file is also validated by the run's `ContentValidator`, which adds
- * its problems to the run's report, together with those of the pages.
- */
+// A `{% params %}` block is split before the transform, so its `###`
+// headings name fields and never become headings on the page. The text of
+// each field is then transformed on its own, with the article config plus
+// `badge`, so it works like a page.
+//
+// A wrong block is a warning: it is skipped, and the page still shows the
+// spec. The `ContentValidator` also validates each file, with the pages.
 
-/** Markdoc `Node.type` for a heading; entries are level-3 headings. */
+/** Markdoc's `Node.type` of a heading; a field is a level-3 heading. */
 const FIELD_HEADING_LEVEL = 3;
 
 /**
- * Concatenates the text of an AST subtree.
- *
- * Operates on the parse-time AST rather than a renderable tree because the
- * heading is being read as an identifier, not rendered. Inline code is
- * included so `### \`card_token\`` addresses the same field as
- * `### card_token` — writers reach for backticks on a field name by reflex,
- * and silently missing the join over a formatting choice would be a nasty
- * class of bug.
+ * The text of a parsed heading, which names a field. Inline code counts too,
+ * so `### \`card_token\`` names the same field as `### card_token`.
  */
 function astText(node: Node): string {
   let text = '';
@@ -59,16 +52,9 @@ function astText(node: Node): string {
 }
 
 /**
- * Transforms a run of AST nodes into one renderable tree.
- *
- * The nodes are wrapped in a synthetic `document` so the result is a single
- * root node, matching what `TransformedPage.renderable` guarantees and what
- * `Markdoc.renderers.react` expects. Returns null for an empty or
- * whitespace-only run so callers can treat "no prose here" as a plain null
- * rather than an empty tag.
- *
- * Each call gets a fresh slugger: any heading that survives inside a body
- * (an `####` under a field entry, say) gets ids unique within that body.
+ * Transforms nodes as one `document`, so the result has one root node, as a
+ * page has. Null when there is no text. Each call has its own slugger, so a
+ * heading in a field's text gets an id unique in that text.
  */
 function transformNodes(nodes: Node[], config: Config): RenderableTreeNode | null {
   if (nodes.length === 0) return null;
@@ -79,8 +65,7 @@ function transformNodes(nodes: Node[], config: Config): RenderableTreeNode | nul
   };
   const rendered = Markdoc.transform(doc, scoped);
   if (Array.isArray(rendered)) {
-    // `transform` of a document node yields a single root; guarded so a
-    // future Markdoc change surfaces here rather than downstream.
+    // A document gives one root node; stop here if Markdoc ever changes that.
     return rendered.length > 0 ? (rendered[0] as RenderableTreeNode) : null;
   }
   if (Markdoc.Tag.isTag(rendered) && rendered.children.length === 0) return null;
@@ -88,10 +73,8 @@ function transformNodes(nodes: Node[], config: Config): RenderableTreeNode | nul
 }
 
 /**
- * Reads the `badge` heading annotation. `conditional` (any case) is the
- * reserved keyword and is normalized to lowercase; any other non-empty string
- * is free text and passes through verbatim. A badge that is not text is
- * reported by validation, as the enrichment config declares `badge` a string.
+ * The `badge` of a heading: `conditional`, in any case, becomes lowercase;
+ * other text stays as written. Validation reports a badge that isn't text.
  */
 function readBadge(node: Node): Badge | null {
   const raw = node.attributes.badge;
@@ -102,12 +85,9 @@ function readBadge(node: Node): Badge | null {
 }
 
 /**
- * Splits the children of a `{% params %}` block (or of a schema file's body)
- * into one entry per `###` heading.
- *
- * Content appearing before the first heading is reported and dropped: inside
- * a params block only entries carry meaning, and a writer who put a
- * paragraph there almost certainly expected it to render somewhere.
+ * Splits a `{% params %}` block, or a schema file, into one field for each
+ * `###` heading. Text before the first heading is reported and left out: the
+ * writer expected it to show somewhere.
  */
 function splitEntries(
   children: Node[],
@@ -189,9 +169,8 @@ function readScope(node: Node, filePath: string, diagnostics: Diagnostics): Para
   }
 
   if (status === undefined || String(status) === '') {
-    // Responses are never implicit: request and response field names collide
-    // constantly, so an unscoped response block would attach prose by
-    // coincidence rather than by intent.
+    // A response block needs its `status`: requests and responses often have
+    // fields with the same name, so text would land on the wrong one.
     diagnostics.warn(
       `${filePath}: {% params in="response" %} requires a "status" attribute — block skipped.`,
     );
@@ -201,7 +180,7 @@ function readScope(node: Node, filePath: string, diagnostics: Diagnostics): Para
   return { in: 'response', status: String(status) };
 }
 
-/** Reads the block-level `mode`, defaulting to the append semantics of an operation note. */
+/** The `mode` of a block; `append` by default. */
 function readMode(node: Node, filePath: string, diagnostics: Diagnostics): 'append' | 'replace' {
   const mode = node.attributes.mode;
   if (mode === undefined) return 'append';
@@ -214,15 +193,10 @@ function readMode(node: Node, filePath: string, diagnostics: Diagnostics): 'appe
 }
 
 /**
- * Parses one enrichment file.
- *
- * In `operations/*.md` the `{% params %}` wrapper is required, because the
- * file mixes narrative and entries: distinguishing them by heading level
- * alone would mean a writer using `###` in ordinary prose silently creates a
- * bogus field entry. In `schemas/*.md` the wrapper is optional, since every
- * heading there is a field by definition — so a bare `###` at the top level
- * of a schema file is treated as an entry, and a schema file has no
- * narrative.
+ * Parses one enrichment file. An operation file needs `{% params %}` around
+ * its fields, because it also has text, where a `###` would otherwise become
+ * a field by mistake. In a schema file, every heading is a field, so it
+ * needs no `{% params %}`, and has no text of its own.
  */
 async function parseFile(
   entry: EnrichmentEntry,
@@ -258,8 +232,8 @@ async function parseFile(
     }
 
     if (entry.kind === 'schema') {
-      // Schema files need no wrapper — collect their top-level content and
-      // split it below, so `### country` works with or without one.
+      // A schema file needs no `{% params %}`: its content is split below, so
+      // `### country` works with or without one.
       narrativeNodes.push(child);
       continue;
     }
@@ -274,9 +248,8 @@ async function parseFile(
       ...splitEntries(
         narrativeNodes,
         { in: 'request' },
-        // Schema-level prose replaces the spec description outright: the
-        // scope is identical, so it is two attempts at the same job and the
-        // better writing wins.
+        // A schema file replaces the spec's description: both describe the
+        // same field, and the better text wins.
         'replace',
         entry.filePath,
         config,
@@ -298,9 +271,9 @@ async function parseFile(
 }
 
 /**
- * Key under which a parsed enrichment file is looked up during the join:
- * `"payments/operation/createPayment"`, scoped by spec id so two APIs can
- * each have their own `schemas/Address.md`.
+ * The key of a parsed enrichment file, such as
+ * `"payments/operation/createPayment"`. The API id is part of it, so two APIs
+ * can each have a `schemas/Address.md`.
  */
 export function enrichmentKey(
   specId: string,
@@ -332,13 +305,8 @@ function createApiEnrichmentMarkdocConfig(): Config {
 }
 
 /**
- * Parses every discovered enrichment file, keyed for the stage-D join.
- *
- * @param variables - `config/variables.yaml`, so `{{ $VAR }}` resolves in
- *   enrichment prose exactly as it does in guides.
- * @param linkTargets - What a link can lead to, so links are checked and
- *   lowercased exactly as they are in guides.
- * @param validator - Validates every enrichment file of this run.
+ * Parses every enrichment file, by its key. The variables and link targets
+ * are the same as for the pages, so variables and links work the same.
  */
 export async function parseApiDocs(
   entries: EnrichmentEntry[],

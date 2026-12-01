@@ -1,3 +1,12 @@
+/*
+ * The light or dark mode, the same for every part that uses it, and kept in
+ * the browser.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useSyncExternalStore } from 'react';
 
 export type Theme = 'light' | 'dark';
@@ -23,8 +32,7 @@ function syncDom(theme: Theme) {
 
 function subscribe(listener: () => void) {
   if (!domSynced) {
-    // First client subscriber applies the persisted theme to the DOM —
-    // equivalent to the mount-time effect this used to be.
+    // The first subscriber puts the stored theme on the page.
     syncDom(currentTheme);
     domSynced = true;
   }
@@ -49,9 +57,8 @@ export function setTheme(theme: Theme) {
 }
 
 /**
- * Live theme value, shared across every caller — e.g. Header (to pick the
- * logo variant) and ThemeToggle (to render + flip the switch) both read
- * from the same underlying state, so toggling in one place updates both.
+ * The current theme, the same for every caller: the header picks its logo
+ * with it, and the switch shows it, so a change shows in both.
  */
 export function useTheme(): Theme {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

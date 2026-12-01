@@ -1,11 +1,17 @@
+/*
+ * The Markdoc schema of the `callout` tag: a box for a note, tip, warning or
+ * danger.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Schema } from '@markdoc/markdoc';
 
 /**
- * Callout block tag — renders note, warning, danger, and tip callout boxes.
- *
- * Authors use: {% callout type="note" title="..." %}...{% /callout %}
- * The `children` array lists the Markdoc node types allowed inside, keeping
- * callout content intentionally limited (no nested headings or images).
+ * `{% callout type="note" title="..." %}...{% /callout %}`. It takes no
+ * headings or images, so a callout stays short.
  */
 export const callout: Schema = {
   render: 'Callout',

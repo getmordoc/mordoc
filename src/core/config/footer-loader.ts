@@ -1,3 +1,11 @@
+/*
+ * Reads and checks config/navigation/footer.yaml, the lines of the footer.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
@@ -11,16 +19,10 @@ const ZONE_KEYS = ['start', 'center', 'end'] as const;
 const UNQUOTED_BRACKET_ITEM_RE = /^\s*-\s*\[/;
 
 /**
- * When yaml.load() fails, checks for the single most common cause with
- * footer.yaml: a line like `- [Privacy Policy](/privacy)`, where the
- * unquoted `[` is read by YAML as the start of an inline list rather than
- * literal text — since footer lines are expected to use `[text](url)` link
- * syntax, this is easy to hit and js-yaml's own error for it ("bad
- * indentation of a mapping entry...") doesn't say what's actually wrong.
- *
- * Returns a pointed hint naming the offending line when found, or null when
- * the parse failure doesn't match this shape (the caller falls back to
- * surfacing js-yaml's own message).
+ * A hint for the most common YAML error in footer.yaml: a line such as
+ * `- [Privacy Policy](/privacy)`, whose `[` YAML reads as the start of a
+ * list. js-yaml's own error doesn't say that. Null when no line starts so;
+ * the caller then shows js-yaml's error.
  */
 function unquotedBracketHint(content: string): string | null {
   const lines = content.split('\n');
@@ -47,10 +49,7 @@ function validateZone(raw: unknown, zone: string): string[] {
   return raw as string[];
 }
 
-/**
- * Validates the raw YAML from footer.yaml and narrows it to `FooterConfig`.
- * Throws a descriptive error for any malformed entry so authors get actionable feedback.
- */
+/** Checks footer.yaml, and throws an error that names what is wrong. */
 function validateFooterConfig(raw: unknown): FooterConfig {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new Error(
@@ -78,19 +77,9 @@ function validateFooterConfig(raw: unknown): FooterConfig {
 }
 
 /**
- * Loads config/navigation/footer.yaml and returns the validated footer
- * columns.
- *
- * Returns null when the file does not exist — callers fall back to Mordoc's
- * built-in default footer (a "Powered by Mordoc" attribution line) in that
- * case. An explicit empty file (or one with no zones / all-empty zones) is
- * different from a missing file: it means the author wants no footer at
- * all, and is returned as `{}`.
- *
- * Inline `[text](url)` links are resolved at render time, not here — this
- * loader only validates shape.
- *
- * @param projectRoot - Absolute path to the project's root directory.
+ * config/navigation/footer.yaml, checked. Null without the file, so the site
+ * shows Mordoc's own footer. An empty file, or one without lines, gives `{}`:
+ * the author wants no footer.
  */
 export async function loadFooterConfig(projectRoot: string): Promise<FooterConfig | null> {
   const filePath = join(projectRoot, FOOTER_CONFIG_PATH);
@@ -114,8 +103,7 @@ export async function loadFooterConfig(projectRoot: string): Promise<FooterConfi
     );
   }
 
-  // An empty file parses to undefined/null — treat it the same as an empty
-  // object (no zones) rather than a shape error.
+  // An empty file parses as null: no footer, not an error.
   if (parsed === null || parsed === undefined) {
     return {};
   }

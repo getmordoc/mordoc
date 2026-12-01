@@ -1,15 +1,10 @@
-/**
- * CodeBlock — syntax-highlighted fenced code block with language label and copy button.
+/*
+ * A code block in a page, with syntax colors, its language and a copy
+ * button.
  *
- * Prism.js runs synchronously, so highlighting works identically in SSR (Node)
- * and on the client — no hydration mismatch.
- *
- * `dangerouslySetInnerHTML` is safe here: Prism only emits its own span/token
- * markup around already-escaped source text; no user-controlled HTML is injected.
- *
- * Wired up via the `fence` node in core/content/schema/nodes/fence.ts, which
- * forwards `language` and `content` as props. Registered in ArticlePage.tsx's
- * and LandingPage.tsx's `components` maps.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useState } from 'react';
@@ -41,14 +36,11 @@ const LANG_ALIASES: Record<string, string> = {
   js: 'javascript',
   ts: 'typescript',
   sh: 'bash',
-  // Prism has no "curl" grammar — a curl invocation is shell syntax, so it
-  // highlights (and its display name still reads "cURL") via the bash
-  // grammar already loaded above.
+  // Prism has no "curl" grammar: cURL is shell, so it uses bash.
   curl: 'bash',
 };
 
-// Keyed by the *original* language, before aliasing — "curl" would otherwise
-// display as "Bash" once it's resolved to the bash grammar for highlighting.
+/** By the language as written, so "curl" shows as "cURL", not "Bash". */
 const DISPLAY_NAMES: Record<string, string> = {
   html: 'HTML',
   markup: 'HTML',
@@ -65,6 +57,12 @@ function displayName(original: string): string {
   return DISPLAY_NAMES[lower] ?? lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
+/**
+ * A code block with syntax colors, its language and a copy button. Prism runs
+ * synchronously, so the server and the browser render the same HTML. The
+ * `dangerouslySetInnerHTML` is safe: Prism only adds its own spans around
+ * text it has escaped.
+ */
 export function CodeBlock({ language = '', content = '' }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
   const t = useUiStrings();
@@ -94,14 +92,14 @@ export function CodeBlock({ language = '', content = '' }: CodeBlockProps) {
   const highlighted = grammar ? Prism.highlight(code, grammar, lang) : code;
 
   const handleCopy = async () => {
-    // navigator.clipboard is unavailable in SSR and some sandboxed environments
+    // There is no `navigator.clipboard` on the server, and in some sandboxes.
     if (typeof navigator === 'undefined') return;
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // silently ignore — copy button just won't give feedback
+      // The button then shows no feedback.
     }
   };
 

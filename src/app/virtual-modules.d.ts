@@ -1,18 +1,16 @@
-// Type declarations for the virtual modules exposed by mordoc's Vite plugin.
-// These files don't exist on disk — the plugin generates their contents at
-// import time. These declarations let the client code import them with full
-// type safety despite the "virtual:" prefix.
-//
-// Kept in sync with EAGER_VIRTUAL_IDS in src/cli/vite/plugin.ts.
-//
-// Uses inline `import()` type expressions rather than top-level `import type`
-// statements, because:
-//   1. TS forbids relative imports inside `declare module 'x' { ... }` blocks.
-//   2. Hoisting imports to file scope would make this file a module, and
-//      module-scope `declare module` declarations only register globally if
-//      the containing file is imported elsewhere. Staying fully ambient (no
-//      top-level imports) keeps the declarations globally available to every
-//      file in the project without ceremony.
+/*
+ * The types of the virtual modules of Mordoc's Vite plugin.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+// The plugin makes these modules when they are imported; they match
+// EAGER_VIRTUAL_IDS in src/cli/vite/plugin.ts. The types use `import()`
+// instead of `import type`: TypeScript allows no relative import inside
+// `declare module`, and a top-level import would make this file a module,
+// whose declarations only count where it is imported.
 
 declare module 'virtual:mordoc/site' {
   const value: import('../types/site.js').SiteConfig;
@@ -40,16 +38,15 @@ declare module 'virtual:mordoc/pages-index' {
 }
 
 declare module 'virtual:mordoc/page-loaders' {
-  // A record keyed by routePath, each value a function that dynamically
-  // imports the matching lazy page module. The plugin emits a literal
-  // `import()` expression per route so Vite can statically code-split.
+  // A function for each page path that imports its page module; each is a
+  // fixed `import()`, so Vite can split the pages.
   const value: Record<string, () => Promise<{ default: import('../types/content.js').PageData }>>;
   export default value;
 }
 
 declare module 'virtual:mordoc/translations' {
-  // Outer key: language code (e.g. "de"). Inner key: default (English) label.
-  // Value: translated label. Empty for single-language projects.
+  // By language code, such as "de", the translation of each label of the
+  // default language. Empty for a site with one language.
   const value: Record<string, Record<string, string>>;
   export default value;
 }
@@ -60,30 +57,21 @@ declare module 'virtual:mordoc/header-links' {
 }
 
 declare module 'virtual:mordoc/footer' {
-  // Null when config/navigation/footer.yaml is absent — the shell falls
-  // back to Mordoc's built-in default footer in that case.
+  // Null without config/navigation/footer.yaml: the site shows Mordoc's own footer.
   const value: import('../types/navigation.js').FooterConfig | null;
   export default value;
 }
 
-// CSS-only side-effect import; resolves to config/styles/theme.css when present.
+// The site's config/styles/theme.css, when it has one.
 declare module 'virtual:mordoc/theme' {}
 
-// CSS-only side-effect imports for the per-component "advanced tier" token
-// overrides; each resolves to config/styles/<name>.css when present. Wildcard
-// declaration (same pattern as the page-module one below) rather than one
-// block per entry in COMPONENT_THEME_FILES, since all of them share the same
-// shape: no exports, CSS-only.
+// The style file of a component, config/styles/<name>.css, when the site
+// has one; one declaration for all, which export nothing.
 declare module 'virtual:mordoc/theme/*' {}
 
-// Wildcard declaration for per-route lazy page modules.
-//
-// Every specifier of the form `virtual:mordoc/page/<routePath>` resolves
-// to a module whose default export is the page's full `PageData` payload.
-// TypeScript accepts any path after the prefix here; the plugin throws at
-// runtime if the routePath doesn't exist. In practice, specifiers are
-// only ever produced by the static `page-loaders` map, which enumerates
-// known routes, so invalid specifiers shouldn't occur.
+// The module of a page, `virtual:mordoc/page/<routePath>`. TypeScript takes
+// any path; the plugin throws for an unknown one, but only `page-loaders`
+// imports them, with known paths.
 declare module 'virtual:mordoc/page/*' {
   const value: import('../types/content.js').PageData;
   export default value;

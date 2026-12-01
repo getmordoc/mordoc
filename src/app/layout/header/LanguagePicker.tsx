@@ -1,12 +1,17 @@
+/*
+ * The language picker in the header.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useEffect, useId, useRef, useState } from 'react';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import { formatUiString } from '../../i18n/format.js';
 import styles from './LanguagePicker.module.css';
 
-/**
- * Maps ISO 639-1 (and common BCP-47) language codes to their native-script autonyms.
- * Keys are lowercase. Add entries here as needed.
- */
+/** The name of each language in that language, by its lowercase code, such as "de" for "Deutsch". */
 const LANGUAGE_NAMES: Record<string, string> = {
   af: 'Afrikaans',
   am: 'አማርኛ',
@@ -85,7 +90,7 @@ const LANGUAGE_NAMES: Record<string, string> = {
   zu: 'IsiZulu',
 };
 
-/** Returns the display name for a language code, falling back to the uppercased code. */
+/** The name of a language, or else its code in capitals. */
 function getLanguageName(code: string): string {
   return LANGUAGE_NAMES[code.toLowerCase()] ?? code.toUpperCase();
 }
@@ -115,6 +120,7 @@ function GlobeIcon() {
   );
 }
 
+/** A button with the current language that opens a list of the site's languages. */
 export function LanguagePicker({ languages, currentLang, onChange }: LanguagePickerProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

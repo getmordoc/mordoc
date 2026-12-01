@@ -1,3 +1,12 @@
+/*
+ * The `mordoc dev` command: the dev server, which renders the site in the
+ * browser and updates it when a file changes.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
@@ -5,44 +14,25 @@ import fs from 'node:fs/promises';
 import { mordocVitePlugin } from '../vite/plugin.js';
 import { getMordocAppRoot, getPackageRoot } from '../vite/paths.js';
 
-/** Markers in `index.html` replaced at request time. */
+/** The markers in `index.html` that each request fills in. */
 const SSR_LANG_MARKER = '<!--ssr-lang-->';
 const SSR_HEAD_MARKER = '<!--ssr-head-->';
 const SSR_OUTLET_MARKER = '<!--ssr-outlet-->';
 
 export interface DevCommandOptions {
-  /** Absolute path to the user's project root. */
   projectRoot: string;
-  /** Port to listen on. Defaults to Vite's default (5173). */
+  /** The port, Vite's 5173 by default. */
   port?: number;
-  /** When true, pipeline warnings print full detail instead of a `--verbose` hint. */
+  /** True shows the detail of each warning, instead of a `--verbose` hint. */
   verbose?: boolean;
 }
 
 /**
- * Starts the Mordoc dev server.
- *
- * Dev mode is pure client-side rendering — no SSR per request. Vite's HMR
- * runtime handles CSS injection and module hot-reloading natively, and React
- * mounts into the empty `#app` div via `createRoot`. This avoids the FOUC
- * that arises from SSR HTML arriving before Vite's client runtime has injected
- * styles, and sidesteps SSR/hydration mismatch noise during development.
- *
- * `document.title` is set by the route's page component (`ArticlePage.tsx`
- * or `LandingPage.tsx`) via `useEffect` once the route loader resolves —
- * no server-side title injection needed in dev.
- *
- * The production `mordoc build` path still runs full SSR + SSG: `entry-server.tsx`
- * and the static-HTML output are exercised at build time.
- *
- * Per-request flow:
- *   1. Read the raw `index.html` template from disk (re-read each request so
- *      edits to the shell are picked up without a restart).
- *   2. `vite.transformIndexHtml` injects the HMR client and any plugin
- *      transforms (e.g. React refresh preamble).
- *   3. Replace `<!--ssr-outlet-->` with empty string — React renders the full
- *      app client-side via `createRoot`.
- *   4. Send response.
+ * Starts the dev server. It renders in the browser only: React mounts in the
+ * empty `#app` with `createRoot`. Server-rendered HTML would show before
+ * Vite adds the styles, and hydration would complain about differences.
+ * `ArticlePage.tsx` and `LandingPage.tsx` set the title in the browser.
+ * `mordoc build` renders on the server.
  */
 export async function runDevCommand(options: DevCommandOptions): Promise<void> {
   const { projectRoot, port, verbose = false } = options;
@@ -65,33 +55,23 @@ export async function runDevCommand(options: DevCommandOptions): Promise<void> {
     },
   });
 
-  // Serves `config/assets/*` at `/_assets/*`, matching the URL shape the
-  // production build uses (`copyAndRewriteAssets` in `cli/build/` physically
-  // copies files into `dist/_assets/`). Dev mode never runs that copy step,
-  // so there is no real file backing these URLs anywhere Vite's own static
-  // serving would look (root is `mordocAppRoot`, publicDir is
-  // `<projectRoot>/public` — neither is `config/assets/`). This handler
-  // fakes the URL's existence by reading straight from the real source
-  // directory on every request instead.
+  // Serves `config/assets/*` at `/_assets/*`, the URLs of the built site,
+  // where `copyAndRewriteAssets` copies the files. The dev server doesn't copy
+  // them, and Vite doesn't serve `config/assets/`, so this reads them from
+  // there.
   server.middlewares.use(async (req, res, next) => {
     const url = (req.url ?? '').split('?')[0];
     if (!url.startsWith('/_assets/')) return next();
     const filename = url.slice('/_assets/'.length);
-    // `filename` is attacker-controllable (it comes straight from the
-    // request URL) and is about to be joined into a filesystem path, so it
-    // must be validated before that happens, not after:
-    //   - reject '/': keeps this directory flat (assets are only ever
-    //     discovered directly under config/assets/, never nested) and
-    //     blocks multi-segment traversal like `/_assets/../config/x.json`.
-    //   - reject '..': catches traversal that uses '\' instead of '/' as
-    //     the separator (e.g. `..\..\..\Windows\win.ini`). `path.join`
-    //     treats backslash as a separator on Windows too, so the '/' check
-    //     above would not by itself catch this case.
+    // `filename` comes from the URL, so it is checked before it becomes a
+    // file path:
+    //   - No '/': the folder is flat, and `/_assets/../config/x.json` can't
+    //     leave it.
+    //   - No '..': on Windows, `path.join` also splits on '\', so
+    //     `..\..\Windows\win.ini` would leave it.
     if (!filename || filename.includes('/') || filename.includes('..')) return next();
-    // Custom fonts (site.json's "fonts" field) live one level deeper, in
-    // config/assets/fonts/, but are served at the same flat /_assets/<basename>
-    // URL as everything else — so a miss at the flat path falls back to that
-    // one known subdirectory before giving up.
+    // Fonts are in config/assets/fonts/, but have a URL in /_assets/ too, so
+    // a file not found there is looked for in fonts/.
     const flatPath = path.join(projectRoot, 'config', 'assets', filename);
     const fontPath = path.join(projectRoot, 'config', 'assets', 'fonts', filename);
     let filePath = flatPath;
@@ -123,35 +103,20 @@ export async function runDevCommand(options: DevCommandOptions): Promise<void> {
     }
   });
 
-  // Serves the app shell (`index.html`) for page/route requests. This is the
-  // catch-all at the bottom of the middleware stack: everything with a file
-  // extension (`.tsx`, `.css`, virtual modules, etc.) is declined via
-  // `next()` above and handled by Vite's own already-registered middleware,
-  // so only extensionless route URLs (e.g. `/getting-started`) reach here.
-  //
-  // What this handler actually owns, per request:
-  //   1. Re-read the raw template from disk every time (not cached), so
-  //      edits to `src/app/index.html` show up without a server restart.
-  //   2. Hand it to `server.transformIndexHtml()` — this is Vite's own
-  //      pipeline, not something we implement: it injects the HMR client
-  //      script, the React Fast Refresh preamble, and rewrites the
-  //      `/main.tsx` entry script tag. None of that is our logic.
-  //   3. Splice user-project-specific data into the three markers the
-  //      template defines (`<!--ssr-lang-->`, `<!--ssr-head-->`,
-  //      `<!--ssr-outlet-->`): favicon `<link>` + `config/custom-head.html`
-  //      go into ssr-head; lang and outlet are left empty because dev mode
-  //      is pure CSR (no per-request SSR here — see file-level comment above).
-  //
-  // Notably absent: <title> and all <style> tags you'd see in DevTools.
-  // Those are never part of this response — <title> is set client-side by
-  // ArticlePage.tsx's (or LandingPage.tsx's) useEffect once route data resolves, and styles are
-  // injected into the live DOM by Vite's CSS-HMR runtime after main.tsx
-  // executes. This handler only ever produces the initial empty-bodied shell.
+  // Serves `index.html` for the pages, such as `/getting-started`. A request
+  // for a file, such as `.tsx` or `.css`, goes on to Vite. For each page:
+  //   1. Read the template again, so a change to `src/app/index.html` needs
+  //      no restart.
+  //   2. `server.transformIndexHtml()`: Vite adds its scripts, and Mordoc's
+  //      plugin writes the class of the top navigation.
+  //   3. Fill in the markers: the favicon and `config/custom-head.html` in the
+  //      head; `lang` and the content stay empty, because the browser renders
+  //      the page. The browser also sets the title, and Vite adds the styles.
   server.middlewares.use(async (req, res, next) => {
     try {
       const url = req.url ?? '/';
 
-      // Let Vite handle asset/module requests (anything with a file extension).
+      // A file goes on to Vite.
       const lastSegment = url.split('?')[0]?.split('/').pop() ?? '';
       if (lastSegment.includes('.')) {
         return next();
@@ -166,7 +131,7 @@ export async function runDevCommand(options: DevCommandOptions): Promise<void> {
         await fs.access(faviconPath);
         headHtml = '<link rel="icon" href="/_assets/favicon.ico">';
       } catch {
-        // no favicon configured
+        // The site has no favicon.
       }
 
       try {
@@ -177,11 +142,11 @@ export async function runDevCommand(options: DevCommandOptions): Promise<void> {
           headHtml += (headHtml ? '\n  ' : '') + customHead;
         }
       } catch {
-        // optional file
+        // The file is optional.
       }
 
-      // In dev, App.tsx's useEffect corrects document.documentElement.lang after hydration.
-      // We still replace the marker so the attribute value is valid (empty = unknown language).
+      // `App.tsx` sets `lang` in the browser; an empty `lang` means an unknown
+      // language until then.
       const finalHtml = transformed
         .replace(SSR_LANG_MARKER, '')
         .replace(SSR_HEAD_MARKER, headHtml)

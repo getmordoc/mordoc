@@ -1,23 +1,9 @@
-/**
- * Hero — full-width landing page hero section.
+/*
+ * The `hero` tag: the large banner at the top of a landing page.
  *
- * Always renders as a centered column. When `image` is provided it appears
- * below the CTAs (full inner width), giving a "product preview" feel.
- *
- * Title supports two lines via `title` + `titleAccent`. `titleAccent` is
- * rendered on a new line in the accent color so authors can highlight a key
- * phrase without any custom CSS.
- *
- * `background` sets a background image (a path or URL) and applies no
- * overlay — the author is responsible for preparing an image that works
- * with the existing text colors. Solid background color, title color,
- * title-accent color, and description color are all design decisions, not
- * content — they live in Hero.module.css's tokens (--hero-bg,
- * --hero-title-color, --hero-title-accent-color, --hero-desc-color) so a
- * site owner controls them once via CSS, not per-instance in markdown.
- *
- * Registered as a Markdoc tag (`hero`) in core/content/schema/tags/hero.ts and
- * in LandingPage.tsx's components map.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import type React from 'react';
@@ -32,6 +18,14 @@ interface HeroProps {
   children?: React.ReactNode;
 }
 
+/**
+ * A centered banner with a title, and an `image` under the buttons when it
+ * has one. `titleAccent` is a second line of the title in the accent color.
+ * `background` is an image without an overlay, so the author picks one that
+ * fits the text colors. The colors are variables in Hero.module.css
+ * (--hero-bg, --hero-title-color, --hero-title-accent-color,
+ * --hero-desc-color), so the site sets them once.
+ */
 export function Hero({ title, titleAccent, description, image, background, children }: HeroProps) {
   const style: React.CSSProperties = {};
   if (background) {

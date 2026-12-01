@@ -1,16 +1,9 @@
-/**
- * `errorElement` for page routes: shown when a route's loader or render
- * throws — most commonly the lazy page chunk failing to load (dev server
- * stopped, network drop, or a redeploy that changed chunk hashes).
+/*
+ * The page shown when a page fails to load.
  *
- * Deliberately generic: one message for every error, and the raw error is
- * not rendered (meaningless to readers, may leak internal module paths;
- * React Router already logs it to the console). Rendered inside the app
- * shell's <Outlet />, so the header and sidenav stay usable.
- *
- * Recovery is a full document reload of the current URL — re-running the
- * router's loader would not help, since the browser caches a failed module
- * import.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useLocation } from 'react-router';
@@ -19,6 +12,14 @@ import { Footer } from '../../layout/footer/Footer.js';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import styles from './RouteError.module.css';
 
+/**
+ * Shown when a page's loader or render throws, mostly when its chunk doesn't
+ * load: the dev server stopped, the network dropped, or a new deploy changed
+ * the chunks. One message for every error: the error itself means nothing to
+ * a reader, can show internal paths, and React Router logs it. It shows in
+ * App's <Outlet />, so the header and side navigation still work. The button
+ * reloads the whole page, because the browser keeps a failed import.
+ */
 export function RouteError() {
   const location = useLocation();
   const t = useUiStrings();

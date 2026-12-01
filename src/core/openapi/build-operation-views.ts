@@ -1,3 +1,12 @@
+/*
+ * Builds the API pages: joins each operation of the specs with its
+ * enrichment files and examples into an `OperationView`, in every language.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Config, RenderableTreeNode } from '@markdoc/markdoc';
 import type { ContentValidator } from '../content/content-validator.js';
 import { CONDITIONAL_BADGE } from './badges.js';
@@ -30,26 +39,18 @@ import {
 import { prependLanguage } from '../page-paths.js';
 import { operationRoutePath, validateOperationId } from './api-paths.js';
 
-/**
- * Stage D — the join.
- *
- * Takes the bundled specs, the parsed enrichment and the authored examples,
- * and produces one flat, JSON-serializable `OperationView` per operation ×
- * language (the non-default languages being fallback copies). This mirrors
- * the diagram precedent exactly:
- *
- *   buildScene(language, content)              → Scene         → <Diagram scene={…} />
- *   buildOperationViews(specs, docs, examples) → OperationView → <Operation view={…} />
- *
- * Deliberately plain-data-in / plain-data-out with no OpenAPI library
- * import, so extraction stays cheap if a second spec format ever justifies
- * its own module.
- */
+// Like a diagram, an API page is made as plain data in the build, and the
+// browser only shows it:
+//
+//   buildScene(language, content)              → Scene         → <Diagram scene={…} />
+//   buildOperationViews(specs, docs, examples) → OperationView → <Operation view={…} />
+//
+// This file reads the specs as plain data, without the OpenAPI library.
 
-/** HTTP methods a path item can declare. Anything else on a path item is metadata. */
+/** The HTTP methods of a path item; its other keys aren't operations. */
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
-/** Preference order when an operation declares several request media types. */
+/** The media types to show first, when a request has more than one. */
 const MEDIA_TYPE_PREFERENCE = ['application/json', 'application/x-www-form-urlencoded'];
 
 /** One operation of a spec, as `collectOperations` finds it. */
@@ -61,15 +62,12 @@ export interface OperationSource {
   method: string;
   path: string;
   operation: Schema;
-  /** Parameters declared on the path item, shared by every method under it. */
+  /** The parameters of the path item, which every method of it shares. */
   pathLevelParameters: Schema[];
   /**
-   * True when this operation came from the spec's top-level `webhooks` map
-   * rather than `paths`. Both are the same PathItem shape — a webhook's map
-   * key is a name ("payment.captured"), not a URL — so this flag is the only
-   * thing that distinguishes them from here on: it turns off cURL sample
-   * generation (a webhook is delivered *to* the integrator, never called)
-   * and rides along into `OperationView` for the UI's "Webhook" badge.
+   * True for an operation from the spec's `webhooks`, not its `paths`. It has
+   * no cURL sample, because the API calls the reader's endpoint, and its page
+   * shows a "Webhook" badge.
    */
   isWebhook: boolean;
 }
@@ -80,22 +78,15 @@ export interface PreparedSpec {
   operations: OperationSource[];
 }
 
-// ---------------------------------------------------------------------------
 // Spec traversal
-// ---------------------------------------------------------------------------
 
 /**
- * Enumerates every operation in a spec — from `paths`, and, per OpenAPI
- * 3.1's `webhooks` keyword, inbound webhooks.
+ * Every operation of a spec, from `paths` and from `webhooks` (OpenAPI 3.1).
  *
- * An operation with no `operationId` fails the build. Mordoc requires it:
- * it is both the name in the page's path and the enrichment filename, and
- * inventing a fallback name would make published URLs move whenever the
- * spec is reordered. `operationId` uniqueness is checked across `paths` and
- * `webhooks` together, not per collection — they already share one
- * `enrichment/operations/*.md` folder and one sidenav `operation:` map, so a
- * collision between a webhook and a path operation is the same failure as a
- * collision between two paths.
+ * An operation without an `operationId` is an error: it makes the page's path
+ * and names its enrichment file, and a made-up name would change the URL when
+ * the spec changes order. `paths` and `webhooks` share one enrichment folder
+ * and one navigation, so an `operationId` must be unique across both.
  */
 export function collectOperations(spec: ResolvedSpec, diagnostics: Diagnostics): OperationSource[] {
   const out: OperationSource[] = [];
@@ -108,10 +99,8 @@ export function collectOperations(spec: ResolvedSpec, diagnostics: Diagnostics):
 }
 
 /**
- * Walks one `paths`- or `webhooks`-shaped map, appending every operation it
- * finds to `out`. Both keywords hold the same PathItem shape — only the
- * diagnostic wording and the `isWebhook` flag carried onto each
- * `OperationSource` differ.
+ * Adds every operation of `paths` or `webhooks` to `out`. Both hold path
+ * items; only the messages and `isWebhook` differ.
  */
 function collectFromItemMap(
   spec: ResolvedSpec,
@@ -136,9 +125,8 @@ function collectFromItemMap(
       if (!isObject(raw)) continue;
       const operation = raw;
 
-      // A webhook's map key is a name ("payment.captured"), not a URL — say
-      // so in every diagnostic that names it, so a build failure points at
-      // the right map instead of reading like a stray path operation.
+      // A webhook's key is a name, such as "payment.captured", so the
+      // messages call it a webhook, not a path.
       const reference = isWebhook
         ? `webhook ${method.toUpperCase()} ${path}`
         : `${method.toUpperCase()} ${path}`;
@@ -179,7 +167,7 @@ function collectFromItemMap(
   }
 }
 
-/** Merges path-level and operation-level parameters, the operation's own winning. */
+/** The parameters of the path item and of the operation; the operation's win. */
 function effectiveParameters(document: OpenApiDocument, source: OperationSource): Schema[] {
   const own = Array.isArray(source.operation.parameters)
     ? source.operation.parameters.filter(isObject)
@@ -196,7 +184,7 @@ function effectiveParameters(document: OpenApiDocument, source: OperationSource)
   return [...byIdentity.values()];
 }
 
-/** Picks the media type to document, preferring JSON. */
+/** The media type to show, JSON first. */
 function pickMediaType(content: unknown): { mediaType: string; media: Schema } | null {
   if (!isObject(content)) return null;
   const available = Object.keys(content);
@@ -211,39 +199,21 @@ function pickMediaType(content: unknown): { mediaType: string; media: Schema } |
   return isObject(media) ? { mediaType: chosen, media } : null;
 }
 
-// ---------------------------------------------------------------------------
 // Parameters
-// ---------------------------------------------------------------------------
 
 /**
- * Turns OpenAPI `parameters` into field rows.
+ * The `parameters` as fields. They are named like the fields of a body, by
+ * their exact `name`, so the parameters become the `properties` of one object
+ * schema, and go through the same code as a body. An object parameter, such
+ * as a `deepObject` query parameter, so gets its fields too.
  *
- * `{% params %}` deliberately covers these *and* request-body properties,
- * even though OpenAPI reserves the word "parameter" for this half only.
- * Both are addressed the same way — by the exact `name` the spec gives,
- * case-sensitive — so both go through the very same field-row builder used
- * for request/response bodies (`walkProperties`/`buildField` in
- * `schema-walk.ts`): the parameter list is synthesized here into one object
- * schema's `properties`, which is also what lets an object-shaped parameter
- * (a `deepObject`-style query parameter, say) get its nested fields walked
- * instead of silently flattening to nothing, the way a hand-rolled parallel
- * implementation of the same field-construction logic did before.
+ * A parameter's own `description` and `deprecated` are added after the walk,
+ * not to its schema: `resolve()` needs a `$ref` schema as it is, to find
+ * `schemaRef`.
  *
- * A parameter can carry its own `description`/`deprecated`, sibling to (not
- * inside) its `schema` — the OpenAPI Parameter Object allows both. Those are
- * applied as a post-walk overlay rather than written into the synthesized
- * property schema: a parameter whose `schema` is a bare `$ref` needs
- * `resolve()` to see that `$ref` untouched at the top of the property value
- * to derive `schemaRef` correctly, and stamping sibling keys onto a
- * `$ref`-bearing object would only be silently discarded once `resolve()`
- * replaces it with the pointed-to schema anyway.
- *
- * One thing a synthesized object schema can't represent: two parameters
- * sharing a `name` in different locations (legal in OpenAPI, e.g. `id` in
- * both `path` and `header`) collide on one property key. This is no worse
- * than before — the two were already ambiguous by `path`/anchor id, since a
- * parameter's `FieldView.path` is just its bare name — it just now keeps one
- * row instead of rendering two indistinguishable ones.
+ * Two parameters with the same `name` in different places, such as `id` in
+ * `path` and `header`, become one field: their paths and anchor ids would be
+ * the same anyway.
  */
 function buildParameters(opts: WalkOptions, parameters: Schema[]): (FieldView & { in: string })[] {
   const properties: Schema = {};
@@ -286,11 +256,9 @@ function buildParameters(opts: WalkOptions, parameters: Schema[]): (FieldView & 
   });
 }
 
-// ---------------------------------------------------------------------------
 // Enrichment application
-// ---------------------------------------------------------------------------
 
-/** Flattens a field tree (children and variants included) for lookup by path or name. */
+/** Every field, also in children and variants, to find one by path or name. */
 function flatten(fields: FieldView[]): FieldView[] {
   const out: FieldView[] = [];
   const visit = (list: FieldView[]) => {
@@ -305,13 +273,10 @@ function flatten(fields: FieldView[]): FieldView[] {
 }
 
 /**
- * Attaches one operation-file entry to its field.
- *
- * A dotted path matches exactly; a bare name matches any field with that
- * name. **More than one match is skipped, not guessed** — attaching prose to
- * the wrong field publishes misleading documentation, which is worse than
- * publishing none. The warning lists the candidates so the writer can
- * qualify the heading.
+ * Adds one field of an operation file to its field. A dotted path finds that
+ * field; a name alone finds any field with that name. When more than one
+ * field matches, it is skipped, because text on the wrong field is worse than
+ * none. The warning lists the fields, so the writer can give the full path.
  */
 function applyEntry(
   entry: EnrichmentField,
@@ -353,23 +318,21 @@ function applyEntry(
   if (!entry.body) return;
 
   if (entry.mode === 'replace') {
-    // The rare case where shared text is actively misleading on this
-    // endpoint — the operation file overrides outright rather than adding to it.
+    // When the shared text is wrong for this operation, the operation file
+    // replaces it.
     field.description = entry.body;
     field.descriptionSource = 'schema-doc';
     field.note = null;
     return;
   }
 
-  // The default. An operation-level entry is a different job from the shared
-  // description — not a better definition, an extra fact that is true here —
-  // so it appends as a scoped note. Making it replace by default would force
-  // the writer to restate the shared text and let it rot silently when that
-  // shared text improves.
+  // By default, an operation file adds a note: a fact that is true for this
+  // operation only. Replacing would make the writer copy the shared text,
+  // which then doesn't get its later improvements.
   field.note = entry.body;
 }
 
-/** Reports a `conditional` badge whose condition is never explained anywhere. */
+/** Warns about a `conditional` badge without an explanation. */
 function checkConditionalBadges(
   fields: FieldView[],
   operationId: string,
@@ -385,21 +348,19 @@ function checkConditionalBadges(
   }
 }
 
-// ---------------------------------------------------------------------------
 // The build
-// ---------------------------------------------------------------------------
 
 export interface BuildOperationViewsInput {
   projectRoot: string;
   specs: PreparedSpec[];
-  /** Parsed enrichment, keyed by `enrichmentKey()`. */
+  /** The parsed enrichment files, by `enrichmentKey()`. */
   apiDocs: Map<string, ParsedEnrichment>;
   languages: string[];
   defaultLanguage: string;
   variables: Record<string, unknown>;
   /** What a link in a description can lead to; the link schemas read it from the variables. */
   linkTargets: LinkTargets;
-  /** The API pages that are built: a view whose path claims a duplicate path isn't. */
+  /** The API pages that are built: one with a duplicate path isn't. */
   apiPages: ApiPage[];
   diagnostics: Diagnostics;
   /** Validates the descriptions in the spec files, in the same run as the pages. */
@@ -407,18 +368,15 @@ export interface BuildOperationViewsInput {
 }
 
 /**
- * Builds every operation page for every language.
+ * Builds every API page in every language. A field's description is:
  *
- * The three resolution rules of §6 all land here:
- *   - a spec `description` is the base;
- *   - `schemas/X.md` **replaces** it, because the scope is identical and the
- *     better writing should win;
- *   - `operations/Y.md` **appends** a scoped note, because it is a different
- *     job — an extra fact that is true on this endpoint only.
+ *   - the spec's `description`;
+ *   - replaced by `schemas/X.md`, which describes the same field, better;
+ *   - with a note from `operations/Y.md` added, for this operation only.
  *
- * Each operation is resolved once, in the default language. Every other
- * language gets the same view at its own prefixed route, marked as a
- * fallback — the same rule an untranslated guide follows.
+ * Each operation is built once, in the default language. Every other
+ * language gets the same page at its own path, as a fallback, like a page
+ * without a translation.
  */
 export async function buildOperationViews(
   input: BuildOperationViewsInput,
@@ -450,8 +408,7 @@ export async function buildOperationViews(
   for (const { spec, operations } of specs) {
     const authoredExamples = await loadAuthoredExamples(projectRoot, spec.id, diagnostics);
 
-    // Descriptions authored in `schemas/*.md`, indexed by component name and
-    // schema-relative path.
+    // The descriptions of `schemas/*.md`, by schema name and path in the schema.
     const schemaDocs = new Map<string, RenderableTreeNode>();
     for (const parsed of apiDocs.values()) {
       if (parsed.specId !== spec.id || parsed.kind !== 'schema') continue;
@@ -509,16 +466,16 @@ interface BuildOperationViewInput {
   diagnostics: Diagnostics;
 }
 
-/** Builds one operation's default-language view. */
+/** One operation's page in the default language. */
 function buildOperationView(input: BuildOperationViewInput): OperationView {
   const { source, spec, defaultLanguage, walkOptions, apiDocs, authored, diagnostics } = input;
   const { document, renderMarkdown } = walkOptions;
   const { operation, operationId, routePath, method, path, isWebhook } = source;
 
-  // --- parameters -----------------------------------------------------------
+  // parameters
   const parameters = buildParameters(walkOptions, effectiveParameters(document, source));
 
-  // --- request body ---------------------------------------------------------
+  // request body
   const rawBody = operation.requestBody;
   const body = isObject(rawBody) ? resolveSchema(document, rawBody).schema : null;
   const requestMedia = body ? pickMediaType(body.content) : null;
@@ -527,7 +484,7 @@ function buildOperationView(input: BuildOperationViewInput): OperationView {
       ? walkSchema(walkOptions, requestMedia.media.schema as Schema)
       : [];
 
-  // --- responses ------------------------------------------------------------
+  // responses
   const rawResponses = operation.responses;
   const responses: {
     status: string;
@@ -543,8 +500,8 @@ function buildOperationView(input: BuildOperationViewInput): OperationView {
       const media = pickMediaType(response.content);
       responses.push({
         status,
-        // A response's own description comes from the spec and is not
-        // enrichable; its *fields* are.
+        // An enrichment file can't change a response's description, only its
+        // fields.
         description: typeof response.description === 'string' ? response.description : '',
         mediaType: media?.mediaType ?? null,
         fields:
@@ -556,14 +513,13 @@ function buildOperationView(input: BuildOperationViewInput): OperationView {
     }
   }
 
-  // --- enrichment -----------------------------------------------------------
+  // enrichment
   const enrichment = apiDocs.get(enrichmentKey(spec.id, 'operation', operationId));
   const requestSide = [...parameters, ...requestFields];
 
   if (enrichment) {
     for (const entry of enrichment.fields) {
-      // Bound to a local so the discriminant narrowing survives into the
-      // `find` callback below.
+      // A local, so TypeScript keeps its narrowed type in `find` below.
       const scope = entry.scope;
       if (scope.in === 'request') {
         applyEntry(
@@ -596,15 +552,14 @@ function buildOperationView(input: BuildOperationViewInput): OperationView {
 
   checkConditionalBadges(requestSide, operationId, diagnostics);
 
-  // Operation narrative has the same scope as the spec's `description`, so it
-  // replaces it — consistent with the schema-level rule. The spec's `summary`
-  // (page title and nav-label fallback) is untouched.
+  // The operation's text describes the same as the spec's `description`, so
+  // it replaces it, as in a schema file. The `summary` stays.
   const specDescription = typeof operation.description === 'string' ? operation.description : null;
   const narrative =
     enrichment?.narrative ??
     (specDescription ? renderMarkdown(specDescription, walkOptions.place) : null);
 
-  // --- examples and samples -------------------------------------------------
+  // examples and samples
   const examples: ExampleView[] = mergeExamples(
     document,
     requestMedia?.media ?? null,
@@ -612,13 +567,10 @@ function buildOperationView(input: BuildOperationViewInput): OperationView {
     authored,
   );
 
-  // A curl sample's `-d` body is whichever request example is selected, so
-  // there is one sample per request example rather than one canonical
-  // sample — a request with several payment-method examples needs its curl
-  // invocation to change along with the example dropdown, the way Redocly's
-  // does. An operation with no request examples at all (a bodyless GET) gets
-  // exactly one sample with no body; `forExample: ''` marks that case, since
-  // a real example key is never empty.
+  // A sample sends the body of its request example, so each request example
+  // has its own sample, which changes with the chosen example. An operation
+  // without request examples, such as a GET, gets one sample without a body,
+  // with `forExample: ''`; an example's key is never empty.
   const requestExamples = examples.filter((e) => e.kind === 'request');
   const curlSample = (body: unknown, forExample: string) => ({
     language: 'curl',
@@ -635,10 +587,8 @@ function buildOperationView(input: BuildOperationViewInput): OperationView {
       body,
     }),
   });
-  // A webhook is delivered *to* the integrator, not called — there is
-  // nothing to curl. It gets no code samples at all; the payload examples
-  // above still render, and the example panel shows them as raw JSON
-  // instead of wrapping them in an invocation nobody would run.
+  // The API calls a webhook, so there is no cURL sample; the page shows the
+  // examples as JSON.
   const samples = isWebhook
     ? []
     : requestExamples.length > 0
@@ -682,20 +632,16 @@ function buildOperationView(input: BuildOperationViewInput): OperationView {
 }
 
 /**
- * Reports how much of the reference still renders raw spec text.
- *
- * Emitted as one aggregate line per spec rather than one warning per field.
- * A 200-field API would otherwise bury every other diagnostic under hundreds
- * of individually-useless lines, and a warning nobody reads is not a warning.
- * The count is the actionable part; `descriptionSource` on each field is
- * what makes the number computable.
+ * Warns how many fields show only the spec's text, with one line for each
+ * spec, not one for each field, so a large API doesn't hide the other
+ * warnings. `descriptionSource` on each field gives the count.
  */
 function reportDescriptionCoverage(views: OperationView[], diagnostics: Diagnostics): void {
   const bySpec = new Map<string, { total: number; missing: string[] }>();
 
   for (const view of views) {
-    // Fallback views are copies of the default-language one; counting them
-    // would multiply the same finding by the number of languages.
+    // A fallback is a copy of the default language's page; counting it would
+    // count the same field once for each language.
     if (view.isFallback) continue;
 
     const stats = bySpec.get(view.specId) ?? { total: 0, missing: [] };

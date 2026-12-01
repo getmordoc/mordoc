@@ -1,14 +1,14 @@
+/*
+ * The Markdoc schema of the `column` tag: one column inside `columns`.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Schema } from '@markdoc/markdoc';
 
-/**
- * Column tag — a single column inside `columns`.
- *
- * No attributes: content accepts the same broad model as `section`/
- * `accordion` (headings, paragraphs, lists, code fences, images, and any
- * nested custom tag), so a column reads exactly like normal article content.
- *
- * Authors use: {% column %}...{% /column %}, nested inside `columns`.
- */
+/** `{% column %}...{% /column %}`, inside `columns`. It takes the same content as a page. */
 export const column: Schema = {
   render: 'Column',
   inline: false,

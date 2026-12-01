@@ -1,3 +1,12 @@
+/*
+ * Reads and checks config/language.json, the optional list of a site's
+ * languages.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { LanguageConfig } from '../../types/language.js';
@@ -44,14 +53,7 @@ function validateLanguageConfig(raw: unknown, defaultLanguage: string): Language
   return config;
 }
 
-/**
- * Reads and validates config/language.json for a Mordoc project.
- * Returns null if the file does not exist (single-language project).
- *
- * @param projectRoot - Absolute path to the project's root directory.
- * @param defaultLanguage - The defaultLanguage value from site.json.
- * @returns The validated language configuration, or null if the file is absent.
- */
+/** config/language.json, checked, or null for a site without it. */
 export async function loadLanguageConfig(
   projectRoot: string,
   defaultLanguage: string,

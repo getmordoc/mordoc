@@ -1,3 +1,11 @@
+/*
+ * The side navigation, and the top navigation in the mobile menu.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type React from 'react';
 import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
@@ -103,7 +111,7 @@ function SidenavNode({
     if (isLabelActive && currentLinkRef.current) revealCurrentLink(currentLinkRef.current);
   }, [isLabelActive]);
 
-  // Leaf item — path only, no children
+  // A page.
   if (item.path && !item.children) {
     return (
       <li className={styles.menuItem}>
@@ -120,7 +128,7 @@ function SidenavNode({
     );
   }
 
-  // Variant 2 — linked group: whole row navigates + toggles as one unit
+  // A category that is also a page: one click opens the page and the category.
   if (item.path && item.children) {
     const path = item.path;
     function handleLinkedGroupClick(e: React.MouseEvent<HTMLAnchorElement>) {
@@ -158,7 +166,7 @@ function SidenavNode({
     );
   }
 
-  // Variant 1 — non-linked group label, whole row toggles
+  // A category without a page: the row opens and closes it.
   return (
     <li className={styles.menuItem}>
       <button
@@ -193,9 +201,8 @@ function resolveActiveSidenav(
 }
 
 /**
- * Renders the topnav section links inside the mobile off-canvas drawer.
- * Hidden on desktop (display:none) — the `<Topnav>` row handles desktop.
- * Only rendered when navigation.kind === 'topnav'; returns null otherwise.
+ * The sections of the top navigation in the mobile menu; hidden on a wide
+ * screen, where `Topnav` shows them. Nothing without a top navigation.
  */
 export function MobileTopnavSection({ onNavigate }: { onNavigate?: () => void } = {}) {
   const { navigation, language, site, translations } = useMordocData();
@@ -228,6 +235,7 @@ export function MobileTopnavSection({ onNavigate }: { onNavigate?: () => void } 
   );
 }
 
+/** The side navigation of the current page's section, or of the whole site. */
 export function Sidenav({ onNavigate }: { onNavigate?: () => void } = {}) {
   const { navigation, language, site, translations } = useMordocData();
   const { pathname } = useLocation();

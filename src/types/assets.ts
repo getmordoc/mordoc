@@ -1,14 +1,18 @@
+/*
+ * The type of the site's favicon and logos, found in config/assets/.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 /**
- * Resolved asset references discovered from config/assets/.
- * Values are absolute disk paths in the pipeline; the Vite plugin and build
- * step rewrite them to `/_assets/<basename>` web URLs before they reach the
- * browser. All fields are optional — the UI renders gracefully without them.
+ * The site's favicon and logos, or null when the site has none. The build
+ * finds them as file paths and gives them to the browser as `/_assets/` URLs.
  */
 export interface ResolvedAssets {
-  /** Favicon path or URL, or null if not present. */
   favicon: string | null;
-  /** Light-mode logo path or URL, or null if not present. */
   logo: string | null;
-  /** Dark-mode logo path or URL. Falls back to logo if not present. */
+  /** The logo for dark mode: `logo-dark`, or else the normal logo. */
   logoDark: string | null;
 }

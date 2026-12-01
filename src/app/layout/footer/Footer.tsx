@@ -1,3 +1,11 @@
+/*
+ * The footer of every page: the lines of footer.yaml, or Mordoc's own line.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { Link, useLocation } from 'react-router';
 import { useMordocData } from '../../data-context.js';
 import { detectCurrentLang, resolveLabel } from '../../lang-utils.js';
@@ -5,18 +13,17 @@ import type { FooterConfig } from '../../../types/navigation.js';
 import styles from './Footer.module.css';
 
 /**
- * Mordoc's built-in footer, used whenever config/navigation/footer.yaml is
- * absent. A single attribution line in the `end` column — no copyright text,
- * since that's a legal claim only the site owner can make correctly.
+ * The footer of a site without footer.yaml: one line in the `end` column,
+ * without a copyright, which only the site owner can claim.
  */
 const DEFAULT_FOOTER: FooterConfig = {
   end: ['Powered by [Mordoc](https://mordoc.dev)'],
 };
 
-/** Zones rendered left-to-right (start → center → end) as three stacked columns. */
+/** The columns, from start to end. */
 const ZONES = ['start', 'center', 'end'] as const;
 
-/** One parsed run of a footer line: plain text, or a link when `path` is set. */
+/** A part of a footer line: text, or a link with `path`. */
 interface FooterRun {
   text: string;
   path?: string;
@@ -25,10 +32,9 @@ interface FooterRun {
 const INLINE_LINK_RE = /\[([^\]]+)\]\(([^)]+)\)/g;
 
 /**
- * Splits a footer line into plain-text and link runs on CommonMark-style
- * `[text](url)` syntax — e.g. "Powered by [Mordoc](https://mordoc.dev)"
- * becomes a plain "Powered by " run followed by a linked "Mordoc" run.
- * Single-level only (no nested brackets), which is all footer copy needs.
+ * Splits a footer line at its `[text](url)` links: "Powered by
+ * [Mordoc](https://mordoc.dev)" gives the text "Powered by " and the link
+ * "Mordoc". Brackets can't be nested.
  */
 function parseFooterLine(line: string): FooterRun[] {
   const runs: FooterRun[] = [];
@@ -51,7 +57,7 @@ function isExternal(path: string) {
   return path.startsWith('http://') || path.startsWith('https://') || path.startsWith('//');
 }
 
-/** Renders one run: a link when `path` is set, plain text otherwise. */
+/** One part: a link with `path`, or else text. */
 function FooterRunView({ run }: { run: FooterRun }) {
   if (!run.path) return <>{run.text}</>;
 
@@ -70,11 +76,7 @@ function FooterRunView({ run }: { run: FooterRun }) {
   );
 }
 
-/**
- * One footer column: `lines` stacked one per line, each already translated.
- * Renders nothing when the column is empty, so an absent/empty zone doesn't
- * reserve a flex slot.
- */
+/** One column of translated lines; nothing when empty, so it takes no space. */
 function FooterColumn({ lines }: { lines: string[] }) {
   if (lines.length === 0) return null;
 
@@ -92,17 +94,10 @@ function FooterColumn({ lines }: { lines: string[] }) {
 }
 
 /**
- * Site footer. Renders config/navigation/footer.yaml's `start`/`center`/`end`
- * columns when present, or {@link DEFAULT_FOOTER} otherwise. Renders nothing
- * when every column is empty (an author-configured empty footer).
- *
- * Each line is translated through the same pipeline as nav labels
- * (`config/navigation/translations/<lang>.yaml`, keyed on the literal
- * default-language line), then `[text](url)` runs are split out for
- * rendering.
- *
- * Columns sit side by side on desktop and stack vertically (start, then
- * center, then end) on narrow screens — see Footer.module.css.
+ * The footer: the columns of footer.yaml, or {@link DEFAULT_FOOTER} without
+ * it, and nothing when every column is empty. Each line is translated like a
+ * navigation label, with the whole line as its key, before its links are
+ * split out.
  */
 export function Footer() {
   const { site, language, translations, footer } = useMordocData();

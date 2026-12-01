@@ -1,3 +1,11 @@
+/*
+ * The table of contents of an article, which marks the heading in view.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { TocEntry } from '../../../types/content.js';
@@ -8,6 +16,7 @@ interface TocProps {
   items: TocEntry[];
 }
 
+/** The headings of an article; the one in view is marked, and a click scrolls to it. */
 export function Toc({ items }: TocProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
@@ -50,8 +59,8 @@ export function Toc({ items }: TocProps) {
     e.preventDefault();
     const el = document.getElementById(id);
     if (!el) return;
-    // scroll-margin-top on headings (ArticlePage.module.css) accounts for the sticky
-    // header height via --header-height, so scrollIntoView gives the correct offset.
+    // The headings' `scroll-margin-top` in Typography.module.css keeps them
+    // below the header.
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     history.pushState(null, '', `#${id}`);
   }

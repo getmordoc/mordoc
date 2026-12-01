@@ -1,9 +1,18 @@
+/*
+ * The top navigation in the header: a link for each section.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { NavLink, useLocation } from 'react-router';
 import { useMordocData } from '../../data-context.js';
 import { detectCurrentLang, buildLangPrefix, resolveLabel } from '../../lang-utils.js';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import styles from './Topnav.module.css';
 
+/** A link for each section of the top navigation; the current one is marked. */
 export function Topnav() {
   const { navigation, language, site, translations } = useMordocData();
   const { pathname } = useLocation();

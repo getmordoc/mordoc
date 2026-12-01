@@ -1,24 +1,10 @@
-/**
- * Accordions — optional group wrapper coordinating several `Accordion`s.
+/*
+ * The `accordions` tag: a group of accordions of which one is open at a
+ * time.
  *
- * Without this wrapper, `accordion` tags are fully independent (opening one
- * has no effect on any other). Wrapping a set of them in
- * `{% accordions %}...{% /accordions %}` does two things:
- *
- *   - Visual: connects the items into one bordered block with dividers
- *     between them instead of each having its own margin/shadow — see
- *     Accordion.module.css's `.grouped` class.
- *   - Behavioral: only one item can be open at a time. This is implemented
- *     with zero JS via the native `<details name="...">` attribute —
- *     browsers close every other `<details>` sharing a `name` when one
- *     opens.
- *
- * The group id is generated once via `useId()` so multiple `accordions`
- * groups on the same page never collide with each other.
- *
- * Registered as a Markdoc tag (`accordions`) in
- * core/content/schema/tags/accordions.ts and in ArticlePage.tsx's and
- * LandingPage.tsx's components maps.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useId } from 'react';
@@ -30,6 +16,12 @@ interface AccordionsProps {
   children?: ReactNode;
 }
 
+/**
+ * A group of `Accordion`s in one box, with lines between them, of which one is
+ * open at a time: they share a `<details name="...">`, so the browser closes
+ * the others when one opens, without script. `useId()` makes the name, so
+ * two groups on a page never share one.
+ */
 export function Accordions({ children }: AccordionsProps) {
   const name = useId();
 

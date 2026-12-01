@@ -1,10 +1,13 @@
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
-
 /*
- * Shared by the browser tests of every example site: the `test` to use, the
- * theme of the project, and how to find and check Mordoc's components the
- * way a reader sees them.
+ * What the browser tests of every example site share: the `test` to use, the
+ * theme of the project, and how to find and check Mordoc's components.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
+
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 export { expect };
 

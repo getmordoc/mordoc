@@ -1,4 +1,12 @@
-/* ── CardGrid ─────────────────────────────────────────────────── */
+/*
+ * The styles of the `cardGrid` tag.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* CardGrid */
 
 .cardGrid {
   display: grid;
@@ -7,14 +15,14 @@
   margin: 1.5rem 0;
 }
 
-/* Collapse to 2 columns on medium viewports */
+/* Two columns on a medium screen. */
 @media (max-width: 960px) {
   .cardGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Collapse to single column on small viewports */
+/* One column on a small screen. */
 @media (max-width: 600px) {
   .cardGrid {
     grid-template-columns: 1fr;

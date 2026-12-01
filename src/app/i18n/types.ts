@@ -1,127 +1,126 @@
+/*
+ * The type of the texts of Mordoc's own interface, which every language has.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 /**
- * Shape of Mordoc's own chrome/UI strings — every piece of text the shell
- * renders that the user did NOT author (as opposed to sidenav/topnav/header
- * labels, page content, etc., which come from the user's own config and are
- * translated via resolveLabel() in ../lang-utils.ts instead).
- *
- * Each tier-1 language ships a complete `UiStrings` object under
- * ./locales/<lang>.ts; TypeScript enforces completeness — a locale file
- * missing a key is a compile error, not a runtime fallback. There is no
- * user-facing override for these strings (see design discussion); the keys
- * below are purely an internal lookup shape, not a public contract.
- *
- * Placeholders use a simple `{name}` substitution (see ../i18n/format.ts),
- * not full ICU plural rules — the one count-bearing string (`article.readTime`)
- * accepts that simplification for v1.
+ * The texts of Mordoc's own interface, which a site doesn't write. Each
+ * language in locales/ has every key, or TypeScript reports it. A site can't
+ * change them. A placeholder is `{name}` (see format.ts), without plural
+ * rules, also for the one text with a number, `article.readTime`. The
+ * English text of each key is in locales/en.ts.
  */
 export interface UiStrings {
   search: {
-    /** SearchBar button placeholder. Original: "Search..." */
+    /** SearchBar button placeholder. */
     placeholder: string;
-    /** SearchModal dialog aria-label. Original: "Search" */
+    /** SearchModal dialog aria-label. */
     modalAriaLabel: string;
-    /** SearchModal input aria-label. Original: "Search" */
+    /** SearchModal input aria-label. */
     inputAriaLabel: string;
-    /** SearchModal input placeholder (production). Original: "Search docs…" */
+    /** SearchModal input placeholder (production). */
     modalPlaceholder: string;
-    /** SearchModal input placeholder (dev mode, index not built). Original: "Search unavailable in dev mode" */
+    /** SearchModal input placeholder (dev mode, index not built). */
     modalPlaceholderDev: string;
-    /** SearchModal close button aria-label. Original: "Close search" */
+    /** SearchModal close button aria-label. */
     closeAriaLabel: string;
-    /** SearchModal dev-mode notice. Original: "Build your site to enable search." */
+    /** SearchModal dev-mode notice. */
     buildRequiredNotice: string;
-    /** SearchModal status while the Pagefind index loads. Original: "Loading search index…" */
+    /** SearchModal status while the Pagefind index loads. */
     loading: string;
-    /** SearchModal empty-results status. `{query}` is substituted. Original: 'No results for "{query}"' */
+    /** SearchModal empty-results status. `{query}` is substituted. */
     noResults: string;
   };
 
   nav: {
-    /** Sidenav <nav> aria-label. Original: "Side navigation" */
+    /** Sidenav <nav> aria-label. */
     sideNavigationLabel: string;
-    /** Topnav <nav> aria-label. Original: "Top navigation" */
+    /** Topnav <nav> aria-label. */
     topNavigationLabel: string;
-    /** Header hamburger button aria-label when the sidenav is closed. Original: "Open menu" */
+    /** Header hamburger button aria-label when the sidenav is closed. */
     openMenu: string;
-    /** Header hamburger button aria-label when the sidenav is open. Original: "Close menu" */
+    /** Header hamburger button aria-label when the sidenav is open. */
     closeMenu: string;
-    /** HeaderLinks mobile overflow ("...") button aria-label. Original: "More links" */
+    /** HeaderLinks mobile overflow ("...") button aria-label. */
     moreLinksLabel: string;
-    /** LanguagePicker dropdown aria-label. Original: "Select language" */
+    /** LanguagePicker dropdown aria-label. */
     selectLanguageLabel: string;
-    /** LanguagePicker trigger button aria-label. `{language}` is substituted with the current language's autonym. Original: "Language: {language}" */
+    /** LanguagePicker trigger button aria-label. `{language}` is substituted with the current language's autonym. */
     languageTriggerLabel: string;
   };
 
   toc: {
-    /** Table-of-contents <nav> aria-label. Original: "On this page" */
+    /** Table-of-contents <nav> aria-label. */
     onThisPage: string;
   };
 
   breadcrumb: {
-    /** Breadcrumb <nav> aria-label. Original: "Breadcrumb" */
+    /** Breadcrumb <nav> aria-label. */
     ariaLabel: string;
-    /** Synthetic root breadcrumb entry, prepended ahead of user-configured labels. Original: "Home" */
+    /** Synthetic root breadcrumb entry, prepended ahead of user-configured labels. */
     home: string;
   };
 
   heading: {
-    /** Heading anchor-link icon aria-label. Original: "Copy link to this section" */
+    /** Heading anchor-link icon aria-label. */
     copyLinkLabel: string;
-    /** Tooltip shown briefly after copying a heading link. Original: "Copied" */
+    /** Tooltip shown briefly after copying a heading link. */
     copiedTooltip: string;
   };
 
   codeBlock: {
-    /** Copy-code button aria-label. Original: "Copy code" */
+    /** Copy-code button aria-label. */
     copyLabel: string;
   };
 
   diagram: {
-    /** The diagram's aria-label, its name for screen readers. Original: "Diagram" */
+    /** The diagram's aria-label, its name for screen readers. */
     ariaLabel: string;
-    /** Lightbox dialog aria-label. Original: "Diagram preview" */
+    /** Lightbox dialog aria-label. */
     previewAriaLabel: string;
-    /** Lightbox close button aria-label. Original: "Close diagram preview" */
+    /** Lightbox close button aria-label. */
     closePreviewLabel: string;
-    /** Zoom-out button aria-label. Original: "Zoom out" */
+    /** Zoom-out button aria-label. */
     zoomOutLabel: string;
-    /** Zoom-in button aria-label. Original: "Zoom in" */
+    /** Zoom-in button aria-label. */
     zoomInLabel: string;
   };
 
   image: {
-    /** Lightbox dialog aria-label fallback when the image has no alt text. Original: "Image preview" */
+    /** Lightbox dialog aria-label fallback when the image has no alt text. */
     previewFallbackLabel: string;
-    /** Lightbox close button aria-label. Original: "Close image preview" */
+    /** Lightbox close button aria-label. */
     closePreviewLabel: string;
   };
 
   notFound: {
-    /** 404 page heading. Original: "Page not found" */
+    /** 404 page heading. */
     title: string;
-    /** 404 page body text. `{path}` is substituted. Original: "No page exists at {path}." */
+    /** 404 page body text. `{path}` is substituted. */
     description: string;
-    /** 404 page button label. Original: "Go home" */
+    /** 404 page button label. */
     goHomeButton: string;
   };
 
   routeError: {
-    /** Generic page-load error heading. Original: "Something went wrong" */
+    /** Generic page-load error heading. */
     title: string;
-    /** Generic page-load error body text. Original: "This page failed to load. Please try again." */
+    /** Generic page-load error body text. */
     description: string;
-    /** Page-load error button label (reloads the page). Original: "Reload page" */
+    /** Page-load error button label (reloads the page). */
     reloadButton: string;
   };
 
   loading: {
-    /** Skeleton page aria-label shown during SPA navigations. Original: "Loading page" */
+    /** Skeleton page aria-label shown during SPA navigations. */
     pageAriaLabel: string;
   };
 
   article: {
-    /** Article header meta line. `{count}` is substituted. Original: "{count} MIN READ" */
+    /** Article header meta line. `{count}` is substituted. */
     readTime: string;
   };
 }

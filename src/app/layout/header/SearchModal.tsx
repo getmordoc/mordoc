@@ -1,3 +1,11 @@
+/*
+ * The search window, with the results of Pagefind.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
@@ -6,13 +14,9 @@ import { useModalDialog } from '../../use-modal-dialog.js';
 import styles from './SearchModal.module.css';
 
 /**
- * Pagefind indexes built pages as directories, so result URLs have a
- * trailing slash (`/foo/`) while Mordoc's own routes never do (`/foo`).
- * Strip it before navigating so location.pathname matches sidenav/breadcrumb
- * config paths exactly. A sub-result's URL may carry a `#fragment` (see
- * bestAnchoredSubResult below) — that has to survive the strip, since it's
- * the whole reason the click lands on the matched section instead of the
- * top of the page.
+ * The URL without the slash at the end that Pagefind gives (`/foo/`), so it
+ * matches the paths of the navigation (`/foo`). A `#fragment` stays: it takes
+ * the reader to the section that matched.
  */
 function normalizePath(url: string): string {
   const hashIndex = url.indexOf('#');
@@ -23,23 +27,12 @@ function normalizePath(url: string): string {
 }
 
 /**
- * Picks the sub-result to link to instead of the bare page.
- *
- * Pagefind always returns at least one sub-result per page, but the first
- * one is frequently just "everything before the first heading" wearing the
- * sub-result shape (no `anchor`, no `#fragment` in its `url`) — linking to
- * that would be no different from linking to the page itself. Only a
- * sub-result with `anchor` set actually starts at a real heading (a guide's
- * section, or — since FieldTree.tsx gives every field row its own heading —
- * an API parameter), so those are the only candidates.
- *
- * Among those, picks the one Pagefind itself scored highest for this query
- * (the sum of its `weighted_locations`' `balanced_score`s) rather than the
- * first by document position, so a page matching in several sections links
- * to the section that actually matched best.
- *
- * Returns undefined when nothing beat the top-of-page bucket, so the caller
- * falls back to the plain page result exactly as before this existed.
+ * The section of a result to link to. Only a sub-result with an `anchor`
+ * starts at a heading, such as a section or, through FieldTree.tsx, an API
+ * field; the first sub-result is often the text before the first heading.
+ * Of those, the one Pagefind scored highest (the sum of its
+ * `balanced_score`s), so the link goes to the section that matched best.
+ * Undefined when there is none; the result then links to the page.
  */
 function bestAnchoredSubResult(
   subResults: PagefindSubResult[] | undefined,
@@ -51,23 +44,16 @@ function bestAnchoredSubResult(
   return anchored.reduce((best, sr) => (score(sr) > score(best) ? sr : best));
 }
 
-// Module-level singleton so the loaded Pagefind instance is reused across
-// open/close cycles. Replaced atomically when the language changes.
+/** One Pagefind for every opening, replaced when the language changes. */
 let pf: PagefindAPI | null = null;
 let pfLoadPromise: Promise<void> | null = null;
 let currentIndexPath: string | null = null;
 
 /**
- * Loads (or switches to) the Pagefind index at `indexPath`.
- *
- * Called from App.tsx on every language change, including the initial mount.
- * Switching languages:
- *   1. Destroys the previous Pagefind instance to release index memory.
- *   2. Resets module state so any in-progress search awaits the new index.
- *   3. Starts fetching the new index manifest in the background.
- *
- * Race-condition guard: if another switch fires before this load completes,
- * the stale `.then()` handler checks `currentIndexPath` and discards itself.
+ * Loads the Pagefind index at `indexPath`, from App.tsx at the start and on
+ * every change of language. It destroys the old one, so a search waits for
+ * the new one, which loads in the background. When the language changes
+ * again first, the old load sees that in `currentIndexPath` and stops.
  */
 export function switchPagefind(indexPath: string): void {
   if (indexPath === currentIndexPath) return;
@@ -101,28 +87,21 @@ interface SearchResult {
   id: string;
   url: string;
   title: string;
-  /** The matched section's own heading text — e.g. a guide's "Rate limits",
-   *  or (per FieldTree.tsx's per-field headings) an API parameter's name —
-   *  shown as a secondary line under `title`. Undefined when the best match
-   *  was the top-of-page bucket rather than a real heading. */
+  /**
+   * The heading of the section that matched, such as "Rate limits" or an API
+   * field's name, as a second line under `title`. Undefined without one.
+   */
   sectionTitle: string | undefined;
   excerpt: string;
 }
 
 /**
- * Full-screen search modal with Pagefind-powered results.
- *
- * Dev mode: shows the input disabled with a "build required" notice, since
- * the Pagefind index only exists after `mordoc build` has run.
- *
- * Production: queries the preloaded Pagefind index on every keystroke
- * (debounced). If the index is still loading when the user types, the
- * component awaits the load promise before running the query.
- *
- * Keyboard navigation: ↑/↓ moves between results, Enter navigates, Esc closes.
- *
- * Result excerpts use dangerouslySetInnerHTML for Pagefind's <mark> highlights.
- * This is safe — the content comes from our own indexed pages, not user input.
+ * The search window. The dev server has no index, which only `mordoc build`
+ * makes, so it shows the field disabled with a notice. The built site
+ * searches on each keystroke, after a short pause, and waits for the index
+ * when it is still loading. ↑ and ↓ move between results, Enter opens one,
+ * Escape closes. The excerpts are set as HTML for Pagefind's `<mark>`, which
+ * is safe: they come from the site's own pages.
  */
 export function SearchModal({ open, onClose }: SearchModalProps) {
   if (!open) return null;
@@ -155,7 +134,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     inputRef.current?.focus();
   }, []);
 
-  // Debounced search — waits 180 ms after the last keystroke
+  // Searches 180 ms after the last keystroke.
   useEffect(() => {
     if (!query.trim() || isDev) {
       setResults([]);
@@ -181,10 +160,9 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             const section = bestAnchoredSubResult(data.sub_results);
             return {
               id: r.id,
-              // The page title always stays primary (see .resultTitle below)
-              // — a bare section/parameter name read on its own would lose
-              // which page it's even on — so only the link target and
-              // excerpt switch to the matched section's.
+              // The page title stays first, because a section's name alone
+              // doesn't say which page it is on; only the link and excerpt
+              // are the section's.
               url: section?.url ?? data.url,
               title: data.meta?.title ?? data.url,
               sectionTitle: section?.title,
@@ -297,7 +275,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
               {result.sectionTitle && (
                 <span className={styles.resultSection}>{result.sectionTitle}</span>
               )}
-              {/* Pagefind wraps matched terms in <mark> — safe to inject as HTML */}
+              {/* Pagefind's <mark> around the found words; safe as HTML. */}
               <span
                 className={styles.resultExcerpt}
                 dangerouslySetInnerHTML={{ __html: result.excerpt }}

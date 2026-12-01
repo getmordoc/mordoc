@@ -1,21 +1,28 @@
+/*
+ * Reads and checks config/site.json, and finds the font files it names.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile, access } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FontConfig, SiteConfig } from '../../types/site.js';
 import type { ResolvedFont, ResolvedFonts } from '../../types/fonts.js';
 
-// Relative path to the site config file within any Mordoc project root.
 const SITE_CONFIG_PATH = join('config', 'site.json');
 
-// Directory a project's custom font files (declared via site.json's "fonts"
-// field) are expected to live in.
+/** The folder of the font files that the "fonts" setting names. */
 const FONT_DIR = join('config', 'assets', 'fonts');
 
 const FONT_SLOTS = ['body', 'code'] as const;
 type FontSlot = (typeof FONT_SLOTS)[number];
 
-// CSS format() hints, keyed by extension — all "-variations" since Mordoc's
-// custom font files are expected to be variable fonts (one file covers the
-// whole weight range).
+/**
+ * The CSS `format()` of each font file type. All are variable fonts, with
+ * every weight in one file.
+ */
 const FONT_FORMAT_BY_EXTENSION: Record<string, string> = {
   woff2: 'woff2-variations',
   woff: 'woff-variations',
@@ -27,19 +34,14 @@ function extensionOf(filename: string): string {
   return idx === -1 ? '' : filename.slice(idx + 1).toLowerCase();
 }
 
-/** Returns the CSS format() hint for a resolved font path, or null if unrecognized. */
+/** The CSS `format()` of a font file, or null for a file type Mordoc doesn't know. */
 export function fontFormat(filePath: string): string | null {
   return FONT_FORMAT_BY_EXTENSION[extensionOf(filePath)] ?? null;
 }
 
-// Fields that must be present and non-empty for a config to be considered valid.
 const REQUIRED_FIELDS: (keyof SiteConfig)[] = ['name', 'description', 'baseUrl', 'defaultLanguage'];
 
-/**
- * Validates the raw parsed JSON from site.json and narrows it to SiteConfig.
- * Throws a descriptive error if any required field is missing or malformed,
- * so the user gets actionable feedback rather than a cryptic runtime crash.
- */
+/** Checks site.json, and throws an error that names what is wrong. */
 function validateSiteConfig(raw: unknown): SiteConfig {
   if (typeof raw !== 'object' || raw === null) {
     throw new Error('site.json must contain a JSON object.');
@@ -53,8 +55,6 @@ function validateSiteConfig(raw: unknown): SiteConfig {
     }
   }
 
-  // Validate baseUrl with the built-in URL parser — it handles all the edge
-  // cases (missing protocol, invalid characters, etc.) so we don't have to.
   const baseUrl = obj.baseUrl as string;
   try {
     new URL(baseUrl);
@@ -62,7 +62,7 @@ function validateSiteConfig(raw: unknown): SiteConfig {
     throw new Error(`site.json: "baseUrl" must be a valid URL. Got: "${baseUrl}"`);
   }
 
-  // A trailing slash on baseUrl would cause double-slashes when paths are appended.
+  // A slash at the end would give two slashes when a path is added.
   if (baseUrl.endsWith('/')) {
     throw new Error(`site.json: "baseUrl" must not end with a trailing slash. Got: "${baseUrl}"`);
   }
@@ -102,7 +102,7 @@ function validateSiteConfig(raw: unknown): SiteConfig {
   return raw as SiteConfig;
 }
 
-/** Validates one slot of site.json's "fonts" field (fonts.body or fonts.code). */
+/** Checks one font of the "fonts" setting: `fonts.body` or `fonts.code`. */
 function validateFontFace(face: unknown, slot: FontSlot): void {
   if (typeof face !== 'object' || face === null || Array.isArray(face)) {
     throw new Error(`site.json: "fonts.${slot}" must be an object.`);
@@ -113,9 +113,8 @@ function validateFontFace(face: unknown, slot: FontSlot): void {
       `site.json: "fonts.${slot}.family" is required and must be a non-empty string.`,
     );
   }
-  // "family" gets interpolated into a generated @font-face/--font-sans CSS
-  // string literal — quote or backslash characters would break that CSS,
-  // so reject them here rather than let a typo produce silently-broken output.
+  // "family" goes into a text in the generated CSS, which a quote or
+  // backslash would break.
   if (/['"\\]/.test(faceObj.family)) {
     throw new Error(
       `site.json: "fonts.${slot}.family" must not contain quote or backslash characters. Got: "${faceObj.family}"`,
@@ -128,14 +127,7 @@ function validateFontFace(face: unknown, slot: FontSlot): void {
   }
 }
 
-/**
- * Reads and validates the site.json config file for a Mordoc project.
- *
- * @param projectRoot - Absolute path to the project's root directory.
- * @returns The validated site configuration object.
- * @throws If the file is missing, unreadable, contains invalid JSON,
- *         or fails field validation.
- */
+/** config/site.json, checked. It throws when the file is missing or wrong. */
 export async function loadSiteConfig(projectRoot: string): Promise<SiteConfig> {
   const filePath = join(projectRoot, SITE_CONFIG_PATH);
 
@@ -163,13 +155,11 @@ export async function loadSiteConfig(projectRoot: string): Promise<SiteConfig> {
 }
 
 /**
- * Resolves one declared font file (e.g. site.json's fonts.body.regular) to
- * an absolute disk path. Unlike config/assets/'s convention-discovered
- * assets (favicon, logo), this is an explicit reference the user wrote —
- * a missing file or unsupported extension is a broken reference, not an
- * absent optional file, so this throws rather than returning null.
+ * The full path of a font file the author names, such as `fonts.body.regular`.
+ * Unlike the favicon and logos, the author named it, so a missing file or a
+ * file type Mordoc doesn't know is an error.
  *
- * @param label - Dotted path for error messages, e.g. "body.regular".
+ * @param label - Where it is named, for the error, such as "body.regular".
  */
 async function resolveFontFile(
   projectRoot: string,
@@ -193,7 +183,7 @@ async function resolveFontFile(
   return filePath;
 }
 
-/** Resolves one slot's declared font face (site.json's fonts.body or fonts.code). */
+/** The files of one font: `fonts.body` or `fonts.code`. */
 async function resolveFontFace(
   projectRoot: string,
   face: FontConfig,
@@ -209,14 +199,9 @@ async function resolveFontFace(
 }
 
 /**
- * Resolves the custom fonts declared in site.json's "fonts" field, one slot
- * per role ("body" for --font-sans, "code" for --font-mono). A slot is
- * null when its declaration is absent — that role falls back to Mordoc's
- * default stack. Whichever "regular"/"italic" files are declared are
- * validated to exist and use a supported format.
- *
- * @param projectRoot - Absolute path to the project's root directory.
- * @param site - Already-loaded, already-validated site config.
+ * The fonts of the "fonts" setting, by role: `body` for `--font-sans`, `code`
+ * for `--font-mono`. A role without a font is null and uses Mordoc's default
+ * font. Each named file must exist and have a known type.
  */
 export async function loadFonts(projectRoot: string, site: SiteConfig): Promise<ResolvedFonts> {
   const fonts = site.fonts;

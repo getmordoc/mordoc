@@ -1,7 +1,13 @@
-/* Topnav lives in the second header row — Header.module.css's .topnavArea
-   owns that row's placement and height (--topnav-area-height); Topnav
-   only styles its own content. Links use height: 100% + a bottom-border
-   indicator for the active state. */
+/*
+ * The styles of the top navigation in the header.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* The top navigation is the header's second row, which .topnavArea in
+   Header.module.css places. The current section has a line under it. */
 :root {
   --topnav-link-padding: 0.75rem;
   --topnav-link-font-size: 0.875rem;
@@ -29,9 +35,8 @@
   transition:
     color 0.15s,
     border-color 0.15s;
-  /* Shift content up by 1px so the bottom border doesn't push layout.
-     This is a fixed optical correction, not derived from
-     --topnav-active-border-width — re-tune by eye if that changes a lot. */
+  /* 1px up, so the line under it doesn't move the text. Set by eye, not
+     from --topnav-active-border-width. */
   margin-bottom: -1px;
 }
 

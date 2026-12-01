@@ -1,47 +1,9 @@
-/**
- * VideoEmbed — embeds a video hosted on YouTube, Vimeo, Loom, or another
- * recognized provider (as opposed to `clip`'s self-hosted file).
+/*
+ * The `videoEmbed` tag: a video on YouTube, Vimeo, Loom or another site.
  *
- * Mounts the provider's real embed iframe immediately — no click-to-load
- * facade, no author-supplied `thumbnail` required for a recognized
- * provider. This is a deliberate trade-off, not an oversight:
- * YouTube/Vimeo/Loom's own embedded players already render a "cover" state
- * — the video's real thumbnail, title, and a play button — the instant
- * their iframe loads, even without `autoplay`. Building a facade on top of
- * that would just be reproducing, by hand and per-author, a thumbnail these
- * providers already give away for free (this component used to require an
- * author-supplied `thumbnail` for exactly that reason — see git history).
- *
- * The cost side of that trade-off: unlike `Clip` (which *does* defer a heavy
- * asset until click, because there's no provider iframe to lean on for a
- * self-hosted file), every `videoEmbed` here now loads its provider's player
- * JS/CSS on page load whether or not a reader ever presses play — measured at
- * ~200KB+ of network transfer per distinct YouTube video. `loading="lazy"`
- * below softens this for below-the-fold embeds (deferred until near-viewport,
- * no click required) but doesn't eliminate it. This mirrors how Mintlify and
- * most other docs tooling embed video, and was chosen over the old
- * click-to-load design specifically to get correct thumbnails/aspect ratios for
- * free — see the `videoEmbed` tag's doc comment in
- * core/content/schema/tags/video-embed.ts for the full trade-off discussion.
- *
- * `aspectRatio` lets an author override the default 16:9 box (e.g. "4 / 3",
- * "9 / 16") — mainly needed for Loom, whose recordings inherit whatever
- * shape the recorder's screen/window was, unlike YouTube/Vimeo which are
- * almost always 16:9.
- *
- * If `src` doesn't resolve to a recognized provider/video ID (see
- * providers.ts), there's no provider iframe to lean on for a cover state —
- * the card falls back to the old thumbnail-or-fallback + play icon facade
- * and links out to `src` in a new tab instead of trying to render a broken
- * iframe. `thumbnail` only matters in this fallback case.
- *
- * The container's box shape follows `aspectRatio` when given; otherwise, in
- * the fallback case, it follows `thumbnail`'s own natural aspect ratio
- * (measured once via the image's `onLoad`, same reasoning as `Clip`); it
- * defaults to 16:9 (set in VideoEmbed.module.css) otherwise.
- *
- * Wired via the `videoEmbed` tag in core/content/schema/tags/video-embed.ts,
- * registered in ArticlePage.tsx's and LandingPage.tsx's components maps.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useState } from 'react';
@@ -57,6 +19,17 @@ interface VideoEmbedProps {
   aspectRatio?: string;
 }
 
+/**
+ * A video on YouTube, Vimeo or Loom, in the provider's own player, which
+ * shows the video's thumbnail, title and play button. Each player loads its
+ * script with the page, about 200 KB for YouTube; `loading="lazy"` waits
+ * until it is near the screen.
+ *
+ * `aspectRatio`, such as "4 / 3", replaces 16:9, mostly for Loom. For a site
+ * Mordoc doesn't know (see providers.ts), it shows a card with the
+ * `thumbnail` that links to the video in a new tab, in the thumbnail's
+ * shape.
+ */
 export function VideoEmbed({ src, thumbnail, title, alt, aspectRatio }: VideoEmbedProps) {
   const [measuredRatio, setMeasuredRatio] = useState<string | undefined>(undefined);
   const embed = resolveVideoEmbed(src);

@@ -1,3 +1,12 @@
+/*
+ * Reads and checks config/navigation/headernav.yaml, the links on the right
+ * side of the header.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
@@ -7,10 +16,7 @@ export const HEADER_CONFIG_PATH = join('config', 'navigation', 'headernav.yaml')
 
 const VALID_VARIANTS: ReadonlySet<string> = new Set(['link', 'primary', 'secondary']);
 
-/**
- * Validates the raw YAML from headernav.yaml and narrows it to `HeaderLinksConfig`.
- * Throws a descriptive error for any malformed entry so authors get actionable feedback.
- */
+/** Checks headernav.yaml, and throws an error that names the wrong item. */
 function validateHeaderLinks(raw: unknown): HeaderLinksConfig {
   if (!Array.isArray(raw)) {
     throw new Error('headernav.yaml: file must contain a YAML array at the top level.');
@@ -47,15 +53,7 @@ function validateHeaderLinks(raw: unknown): HeaderLinksConfig {
   return raw as HeaderLinksConfig;
 }
 
-/**
- * Loads config/navigation/headernav.yaml and returns the validated list of header links.
- * Returns an empty array if the file does not exist — header links are optional.
- *
- * `variant` defaults to 'link' (plain text) when omitted. External paths
- * (http/https) will open in a new tab; internal paths use React Router.
- *
- * @param projectRoot - Absolute path to the project's root directory.
- */
+/** The links of config/navigation/headernav.yaml, checked; empty without the file. */
 export async function loadHeaderLinks(projectRoot: string): Promise<HeaderLinksConfig> {
   const filePath = join(projectRoot, HEADER_CONFIG_PATH);
 

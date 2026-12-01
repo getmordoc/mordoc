@@ -1,14 +1,20 @@
+/*
+ * The Markdoc schema of the `button` tag: a link that looks like a button.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import Markdoc from '@markdoc/markdoc';
 import type { Schema } from '@markdoc/markdoc';
 import { notInsideClickable } from '../../content-validator.js';
 import { contentLinkProblems, preparedContentLink } from '../link-attributes.js';
 
 /**
- * Button tag — styled CTA link, usable in landing pages and content pages.
- *
- * Internal paths use React Router Link; external URLs open in a new tab.
- * Authors use: {% button path="..." %}Label{% /button %}
- * A content link in `path` is checked and written in lowercase.
+ * `{% button path="..." %}Label{% /button %}`, on any page. A link to another
+ * site opens in a new tab. A content link in `path` is checked and written in
+ * lowercase.
  */
 export const button: Schema = {
   inline: undefined,

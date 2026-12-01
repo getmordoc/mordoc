@@ -1,3 +1,11 @@
+/*
+ * Tests the paths of the API pages, and the names they are made of.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

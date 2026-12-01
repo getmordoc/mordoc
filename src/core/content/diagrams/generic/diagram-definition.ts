@@ -1,14 +1,17 @@
+/*
+ * What every diagram type has: a parser and a layout.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Scene } from '../../../../types/scene.js';
 
 /**
- * The contract every diagram type implements. `build-scene.ts` looks a
- * type up by its fence language (e.g. "sequence-diagram") in a plain object
- * literal and calls these two functions in sequence — it never inspects
- * `Ast` itself, just threads `parse()`'s output straight into `computeLayout()`.
- *
- * `Ast` is intentionally each diagram type's own shape (e.g. sequence-diagram's
- * `{ actors, messages }`) — there is no shared AST format across diagram types,
- * only a shared `Scene` output format.
+ * A diagram type. `build-scene.ts` passes what `parse()` gives straight to
+ * `computeLayout()`. Each type has its own `Ast`, such as `{ actors, messages }`
+ * for a sequence diagram; only the `Scene` is shared.
  */
 export interface DiagramDefinition<Ast = unknown> {
   parse(content: string): Ast;

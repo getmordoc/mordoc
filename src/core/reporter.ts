@@ -1,10 +1,15 @@
+/*
+ * Prints the progress of `mordoc dev` and `mordoc build`: a line with a
+ * spinner for each step, and the sizes and times in the summary.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { performance } from 'node:perf_hooks';
 
-/**
- * Not a TTY when stdout is piped or redirected (CI logs, `> file.txt`).
- * Captured once at module load — a process's stream kind doesn't change
- * mid-run.
- */
+/** False when the output goes to a file or a CI log, which shows no spinner. */
 const isTTY = process.stdout.isTTY === true;
 
 const SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
@@ -21,32 +26,24 @@ export function formatElapsed(ms: number): string {
 }
 
 export interface StepHandle {
-  /** Updates the in-progress label. No-op on non-TTY output — see {@link beginStep}. */
+  /** Changes the text of the step; does nothing without a terminal. */
   update(text: string): void;
-  /** Stops the spinner and finalizes the line with a green checkmark and elapsed time. */
+  /** Ends the step with a green checkmark and its time. */
   done(text: string): void;
 }
 
 /**
- * Only one step is ever actually visible at a time — a step that hands off
- * to a nested sub-step (e.g. `runPipeline`'s outer "reading the project"
- * step, immediately superseded by "config & content loaded") is never seen
- * idling by anyone. Tracking the single active spinner here, rather than
- * having every StepHandle own an independent timer, is what lets steps nest
- * without two intervals racing to redraw the same terminal line: starting a
- * new step always stops whatever spinner came before it.
+ * Stops the spinner of the running step. Only one step shows at a time, so a
+ * new step, also one inside another, stops the spinner before it, and two
+ * spinners never draw on the same line.
  */
 let stopActiveSpinner: (() => void) | null = null;
 
 /**
- * Starts an animated progress line for one phase of dev/build output.
- *
- * On a TTY, prints a spinner cycling through `text...` and rewrites the
- * same line on every frame, `update()`, and `done()` via `\r`; `done()`
- * settles it into a green `✓ text (Xms)`. On plain output (CI, piped logs)
- * nothing animates and `update()` is swallowed — only the final `done()`
- * line prints — so a log file gets one line per phase instead of one per
- * spinner frame or intermediate tick.
+ * Starts the line of a step. In a terminal it shows a spinner with `text...`,
+ * and `done()` turns it into a green `✓ text (Xms)`. Without a terminal, such
+ * as in a CI log, only the `done()` line is printed, so a log gets one line
+ * for each step.
  */
 export function beginStep(text: string, options: { indent?: string } = {}): StepHandle {
   const indent = options.indent ?? '';
@@ -76,9 +73,7 @@ export function beginStep(text: string, options: { indent?: string } = {}): Step
     frame = (frame + 1) % SPINNER_FRAMES.length;
     render();
   }, SPINNER_INTERVAL_MS);
-  // Never keep the process alive on this timer alone — every step ends in
-  // done() well before the CLI command exits, but this is the defensive
-  // backstop if one ever doesn't.
+  // A step that never ends must not keep the process running.
   timer.unref();
 
   const stop = () => clearInterval(timer);

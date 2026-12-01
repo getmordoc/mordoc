@@ -1,3 +1,12 @@
+/*
+ * Runs Mordoc's pipeline: reads a site's settings, content and API specs, and
+ * gives the data the build and the dev server use.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { loadSiteConfig, loadFonts } from './config/site-loader.js';
 import { loadLanguageConfig } from './config/language-loader.js';
 import { loadTopnavConfig } from './config/topnav-loader.js';
@@ -23,21 +32,12 @@ import type { MordocData, NavigationConfig, ShellData } from '../types/pipeline.
 import type { OperationView } from '../types/api.js';
 import { beginStep } from './reporter.js';
 
-/**
- * The subset of `core/openapi/index.ts` the pipeline calls, kept local so the
- * import can stay dynamic.
- */
+/** The API module, as a type, so its import can stay dynamic. */
 type ApiModule = typeof import('./openapi/index.js');
 
 /**
- * Loads the API reference module, but only for projects that registered a
- * spec.
- *
- * The existence check is what buys the cost isolation: a project without
- * `config/api.yaml` never imports `core/openapi/`, and so never loads the
- * OpenAPI library behind it. That gets most of the benefit of shipping the
- * feature as a separate package without designing a plugin API against a
- * sample size of one.
+ * Loads the API module, only for a site with `config/api.yaml`. A site
+ * without it never loads the module, or the OpenAPI library it uses.
  */
 async function loadApiModule(projectRoot: string): Promise<ApiModule | null> {
   try {
@@ -49,15 +49,8 @@ async function loadApiModule(projectRoot: string): Promise<ApiModule | null> {
 }
 
 /**
- * Loads the project's navigation configuration.
- *
- * If `config/navigation/topnav.yaml` exists, every sidenav file it
- * references is loaded and the resolved tree is returned. Otherwise the
- * single `config/navigation/sidenav.yaml` is loaded as a site-wide sidenav.
- *
- * Exported separately from `runPipeline` because the Vite plugin's HMR
- * handler will need to re-resolve navigation independently when any nav
- * file changes — without re-reading site.json or re-transforming content.
+ * The navigation: topnav.yaml with its side navigations, or else sidenav.yaml.
+ * The Vite plugin also calls it on its own, when a navigation file changes.
  */
 export async function loadNavigation(projectRoot: string): Promise<NavigationConfig> {
   const topnav = await loadTopnavConfig(projectRoot);
@@ -69,32 +62,22 @@ export async function loadNavigation(projectRoot: string): Promise<NavigationCon
 }
 
 /**
- * Runs the full Mordoc data pipeline for a project.
+ * Runs the pipeline and gives the site's `MordocData`, for the Vite plugin
+ * and the build. In this order:
  *
- * Stages, in order:
- *   1. Load every config file (site, language, navigation, assets).
- *   2. Discover content files and build the route manifest.
- *   3. For projects with `config/api.yaml`: check the names of the APIs, load
- *      and bundle the specs and give each API page its path.
- *   4. Find the paths that two pages, API pages or files in `public` claim,
- *      before any link is checked; the pages that claim one aren't built.
- *      Then prepare the links in the navigation, the header and the footer.
- *   5. Parse each markdown file into frontmatter + Markdoc AST, and transform
- *      it into a renderable tree with TOC.
- *   6. For projects with `config/api.yaml`: parse the enrichment under
- *      `api/enrichment/`, join it with the specs into `OperationView`s, and
- *      resolve `operation:` entries in the navigation. Steps 3 and 6 are
- *      skipped entirely — module never imported — otherwise.
- *   7. Print the problems in the pages and the enrichment files as one
- *      list, and stop when `failOnContentErrors` is set and one of them is
- *      an error. When a stage throws, its error is added to the list and
- *      the run stops after the list.
- *
- * Returns a single, JSON-serializable `MordocData`. This is the canonical
- * hand-off shape consumed by both the Vite plugin (in dev) and the SSG
- * build (in prod). The pipeline itself knows nothing about either —
- * keeping it framework-agnostic means new consumers (a CI checker, a
- * different bundler) can be added without touching this code.
+ *   1. Read the settings: site, languages, navigation, assets and fonts.
+ *   2. Prepare the content pages.
+ *   3. With `config/api.yaml`: check the APIs, load and bundle the specs, and
+ *      give each API page its path.
+ *   4. Find the paths that two pages or files claim, before any link is
+ *      checked; the pages that claim one aren't built. Then prepare the
+ *      links in the navigation, the header and the footer.
+ *   5. Parse and transform each page.
+ *   6. With `config/api.yaml`: read the enrichment files, make the API pages,
+ *      and fill in the `operation` items of the navigation.
+ *   7. Print the problems as one list, and stop when `failOnContentErrors` is
+ *      set and one of them is an error. When a stage throws, its error is
+ *      added to the list, and the run stops after the list.
  *
  * @param projectRoot - Absolute path to the user's project root.
  * @param options.failOnContentErrors - Stop with a `ValidationFailedError`
@@ -199,11 +182,9 @@ async function runStages(
   const transformedContent = transformContent(parsedContent, variables, linkTargets, validator);
   configStep.done('config & content loaded');
 
-  // Runs after navigation and content are both in hand, because it resolves
-  // `operation:` references into routes and warns about operations the nav
-  // leaves out. `navigation` is mutated in place by that pass;
-  // `loadNavigation` itself is untouched and keeps its independent-HMR
-  // contract.
+  // After the navigation and the pages, because it fills in the paths of the
+  // `operation` items, in place, and warns about operations the navigation
+  // leaves out.
   const apiResult =
     api && apis
       ? await api.runApiStages({
@@ -225,7 +206,7 @@ async function runStages(
     const raw = await fs.readFile(path.join(projectRoot, 'config', 'custom-head.html'), 'utf-8');
     customHead = raw.trim() || null;
   } catch {
-    // optional file — absent is the normal case
+    // The file is optional.
   }
 
   return {
@@ -247,19 +228,11 @@ async function runStages(
 }
 
 /**
- * Re-runs the parse + transform stages for a single content entry.
+ * Parses and transforms one page again, for the Vite plugin when a content
+ * file changes, without touching the other pages or the settings.
  *
- * This is the per-file granular update primitive the Vite plugin's
- * `handleHotUpdate` will call when one markdown file changes — it returns
- * a fresh `TransformedPage` for that entry alone, without touching any
- * other page or any config.
- *
- * The wrapping `ContentMap` is synthetic; `parseContent` only iterates
- * `entries`, so a one-element list is sufficient.
- *
- * @param variables - Current variables map from `MordocData.variables`.
- *   Must match what was used in the last full pipeline run so that
- *   `{{ $VAR }}` expressions resolve consistently during HMR.
+ * @param variables - `MordocData.variables`, so the variables are the same as
+ *   in the last full run.
  * @param linkTargets - `MordocData.linkTargets`, so the page's links are
  *   checked against the pages of the last full run.
  * @param report - Collects the problems of the page; the caller prints it.
@@ -277,25 +250,16 @@ export async function reparsePage(
   const validator = new ContentValidator(report);
   const [transformed] = transformContent(parsed, variables, linkTargets, validator);
   if (!transformed) {
-    // parseContent + transformContent both produce one output per input
-    // entry, so this branch should be unreachable. Guarded so a future
-    // refactor can't silently return undefined.
+    // Both give one page for each page they get, so this can't happen.
     throw new Error(`reparsePage produced no result for ${entry.filePath}`);
   }
   return transformed;
 }
 
 /**
- * Builds the route index: every authored page followed by every generated
- * operation page.
- *
- * The two flavors share one list because they share one route table and one
- * per-route lazy-module channel — `kind` is the only thing the shell needs
- * to pick the right component. Sorted by route so the emitted virtual module
- * is stable across builds regardless of discovery order.
- *
- * Exported because the Vite plugin builds the same index for
- * `virtual:mordoc/pages-index` and must not drift from what the SSG renders.
+ * Every page, the content pages and the API pages, sorted by path, so every
+ * build gives the same list. The build and the Vite plugin, for
+ * `virtual:mordoc/pages-index`, both use it.
  */
 export function buildPagesIndex(data: MordocData): PageMeta[] {
   const pages: PageMeta[] = data.pages.map((p) => {
@@ -322,9 +286,7 @@ export function buildPagesIndex(data: MordocData): PageMeta[] {
   return [...pages, ...operations].sort((a, b) => a.routePath.localeCompare(b.routePath));
 }
 
-/** Projects `MordocData` to `ShellData`. Used by `ssg-runner.ts` to build
- * the data passed into `entry-server.tsx`'s `render()`.
- */
+/** The `ShellData` of `MordocData`, for `render()` in `entry-server.tsx`. */
 export function toShellData(data: MordocData): ShellData {
   return {
     site: data.site,
@@ -339,11 +301,10 @@ export function toShellData(data: MordocData): ShellData {
 }
 
 /**
- * Replaces one page in an in-memory `MordocData` after `reparsePage`.
- * Matches by `routePath`, which is always unique: `prepareContentFiles` makes
- * no page of files with the same path.
- * Using filePath would be ambiguous once synthetic fallback entries share the
- * same filePath as the real default-language entry.
+ * Replaces one page in `MordocData` after `reparsePage`. It finds the page by
+ * its `routePath`, which is unique, because `checkDuplicatePaths` builds no
+ * page with a duplicate path. The file path isn't unique: a fallback page has
+ * the file of its default-language page.
  */
 export function replaceTransformedPage(data: MordocData, page: TransformedPage): void {
   const idx = data.pages.findIndex((p) => p.entry.routePath === page.entry.routePath);

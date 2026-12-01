@@ -1,4 +1,12 @@
-/* ── Page shell — mirrors the article-column layout from Content ── */
+/*
+ * The styles of the page for a path without a page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* The page, as wide as an article */
 
 .page {
   display: flex;
@@ -24,7 +32,7 @@
   }
 }
 
-/* ── 404 display number ─────────────────────────────────────── */
+/* The large 404 */
 
 .code404 {
   margin: 0 0 0.5rem;
@@ -37,7 +45,7 @@
   user-select: none;
 }
 
-/* ── Heading + description ──────────────────────────────────── */
+/* Title and text */
 
 .title {
   margin: 0 0 0.75rem;
@@ -55,7 +63,7 @@
   color: var(--color-content-fg);
 }
 
-/* Inline code pill for the path — matches prose inline-code style */
+/* The path, as inline code in an article */
 .path {
   padding: 0.1em 0.375em;
   background: var(--color-surface);

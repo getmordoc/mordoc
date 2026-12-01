@@ -1,49 +1,41 @@
+/*
+ * The example requests and responses of an API page: made from the schema,
+ * taken from the spec, and read from `api/examples/`.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ExampleView, OpenApiDocument } from '../../types/api.js';
 import type { Diagnostics } from './diagnostics.js';
 import { isObject, mergeAllOf, resolveSchema, type Schema } from './schema-walk.js';
 
-/**
- * Turns an example key into a display label: `bank-transfer` → "Bank transfer",
- * `402-declined` → "402 declined".
- */
+/** The key of an example in words: `bank-transfer` becomes "Bank transfer", `402-declined` "402 declined". */
 function humanizeKey(key: string): string {
   const words = key.replace(/[-_.]+/g, ' ').trim();
   if (words === '') return key;
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** Directory holding authored example payloads, relative to the project root. */
+/** The folder of the examples an author writes. */
 export const EXAMPLES_DIR = join('api', 'examples');
 
-/**
- * Example payloads for an operation page: synthesized from the schema,
- * merged with the spec's own named examples, then merged with anything
- * authored under `api/examples/`.
- *
- * Examples are deliberately language-neutral — one set renders for every
- * language. A payload is field names and values from the API's own domain;
- * translating it would produce a request body that does not work.
- */
+// The examples are the same in every language: translating the names and
+// values of a request would give one that doesn't work.
 
-// ---------------------------------------------------------------------------
 // Synthesis
-// ---------------------------------------------------------------------------
 
 /**
- * Builds a representative payload from a schema alone.
+ * A value made from the schema alone, so an API page shows an example even
+ * when nobody wrote one. The schema's own `example`, `examples[0]`, `default`
+ * or first `enum` value comes first; only without those, a placeholder from
+ * `type` and `format`.
  *
- * This is what makes principle 9 hold for the example panel: an operation
- * page shows a payload even when nobody has authored one and the spec
- * carries no `example` of its own. The spec's own hints win wherever they
- * exist — `example`, then `examples[0]`, then `default`, then the first
- * `enum` member — and only a schema offering none of those falls through to
- * a placeholder derived from `type` and `format`.
- *
- * `open` carries the pointers already being expanded so a self-referential
- * schema terminates instead of recursing forever; a repeat visit yields
- * null, which reads as an explicit "nothing further here".
+ * `open` holds the schemas already being made, so a schema that refers to
+ * itself gives null the second time instead of going on forever.
  */
 function synthesize(
   document: OpenApiDocument,
@@ -112,7 +104,7 @@ function synthesize(
   }
 }
 
-/** A plausible string for a schema with no example of its own, guided by `format`. */
+/** A likely text for a schema without an example, by its `format`. */
 function placeholderString(schema: Schema): string {
   switch (schema.format) {
     case 'date-time':
@@ -133,16 +125,14 @@ function placeholderString(schema: Schema): string {
   }
 }
 
-/** Public wrapper — synthesizes a payload for one schema. */
+/** A value made from the schema, for one schema. */
 export function synthesizeExample(document: OpenApiDocument, schema: Schema): unknown {
   return synthesize(document, schema, new Set());
 }
 
-// ---------------------------------------------------------------------------
 // Authored examples
-// ---------------------------------------------------------------------------
 
-/** One example file found on disk. */
+/** An example file in `api/examples/`. */
 interface AuthoredExample {
   kind: 'request' | 'response';
   key: string;
@@ -150,15 +140,10 @@ interface AuthoredExample {
 }
 
 /**
- * Reads `api/examples/<specId>/<operationId>/*.json`.
- *
- * Filenames carry the addressing: `request.<case>.json` for a request case,
- * `response.<status>[-suffix].json` for a response. Folder-per-operation is
- * right here even though it was rejected for descriptions — a full payload
- * is meaningful for exactly one operation, so there is no `$ref` reuse to
- * exploit and no duplication to prevent.
- *
- * Read once and shared across languages, since examples are not translated.
+ * Reads `api/examples/<specId>/<operationId>/*.json`, once for every
+ * language. The file name says what it is: `request.<case>.json` for a
+ * request, `response.<status>[-suffix].json` for a response. An example
+ * belongs to one operation, so each operation has a folder.
  */
 export async function loadAuthoredExamples(
   projectRoot: string,
@@ -173,7 +158,7 @@ export async function loadAuthoredExamples(
     const entries = await readdir(root, { withFileTypes: true });
     operationDirs = entries.filter((e) => e.isDirectory()).map((e) => e.name);
   } catch (err) {
-    // No examples folder at all is the normal case for a new project.
+    // A site without examples has no folder, which is normal.
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
       diagnostics.warn(`Failed to read ${join(EXAMPLES_DIR, specId)}: ${(err as Error).message}`);
     }
@@ -219,20 +204,12 @@ export async function loadAuthoredExamples(
   return byOperation;
 }
 
-// ---------------------------------------------------------------------------
 // Merge
-// ---------------------------------------------------------------------------
 
 /**
- * Pulls the named `examples` (and singular `example`) out of a media-type
- * object.
- *
- * A named example's `key` is its own name ("AmazonPay") — it carries no
- * status of its own, so `status` (when this is a response) is stamped onto
- * every `ExampleView` explicitly rather than folded into `key`. Two
- * different responses can each have an identically-named example, and
- * without `status` as a separate field there would be no way to tell them
- * apart, or to find "every example belonging to this status" at all.
+ * The `examples`, and the one `example`, of a media type. An example's `key`
+ * is its name, such as "AmazonPay", so a response's `status` goes in a field
+ * of its own: two responses can each have an example with the same name.
  */
 function specExamples(
   mediaType: Schema | null,
@@ -262,12 +239,9 @@ function specExamples(
 }
 
 /**
- * Merges spec examples with authored ones, keyed by name — **authored wins
- * on collision**, and a writer can add cases the spec never had, which is
- * most of the value of the folder existing at all.
- *
- * A request side with nothing at all falls back to a synthesized payload so
- * the panel is never empty.
+ * The spec's examples and the author's, by name: the author's example
+ * replaces the spec's one with the same name, and can add new ones. A request
+ * without any example gets one made from its schema.
  */
 export function mergeExamples(
   document: OpenApiDocument,
@@ -276,10 +250,7 @@ export function mergeExamples(
   authored: AuthoredExample[],
 ): ExampleView[] {
   const merged = new Map<string, ExampleView>();
-  // Keyed by status too: a response example's `key` is just its own name, and
-  // two different statuses routinely reuse the same name (an "AmazonPay"
-  // example under both 201 and 402) — without `status` in the map key one
-  // would silently overwrite the other.
+  // By status too: 201 and 402 can each have an "AmazonPay" example.
   const put = (view: ExampleView) =>
     merged.set(`${view.kind}:${view.status ?? ''}:${view.key}`, view);
 
@@ -288,10 +259,9 @@ export function mergeExamples(
     for (const view of specExamples(media, 'response', status)) put(view);
   }
 
-  // Authored examples come next so they win on collision, and so the
-  // synthesis pass below can see them. `response.<status>[-suffix].json`'s
-  // status is the leading digits of the filename key — the same convention
-  // the loader itself documents.
+  // The author's examples next, so they replace the spec's, and the step
+  // below sees them. The status of `response.<status>[-suffix].json` is the
+  // digits at the start of the key.
   for (const example of authored) {
     const status = example.kind === 'response' ? /^(\d+)/.exec(example.key)?.[1] : undefined;
     put({
@@ -303,10 +273,8 @@ export function mergeExamples(
     });
   }
 
-  // Synthesis runs last and only fills genuine gaps. Running it before the
-  // authored merge would leave a generated payload sitting next to the real
-  // one an author wrote — technically a superset, but it presents a made-up
-  // request as a peer of a curated one, which is exactly backwards.
+  // A made-up example comes last, only where there is none, so it never
+  // stands next to one an author wrote.
   const existing = [...merged.values()];
   if (
     requestMedia &&

@@ -1,14 +1,9 @@
-/**
- * ContentLink — SPA-aware link component for Markdoc-rendered prose.
+/*
+ * A link in a page, from `[text](url)` or the `link` tag.
  *
- * Replaces Markdoc's default `<a>` output so that internal route links use
- * React Router's <Link> (client-side navigation, no page reload) while
- * external URLs open in a new tab. Anchor-only links (#heading) are left as
- * plain <a> elements — they are in-page scrolls and do not involve routing.
- *
- * Registered as a custom Markdoc `link` node in
- * core/content/schema/nodes/link.ts and wired into the components map in
- * ArticlePage.tsx and LandingPage.tsx.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { Link } from 'react-router';
@@ -24,6 +19,10 @@ function isExternal(href: string) {
   return href.startsWith('http://') || href.startsWith('https://') || href.startsWith('//');
 }
 
+/**
+ * Opens a page of the site with React Router, without loading it again, and
+ * another site in a new tab. A link to a heading (`#id`) stays a plain `<a>`.
+ */
 export function ContentLink({ href, title, children }: ContentLinkProps) {
   if (href.startsWith('#')) {
     return (

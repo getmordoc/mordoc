@@ -1,6 +1,12 @@
-/* ============================================================
-   SEARCH BAR TOKENS
-   ============================================================ */
+/*
+ * The styles of the search field in the header.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* SEARCH BAR TOKENS */
 :root {
   --search-bar-width: 256px;
   --search-bar-height: 36px;

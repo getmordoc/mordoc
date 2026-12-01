@@ -1,18 +1,24 @@
+/*
+ * Lays out a sequence diagram as a `Scene`: the actors, their lifelines and
+ * activation bars, and the numbered messages.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Scene, Primitive } from '../../../../types/scene.js';
 import type { SequenceDiagramAst } from './parser.js';
 import { theme } from './theme.js';
 
-/** One continuous "busy" window for a single actor, in message-row indices. */
+/** The rows of messages in which an actor's activation bar runs without a break. */
 interface ActivationInterval {
   actorId: string;
   startRow: number;
   endRow: number;
 }
 
-/**
- * Turns a parsed sequence-diagram AST into a flat `Scene`. Runs once, in
- * Node, at Markdoc transform time — see `build-scene.ts`.
- */
+/** Lays out a parsed sequence diagram as a `Scene`, in the build. */
 export function computeLayout(ast: SequenceDiagramAst): Scene {
   const { actors, messages } = ast;
 
@@ -20,19 +26,14 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
   const columnX = (i: number) => theme.marginX + i * theme.columnWidth;
 
   const width = theme.marginX * 2 + Math.max(0, actors.length - 1) * theme.columnWidth;
-  // The header grows with the actor name that has the most lines (author-
-  // controlled via literal `\n` in `as "<label>"`), so a second line never
-  // overlaps the first message. `headerHeight` stays the minimum, which keeps
-  // diagrams without `\n` in an actor name unchanged.
+  // The header grows with the actor name with the most lines, so a second
+  // line never covers the first message. `headerHeight` is the least.
   const maxActorLines = Math.max(1, ...actors.map((actor) => actor.lines.length));
   const lifelineTop = theme.headerHeight + (maxActorLines - 1) * theme.labelLineHeight;
 
-  // Each row's height grows with how many lines its label breaks into
-  // (author-controlled via literal `\n` in the message text — see
-  // parser.ts): a 3-line label needs more room than a 1-line one. `rowExtra`
-  // is the extra height a row needs beyond the single-line default, and it's
-  // added *above* the arrow (where the label sits), so the gap below each
-  // arrow stays a constant `stepHeight / 2` no matter how long its label is.
+  // A row grows with the lines of its label. The extra height (`rowExtra`)
+  // goes above the arrow, where the label is, so the space under each arrow
+  // stays `stepHeight / 2`.
   const rowExtra = messages.map((m) => Math.max(0, m.lines.length - 1) * theme.labelLineHeight);
   const rowHeights = rowExtra.map((extra) => theme.stepHeight + extra);
   const rowTops: number[] = [];
@@ -48,9 +49,8 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
   const height = lifelineTop + theme.topPadding + totalMessagesHeight + theme.bottomPadding;
   const lifelineBottom = height;
 
-  // The vertical center of the arrow for a given message row — pushed down
-  // within its own row band by that row's `rowExtra` so wrapped label lines
-  // have room to stack above it.
+  // The height of a row's arrow, lowered by the row's `rowExtra`, so the lines
+  // of its label fit above it.
   const messageY = (row: number) =>
     lifelineTop + theme.topPadding + rowTops[row] + theme.stepHeight / 2 + rowExtra[row];
 
@@ -62,7 +62,7 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
 
   const primitives: Primitive[] = [];
 
-  // ── Actor headers (icon + label) and their lifelines ─────────────────────
+  // Actor headers (icon + label) and their lifelines
   actors.forEach((actor, i) => {
     const x = columnX(i);
 
@@ -104,18 +104,18 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
     });
   });
 
-  // ── Activation bars — drawn after lifelines, before arrows, so arrows sit
-  //    visually on top of / flush against the bar edges they connect to ────
+  // Activation bars: after the lifelines and before the arrows, so the
+  //    arrows lie on top of the bars
   for (const interval of activationIntervals) {
     const i = actorIndex.get(interval.actorId);
-    if (i === undefined) continue; // unreachable given how intervals are built, but keeps this defensive
+    // Every interval's actor has a column; this only tells TypeScript so.
+    if (i === undefined) continue;
     const x = columnX(i);
     const color = theme.activationColors[i % theme.activationColors.length];
 
-    // A self-message loop has its own vertical extent (± selfLoopHalfHeight
-    // around its row's y) instead of being a flat line at that y, so a
-    // segment boundary landing on one needs extra clearance to keep the same
-    // effective activationPadding gap beyond the shape actually drawn there.
+    // A self-message loop is `selfLoopHalfHeight` high above and below its
+    // row, so a bar that starts or ends at one runs that much further, to keep
+    // the same `activationPadding` beyond the loop.
     const startMessage = messages[interval.startRow];
     const endMessage = messages[interval.endRow];
     const topExtra = startMessage.from === startMessage.to ? theme.selfLoopHalfHeight : 0;
@@ -134,20 +134,15 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
     });
   }
 
-  // ── Messages: numbered arrows + labels ─────────────────────────────────────
+  // Messages: numbered arrows + labels
   messages.forEach((message, row) => {
     const y = messageY(row);
     const marker = `${row + 1}.`;
 
     if (message.from === message.to) {
-      // Self-loops always run rightward out of the lifeline, so — like the
-      // "from" side of a rightward cross-actor arrow — they start at the
-      // activation bar's right edge (not the bare lifeline center) when the
-      // actor is active at this row.
-      //
-      // These labels are left-anchored (not centered — see the cross-actor
-      // branch below for why that distinction matters), so folding the step
-      // number into the first line reads fine as-is; no `leadMarker` needed.
+      // A self-message loop goes out to the right, so it starts at the right
+      // edge of the actor's activation bar, when there is one. Its label is
+      // left-aligned, so the step number can stay in its first line.
       const selfActive = isActiveAt(message.from, row);
       const selfX =
         columnX(columnOf(actorIndex, message.from)) + (selfActive ? theme.activationWidth / 2 : 0);
@@ -162,9 +157,8 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
     const toX = columnX(toI);
     const direction = toX > fromX ? 1 : -1;
 
-    // Arrows start/end at the edge of an activation bar (rather than the raw
-    // lifeline center) when the actor on that end is active at this row —
-    // this is what makes arrows visually "plug into" the colored bars.
+    // An arrow starts and ends at the edge of an activation bar, when its
+    // actor has one in this row, so it joins the bar.
     const fromActive = isActiveAt(message.from, row);
     const toActive = isActiveAt(message.to, row);
     const x1 = fromX + (fromActive ? direction * (theme.activationWidth / 2) : 0);
@@ -184,10 +178,8 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
       arrowheadWidth: theme.arrowheadWidth,
     });
 
-    // The label block sits just above the arrow, growing upward for
-    // additional wrapped lines so its bottom line always sits a fixed
-    // `labelArrowGap` above the arrow — same placement as the single-line
-    // case when there's only one line.
+    // The label sits above the arrow and grows upward, so its last line is
+    // always `labelArrowGap` above the arrow.
     const labelTopY =
       y - theme.labelArrowGap - Math.max(0, message.lines.length - 1) * theme.labelLineHeight;
     primitives.push({
@@ -195,11 +187,8 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
       x: (fromX + toX) / 2,
       y: labelTopY,
       lines: message.lines,
-      // Passed as `leadMarker` (see scene.ts) rather than folded into
-      // `lines[0]`: this block is anchor: 'middle', where each line centers
-      // independently on `x` — baking "N. " into line 0 would widen just
-      // that line and skew its centering, instead of the number hanging to
-      // the left like a list bullet in front of an evenly centered block.
+      // The step number is a `leadMarker`, not part of `lines[0]`: each line
+      // is centered, and the number would push only the first line aside.
       leadMarker: marker,
       fill: theme.labelColor,
       fontSize: theme.labelFontSize,
@@ -217,18 +206,13 @@ export function computeLayout(ast: SequenceDiagramAst): Scene {
   return { width, height, primitives };
 }
 
-/**
- * A self-message (an actor calling itself) is drawn as a small bracket-shaped
- * loop out from and back to its own lifeline, with the label to its right.
- */
+/** A message from an actor to itself: a loop out of its lifeline and back, with the label on its right. */
 function selfMessagePrimitives(x: number, y: number, labelLines: string[]): Primitive[] {
   const top = y - theme.selfLoopHalfHeight;
   const bottom = y + theme.selfLoopHalfHeight;
   const out = x + theme.selfLoopWidth;
 
-  // The label block is vertically centered against the loop — same
-  // single-line baseline as before when there's only one line, growing
-  // evenly up/down for additional wrapped lines.
+  // The label is centered on the loop, and grows up and down with its lines.
   const labelTopY = y + 4 - ((labelLines.length - 1) * theme.labelLineHeight) / 2;
 
   return [
@@ -273,19 +257,6 @@ function selfMessagePrimitives(x: number, y: number, labelLines: string[]): Prim
   ];
 }
 
-/**
- * Figures out each actor's activation bar(s) from plain message geometry —
- * arrow style (solid/dashed) plays no part in this; it only affects how the
- * arrow line itself is drawn.
- *
- * An actor's bar spans from its first to its last touch row (a row where
- * it's the `from` or `to` of a message), staying continuous through any row
- * that doesn't involve it — *unless* that row is a message between two
- * other actors whose columns straddle this actor's column. Such a message
- * visually crosses this actor's lifeline, so the bar breaks there and
- * resumes at the actor's next touch row. Leftmost/rightmost actors can
- * never be straddled, so they always get a single unbroken bar.
- */
 /** The column of an actor; the parser declares every actor a message uses. */
 function columnOf(actorIndex: Map<string, number>, actorId: string): number {
   const column = actorIndex.get(actorId);
@@ -293,6 +264,15 @@ function columnOf(actorIndex: Map<string, number>, actorId: string): number {
   return column;
 }
 
+/**
+ * The activation bars of each actor, from where the messages are; solid or
+ * dashed arrows make no difference.
+ *
+ * An actor's bar runs from its first to its last message, also through rows
+ * without it, but it breaks at a message between two other actors that
+ * crosses its lifeline. The actors on the far left and right are never
+ * crossed, so they have one bar.
+ */
 function computeActivationIntervals(
   messages: SequenceDiagramAst['messages'],
   actorIndex: Map<string, number>,

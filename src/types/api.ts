@@ -1,60 +1,47 @@
-import type { RenderableTreeNode } from '@markdoc/markdoc';
-
-/**
- * Types for the API reference feature.
+/*
+ * The types of the API pages: what the build reads from config/api.yaml, the
+ * specs and the enrichment files, and the pages it sends to the browser.
  *
- * Two families live here:
- *   - Build-time shapes (`ApiRegistry`, `ResolvedSpec`, `EnrichmentEntry`,
- *     `ParsedEnrichment`) — consumed only by `src/core/openapi/` on the Node
- *     side.
- *   - Ship-time shapes (`FieldView`, `OperationView`) — the flat,
- *     JSON-serializable payload that reaches the browser.
- *
- * The split mirrors the diagram precedent: the OpenAPI document and every
- * walker that reasons about it stay on the build side, and only their
- * flattened output crosses into the bundle. Nothing in the ship-time half
- * references an OpenAPI type, so the client never needs the spec library.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
-// ---------------------------------------------------------------------------
+import type { RenderableTreeNode } from '@markdoc/markdoc';
+
+// The build reads the specs with these types in src/core/openapi/. Only the
+// page types at the end (`FieldView`, `OperationView`, …) reach the browser.
+// They name no OpenAPI type, so the browser doesn't need the spec library.
+
 // Registry — config/api.yaml
-// ---------------------------------------------------------------------------
 
 /** One API declared in `config/api.yaml`. */
 export interface ApiRegistryEntry {
   /**
-   * Handle for this API. Names its examples and enrichment folders
-   * (`api/examples/<id>/`, `api/enrichment/<id>/`) and scopes enrichment
-   * targets when a project registers more than one spec. Required to be
-   * path-safe (see validation), which is also what makes it a safe default
-   * route segment.
+   * The name of the API. It names its folders `api/examples/<id>/` and
+   * `api/enrichment/<id>/`, and is the default part of its pages' paths, so
+   * it may only have characters that fit in a path.
    */
   id: string;
-  /** Filename under `api/specs/` (e.g. "payments.yaml"). */
+  /** The spec file in `api/specs/`, such as "payments.yaml". */
   spec: string;
   /**
-   * URL prefix for this API's generated operation pages. Optional —
-   * defaults to `/api/<id>`, which needs no config since `id` is already
-   * required and already path-safe. Set it explicitly to mount operations
-   * at the site root (`"/"`, the dedicated-API-repo shape) or to fit a
-   * different URL taxonomy (`"reference/payments"`).
+   * The path in front of the API's pages, `/api/<id>` by default. Set it to
+   * put the pages elsewhere, such as at the start of the site (`"/"`) or at
+   * `"reference/payments"`.
    */
   routePrefix?: string;
 }
 
 /**
- * The parsed `config/api.yaml`.
- *
- * The file accepts two shapes. A bare YAML array is the shorthand and the
- * common case:
+ * `config/api.yaml`. Mostly a list:
  *
  * ```yaml
  * - id: payments
  *   spec: payments.yaml
  * ```
  *
- * An object form exists solely to carry `strict`, which has nowhere to sit
- * on an array:
+ * Or an object, to also set `strict`:
  *
  * ```yaml
  * strict: true
@@ -64,25 +51,17 @@ export interface ApiRegistryEntry {
  * ```
  */
 export interface ApiRegistry {
-  /**
-   * When true, every warning in the "warn and skip" class is escalated to a
-   * build error — the CI gate for teams that want one. Never downgrades a
-   * hard failure. Default false (permissive).
-   */
+  /** True makes every warning about the API pages an error that stops the build. False by default. */
   strict: boolean;
   entries: ApiRegistryEntry[];
 }
 
-// ---------------------------------------------------------------------------
 // Stage A — loaded specs
-// ---------------------------------------------------------------------------
 
 /**
- * A minimally-typed OpenAPI document. Deliberately not a full OpenAPI type:
- * the walker treats the document as plain data and reads only the keys it
- * understands, so importing a large third-party type here would buy
- * precision the code never uses and couple every downstream module to the
- * spec library's release cadence.
+ * An OpenAPI document as plain data. Mordoc reads only the keys it knows, so
+ * a full OpenAPI type would add nothing, and would tie the code to the spec
+ * library's types.
  */
 export type OpenApiDocument = Record<string, unknown>;
 
@@ -100,45 +79,34 @@ export interface ApiPage {
   operationId: string;
 }
 
-/** One registry entry after its spec has been loaded, validated and bundled. */
+/** An API from `config/api.yaml`, with its spec loaded, checked and bundled. */
 export interface ResolvedSpec {
   id: string;
-  /**
-   * The registry entry's `routePrefix` if set, else `/api/<id>`, in
-   * lowercase. See
-   * `apiRoutePrefix` in `api-paths.ts`.
-   */
+  /** `routePrefix`, or else `/api/<id>`, in lowercase, from `apiRoutePrefix` in `api-paths.ts`. */
   routePrefix: string;
-  /** Absolute path of the spec file, for the problems in it. */
+  /** The full path of the spec file, for the problems in it. */
   filePath: string;
   /** The spec file as the author sees it in a message, such as `api/specs/shop.yaml`. */
   shownPath: string;
   /**
-   * The bundled document — external file `$ref`s inlined, internal
-   * `#/components/...` pointers left intact.
+   * The bundled spec: `$ref`s to other files are filled in, and `$ref`s
+   * within the spec (`#/components/...`) stay.
    *
-   * Bundled rather than dereferenced on purpose. Dereferencing erases the
-   * component name that `FieldView.schemaRef` needs for the type link, and
-   * turns any recursive schema into a circular object graph that cannot be
-   * JSON-serialized. Internal pointers are followed by the field walker,
-   * which knows how to stop at a cycle.
+   * Filling those in too would lose the schema names that `FieldView.schemaRef`
+   * links to, and would make a recursive schema loop forever. The code that
+   * reads the fields follows them, and stops at a loop.
    */
   document: OpenApiDocument;
 }
 
-// ---------------------------------------------------------------------------
 // Stage B — enrichment discovery
-// ---------------------------------------------------------------------------
 
 /** Which kind of spec object an enrichment file attaches to. */
 export type EnrichmentKind = 'operation' | 'schema';
 
-/**
- * One discovered enrichment file under `api/enrichment/<specId>/`. Written
- * once, in English — see `src/core/openapi/enrichment-loader.ts`.
- */
+/** An enrichment file in `api/enrichment/<specId>/`. It is written once, in English. */
 export interface EnrichmentEntry {
-  /** Registry id of the API this file enriches. */
+  /** The id of the API the file adds to. */
   specId: string;
   /** From the folder: `operations/` or `schemas/`. */
   kind: EnrichmentKind;
@@ -147,16 +115,12 @@ export interface EnrichmentEntry {
   filePath: string;
 }
 
-// ---------------------------------------------------------------------------
 // Stage C — parsed enrichment
-// ---------------------------------------------------------------------------
 
 /**
- * An authored badge: either the reserved `conditional` keyword, or any other
- * free text, rendered verbatim as an inline-code chip.
- *
- * `deprecated` is deliberately not authored — it is derived from the spec's
- * own `deprecated: true`.
+ * A badge an author adds to a field: `conditional`, or any other text, shown
+ * as written. There is no `deprecated` badge: that comes from the spec's
+ * `deprecated: true`.
  */
 export type Badge = string;
 
@@ -174,14 +138,14 @@ export interface EnrichmentField {
   /** Which namespace this entry addresses. */
   scope: ParamsScope;
   /**
-   * 'append' adds an endpoint-scoped note under the shared description;
-   * 'replace' overrides it outright. Set on the containing block, not per
-   * entry. Meaningless for schema files, which always replace.
+   * `append` adds a note for this operation under the description; `replace`
+   * replaces the description. It is set on the `{% params %}` block. A schema
+   * file always replaces.
    */
   mode: 'append' | 'replace';
-  /** Authored badge from the heading annotation, if any. */
+  /** The badge on the heading, if any. */
   badge: Badge | null;
-  /** The entry's body as a renderable tree — full Markdoc, same as guides. */
+  /** The text under the heading, in Markdoc like any page. */
   body: RenderableTreeNode | null;
 }
 
@@ -192,23 +156,20 @@ export interface ParsedEnrichment {
   target: string;
   filePath: string;
   /**
-   * Everything outside any `{% params %}` block. For an operation file this
-   * is the operation's intro prose, which has the same scope as the spec's
-   * `description` and therefore replaces it. Always null for schema files,
-   * where every heading is a field by definition.
+   * The text outside the `{% params %}` blocks: the introduction of an
+   * operation, which replaces the spec's `description`. Always null for a
+   * schema file, where every heading is a field.
    */
   narrative: RenderableTreeNode | null;
   fields: EnrichmentField[];
 }
 
-// ---------------------------------------------------------------------------
 // Stage D — the shipped view
-// ---------------------------------------------------------------------------
 
-/** Where a field's description text came from — makes the layering debuggable. */
+/** Where the description of a field comes from. */
 export type DescriptionSource = 'spec' | 'schema-doc';
 
-/** One row in the rendered field tree. */
+/** A field in the list of fields on an API page. */
 export interface FieldView {
   /** The name the spec gives it: "card_token", "Idempotency-Key". */
   name: string;
@@ -216,71 +177,59 @@ export interface FieldView {
   path: string;
   /** Rendered type: "string", "object", "array of objects". */
   type: string;
-  /** Component schema name behind this field, when it is a `$ref`. Drives the type link. */
+  /** The name of the schema behind the field, when it is a `$ref`. Its type links to it. */
   schemaRef?: string;
   required: boolean;
   /**
-   * Derived condition for a structurally-conditional field, as a bare
-   * clause ("payment_method is card"). The UI renders it as
-   * "Required when payment_method is card". Derived from `if`/`then` and
-   * `dependentRequired` — never authored.
+   * When the field is required, such as "payment_method is card", shown as
+   * "Required when payment_method is card". It comes from the spec's
+   * `if`/`then` and `dependentRequired`.
    */
   requiredWhen?: string;
   enum?: string[];
   format?: string;
   default?: unknown;
   deprecated?: boolean;
-  /** Authored in enrichment; `conditional` or free text; usually empty. */
+  /** From the enrichment files; usually empty. */
   badges: Badge[];
   description: RenderableTreeNode | null;
   descriptionSource: DescriptionSource;
   /**
-   * Endpoint-scoped addendum from an operation file. Only ever non-null when
-   * it should render — a schema-level `mode="replace"` override clears this
-   * to null rather than leaving a stale note behind, so its presence alone
-   * is the signal to render it (see `applyEntry` in `build-operation-views.ts`).
+   * A note for this operation, from its enrichment file. A schema file that
+   * replaces the description clears it, so a note is shown whenever it is set.
    */
   note: RenderableTreeNode | null;
   children: FieldView[];
   /** `oneOf` / `anyOf` alternatives. */
   variants?: { label: string; fields: FieldView[] }[];
   /**
-   * Set when this field re-enters a schema already open further up the
-   * tree. The value is the ancestor's `path`; the UI renders a link back to
-   * it instead of expanding, which is what stops a self-referential schema
-   * from producing an infinite field tree.
+   * Set when the field's schema is already open higher up: the `path` of that
+   * field. The page links back to it instead of opening the schema again, so a
+   * schema that refers to itself doesn't go on forever.
    */
   recursiveRef?: string;
 }
 
-/** One rendered example or sample payload. */
+/** An example request or response. */
 export interface ExampleView {
   kind: 'request' | 'response';
   /**
-   * Case name for a request ("card"); the example's own name for a response
-   * ("AmazonPay"), or the bare status when it came from the spec's singular
-   * `example` or was synthesized. Unique only in combination with `status`
-   * for a response — two different statuses can each have their own
-   * same-named example (e.g. an "AmazonPay" example under both 201 and 402).
+   * The name of the example, such as "card" or "AmazonPay", or the status when
+   * the spec has one `example`, or Mordoc made the example. A response's key is
+   * unique only with its `status`: 201 and 402 can each have an "AmazonPay".
    */
   key: string;
-  /** Humanized key: "bank-transfer" → "Bank transfer". */
+  /** The key in words: "bank-transfer" becomes "Bank transfer". */
   label: string;
-  /**
-   * The status this example belongs to. Set only for `kind: 'response'` —
-   * this, not `key`, is what associates an example with its response, since
-   * a named example's `key` is its own name and carries no status of its own.
-   */
+  /** The status of the response the example belongs to. Only for a response. */
   status?: string;
   json: unknown;
 }
 
 /**
- * Request-side parameters, grouped by OpenAPI `in` location. Shipped this way
- * — instead of one flat list — so the UI can render "Header" / "Path" /
- * "Query" / "Cookie" as their own labelled groups under "Request" rather than
- * dumping every location under one undifferentiated "Parameters" heading. A
- * location nobody declared is simply an empty array.
+ * The parameters of a request by their place (`in`), so the page shows Path,
+ * Query, Header and Cookie as groups of their own. A place without parameters
+ * is empty.
  */
 export interface ParameterGroups {
   path: FieldView[];
@@ -290,45 +239,38 @@ export interface ParameterGroups {
 }
 
 /**
- * One operation page, fully resolved. One per operation × language: the
- * content is the same English in every language, but each language gets
- * its own page so the reader stays inside their own language's shell.
+ * An API page. Each operation has a page in each language: the text is the
+ * same English, but the reader stays in the navigation of their language.
  */
 export interface OperationView {
   operationId: string;
-  /** Uppercased for display: "POST". */
+  /** In capitals, such as "POST". */
   method: string;
   /**
-   * The spec path template: "/payments/{id}". For a webhook (`isWebhook`
-   * true) this is instead the `webhooks` map key — a name, not a callable
-   * URL, e.g. "payment.captured".
+   * The path in the spec, such as "/payments/{id}". For a webhook, its name in
+   * `webhooks`, such as "payment.captured".
    */
   path: string;
-  /** Language-prefixed route this page is served at. */
+  /** The path of the page, with the language in front. */
   routePath: string;
   language: string;
   /**
-   * True for every non-default language. These pages repeat the
-   * default-language page's content, so they are fallbacks exactly like an
-   * untranslated guide: canonical points at the default-language URL and
-   * they stay out of the sitemap.
+   * True in every language but the default one. Like a page without a
+   * translation, its canonical URL is the default language's page, and it
+   * stays out of the sitemap.
    */
   isFallback?: boolean;
-  /** Registry id of the owning spec. */
+  /** The id of the page's API. */
   specId: string;
   /**
-   * True when this came from the spec's top-level `webhooks` map (OpenAPI
-   * 3.1) rather than `paths` — the API delivers this to the integrator's
-   * own endpoint, instead of the integrator calling it. Everything else
-   * about the page works identically: same routing, same enrichment
-   * targeting, same `operation:` nav reference. The only other effect is on
-   * `samples`, which is always `[]` for a webhook — there is nothing to
-   * curl.
+   * True for an operation from the spec's `webhooks` (OpenAPI 3.1): the API
+   * calls the reader's endpoint, not the other way round. The page works the
+   * same, but has no code samples.
    */
   isWebhook?: boolean;
-  /** The spec's `summary` — page title and nav label fallback. */
+  /** The spec's `summary`: the title of the page, and its label in the navigation without one. */
   summary: string;
-  /** Enrichment narrative if present, else the spec's `description`, as a renderable tree. */
+  /** The introduction from the enrichment file, or else the spec's `description`. */
   narrative: RenderableTreeNode | null;
   deprecated?: boolean;
   parameters: ParameterGroups;
@@ -341,12 +283,10 @@ export interface OperationView {
   }[];
   examples: ExampleView[];
   /**
-   * One code sample per language × request example — a curl invocation
-   * varies by which request example is selected (its body is `-d`'s
-   * payload), so there is no single canonical sample once more than one
-   * request example exists. `forExample` is a request `ExampleView.key`,
-   * or `''` when the operation has no request examples at all (a bodyless
-   * GET, say) — there is exactly one sample per language in that case.
+   * A code sample for each language and request example, because a sample
+   * sends the body of its example. `forExample` is the request example's
+   * `key`, or `''` for an operation without request examples, which has one
+   * sample per language.
    */
   samples: { language: string; label: string; forExample: string; code: string }[];
 }

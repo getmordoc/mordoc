@@ -1,3 +1,12 @@
+/*
+ * The fields of an API page, with their types, rules and descriptions, which
+ * open and close.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import React from 'react';
 import Markdoc from '@markdoc/markdoc';
 import type { RenderableTreeNode } from '@markdoc/markdoc';
@@ -5,26 +14,12 @@ import { contentComponents } from '../components/component-map.js';
 import type { Badge, FieldView } from '../../types/api.js';
 import styles from './FieldTree.module.css';
 
-/**
- * The recursive field list.
- *
- * Two rendering modes meet in this component and both have to work. The
- * rows themselves are data-driven from `FieldView[]` — names, types,
- * required-ness, enums and derived conditions all come off the spec as
- * plain values. But every `description` and `note` is a `RenderableTreeNode`
- * and is rendered through the same component map guides use, so a
- * `{% callout %}` written inside a field description behaves exactly as it
- * would in an article.
- */
-
 interface FieldTreeProps {
   fields: FieldView[];
   /**
-   * Prefix for DOM anchor ids. Empty for request-side fields, so a deep link
-   * reads `#billing_address.country` as §10 specifies. Response fields are
-   * prefixed by status, because the same field path routinely appears in
-   * both a request and a response and duplicate DOM ids would make the
-   * deep link land on whichever came first.
+   * The start of the anchor ids: empty for a request, so a link reads
+   * `#billing_address.country`, and the status for a response, which often
+   * has the same fields as the request.
    */
   anchorPrefix: string;
   expanded: Set<string>;
@@ -32,6 +27,11 @@ interface FieldTreeProps {
   depth?: number;
 }
 
+/**
+ * A list of fields, with their fields inside them. The name, type, rules and
+ * values come from the spec as plain data; a `description` or `note` is
+ * rendered with the components of a page, so a `{% callout %}` in it works.
+ */
 export function FieldTree({ fields, anchorPrefix, expanded, onToggle, depth = 0 }: FieldTreeProps) {
   if (fields.length === 0) return null;
   return (
@@ -57,22 +57,18 @@ function renderTree(tree: RenderableTreeNode | null): React.ReactNode {
 }
 
 /**
- * Invisible (font-size: 0) space — see the comment above `.type` in `Field`
- * for why this exists. A real text node, so it survives into whatever reads
- * the page's plain text (Pagefind, a screen reader), but zero-width so it
- * adds nothing on top of the row's own flex `gap`.
+ * A space without width (font-size: 0), so Pagefind and screen readers see
+ * the words of a row apart, without changing its `gap`; see `.type` in
+ * `Field`.
  */
 function Sep() {
   return <span className={styles.sep}> </span>;
 }
 
-/**
- * `conditional` is the reserved keyword and keeps its dedicated uppercase
- * style. Any other badge is free text, shown verbatim as an inline-code chip.
- */
+/** A badge: `conditional` in its own capitals style, any other text as inline code. */
 function BadgeChip({ badge }: { badge: Badge }) {
-  // Keep in sync with CONDITIONAL_BADGE in src/core/openapi/badges.ts (not
-  // shipped in the npm package).
+  // The same as CONDITIONAL_BADGE in src/core/openapi/badges.ts: src/app
+  // imports no code from src/core.
   if (badge === 'conditional') {
     return (
       <span className={`${styles.badge} ${styles.badge_conditional}`}>
@@ -89,13 +85,7 @@ function BadgeChip({ badge }: { badge: Badge }) {
   );
 }
 
-/**
- * Link glyph for the per-field "copy link" affordance — same artwork as the
- * guide heading anchor icon (Heading.tsx) for visual consistency across the
- * app, duplicated locally rather than imported: this file already owns its
- * own small icon components (Plus/Minus below) and the two call sites live
- * in unrelated route trees (guides vs. API docs).
- */
+/** The link icon that copies a field's URL, the same as the one of Heading.tsx. */
 function LinkIcon() {
   return (
     <svg
@@ -115,7 +105,7 @@ function LinkIcon() {
   );
 }
 
-/** Plus/Minus glyphs for the disclosure button — inline rather than a dependency, since no icon library is installed. */
+/** The plus and minus of the button that opens and closes a field. */
 function PlusIcon() {
   return (
     <svg
@@ -160,7 +150,7 @@ interface FieldProps {
   depth: number;
 }
 
-/** "1 property" / "4 properties" / "2 options" — the expand control's label. */
+/** The label of the open button, such as "1 property", "4 properties" or "2 options". */
 function childCountLabel(field: FieldView, hasVariants: boolean): string {
   if (hasVariants) {
     const count = field.variants?.length ?? 0;
@@ -174,17 +164,12 @@ function Field({ field, anchorPrefix, expanded, onToggle, depth }: FieldProps) {
   const anchorId = `${anchorPrefix}${field.path}`;
   const hasVariants = (field.variants?.length ?? 0) > 0;
   const hasChildren = field.children.length > 0 || hasVariants;
-  // Root rows are always rendered by `FieldTree` regardless of `isOpen` — this
-  // only governs *this* field's own children, so every nested level starts
-  // collapsed and only a click (or a deep link's ancestor chain) opens one.
+  // `isOpen` is about this field's own fields, which start closed until a
+  // click or a link to one of them opens them.
   const isOpen = expanded.has(anchorId);
   const [linkCopied, setLinkCopied] = React.useState(false);
 
-  // Mirrors Heading.tsx's click handler (same three effects: smooth-scroll,
-  // push the hash without a full navigation, copy the resulting URL) rather
-  // than importing it — that component lives under content/heading, owned by
-  // guides, and pulling API docs' interaction logic from it would couple two
-  // otherwise-independent route trees for a dozen lines of duplication.
+  // Like Heading.tsx: scrolls, puts the field in the URL, and copies it.
   function handleCopyLink(e: React.MouseEvent<HTMLAnchorElement>) {
     e.preventDefault();
     document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -198,45 +183,25 @@ function Field({ field, anchorPrefix, expanded, onToggle, depth }: FieldProps) {
 
   return (
     <div className={styles.field}>
-      {/* A real heading, not just a styled <div> — carries the anchor id so
-          Pagefind can offer this exact field as a search "sub-result" (it
-          only ever anchors sub-results to h1-h6 elements, never to an
-          arbitrary id). One fixed level for every field regardless of
-          nesting depth: Pagefind doesn't use heading level for anchoring,
-          and a fixed level means a deeply-nested schema never runs out of
-          h1-h6 — it just sits under each subsection's own h3 (see
-          Operation.module.css .subsectionTitle). `.row` in
-          FieldTree.module.css resets the browser's default h4 margin/weight
-          so this renders identically to the plain row it replaces. */}
+      {/* A heading with the anchor id, because Pagefind only links a result
+          to h1 to h6. Always an h4, under the h3 of its group, so deep
+          fields never run out of levels; `.row` removes the heading's look. */}
       <h4 id={anchorId} className={styles.row}>
-        {/* field.path, not field.name — a root field's path is just its own
-            name (schema-walk.ts's joinPath('', name) === name), but a nested
-            field's path carries every ancestor ("browserInfo.acceptHeaders"),
-            matching how e.g. Redoc labels nested fields. Indentation already
-            shows the nesting visually; the full path is what makes a field
-            unambiguous and copy-pasteable out of that visual context — the
-            same reason this is also what Pagefind ends up showing as the
-            section title for a parameter search match. */}
+        {/* The path, not the name: a nested field shows its parents, such as
+            "browserInfo.acceptHeaders", so it is clear on its own, also as
+            the title of a search result. */}
         <code className={styles.name}>{field.path}</code>
 
-        {/* Always the literal type — "object", "string", "array of objects" —
-            never substituted with the `$ref` component name. An object field
-            reads as "object" whether or not it happens to be a named schema.
-            The leading <Sep/> in this and every span below it is invisible
-            (font-size: 0) — visual spacing is entirely the row's flex `gap`.
-            It exists only so Pagefind's plain-text extraction sees a word
-            boundary between segments; without it, adjacent segments run
-            together into one word ("amountobject<...>") both in the search
-            index and in the section title SearchModal shows for a match. */}
+        {/* The type, such as "object", never the schema's name. Each <Sep/>
+            keeps the words apart for Pagefind, which would otherwise read
+            "amountobject<...>". */}
         <span className={styles.type}>
           <Sep />
           {field.type}
         </span>
 
-        {/* The named schema behind this field — useful to a real reader too
-            (it's the same object `getCustomer` returns), so it ships as
-            plain text with no tooltip: this page is seen by API clients,
-            not just the writers who'd know what to do with a file path. */}
+        {/* The schema behind the field, as text: a reader recognizes it, such
+            as the object `getCustomer` returns. */}
         {field.schemaRef && (
           <span className={styles.schemaRef}>
             <Sep />
@@ -268,10 +233,8 @@ function Field({ field, anchorPrefix, expanded, onToggle, depth }: FieldProps) {
           <BadgeChip key={badge} badge={badge} />
         ))}
 
-        {/* Placed last, like Heading.tsx's own anchor icon — hover-reveal
-            opacity means position within the row is a purely visual choice,
-            and trailing keeps it out of the text run above (it would
-            otherwise land between the name and the type). */}
+        {/* Last, like Heading.tsx's icon, so it doesn't stand between the
+            name and the type. */}
         <a
           href={`#${anchorId}`}
           onClick={handleCopyLink}
@@ -310,9 +273,7 @@ function Field({ field, anchorPrefix, expanded, onToggle, depth }: FieldProps) {
         </p>
       )}
 
-      {/* A branch that re-enters a schema already open above it links back to
-          the ancestor instead of expanding — the only way a self-referential
-          schema terminates. */}
+      {/* A schema already open above links back, so it doesn't go on forever. */}
       {field.recursiveRef !== undefined && (
         <p className={styles.recursive}>
           <a href={`#${anchorPrefix}${field.recursiveRef}`}>
@@ -322,9 +283,7 @@ function Field({ field, anchorPrefix, expanded, onToggle, depth }: FieldProps) {
         </p>
       )}
 
-      {/* The expand affordance: a plus/minus icon plus a count, in the manner
-          of Redoc's nested-schema expander — not the type name doubling as a
-          button. */}
+      {/* The button that opens the fields: a plus or minus and a count. */}
       {hasChildren && !field.recursiveRef && (
         <button
           type="button"
@@ -374,11 +333,8 @@ interface VariantTabsProps {
 }
 
 /**
- * `oneOf` / `anyOf` alternatives as tabs.
- *
- * Tabs rather than a stacked list because the alternatives are mutually
- * exclusive: showing them all at once invites a reader to send fields from
- * two variants in one payload, which is exactly what `oneOf` forbids.
+ * The choices of a `oneOf` or `anyOf` as tabs, not as one list, which would
+ * invite a reader to send the fields of two choices at once.
  */
 export function VariantTabs({
   variants,

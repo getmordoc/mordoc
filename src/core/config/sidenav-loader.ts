@@ -1,3 +1,11 @@
+/*
+ * Reads and checks the side navigation files in config/navigation/.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
@@ -19,12 +27,11 @@ function validateItem(item: unknown, location: string, fileName: string): Sidena
     throw new Error(`${fileName}: ${location}.operation must be a non-empty string when provided.`);
   }
 
-  // An `operation:` item may omit its label — the spec's `summary` fills in
-  // when the reference is resolved, so the sidebar stays correct without the
-  // nav file restating text the spec already carries.
+  // An `operation` item may leave out its label: it gets the spec's `summary`
+  // when the operation is found.
   const labelOptional = obj.operation !== undefined;
   if (obj.label === undefined && labelOptional) {
-    // Left for the resolver to fill.
+    // Filled in later.
   } else if (typeof obj.label !== 'string' || obj.label === '') {
     throw new Error(`${fileName}: ${location}.label is required and must be a non-empty string.`);
   }
@@ -79,10 +86,7 @@ function validateSidenavArray(raw: unknown, fileName: string): SidenavConfig {
   return raw.map((item, index) => validateItem(item, `items[${index}]`, fileName));
 }
 
-/**
- * Reads and validates a sidenav YAML file at the given absolute path.
- * Shared by both the standalone sidenav loader and the topnav loader.
- */
+/** A side navigation file, checked: sidenav.yaml, or a file that topnav.yaml names. */
 export async function loadSidenavFile(filePath: string): Promise<SidenavConfig> {
   const fileName = filePath.split(/[\\/]/).pop() ?? filePath;
 
@@ -107,12 +111,7 @@ export async function loadSidenavFile(filePath: string): Promise<SidenavConfig> 
   return validateSidenavArray(parsed, fileName);
 }
 
-/**
- * Loads the default config/navigation/sidenav.yaml for projects without topnav.
- *
- * @param projectRoot - Absolute path to the project's root directory.
- * @returns The validated side navigation configuration.
- */
+/** config/navigation/sidenav.yaml, for a site without a top navigation. */
 export async function loadSidenavConfig(projectRoot: string): Promise<SidenavConfig> {
   const filePath = join(projectRoot, NAV_DIR, DEFAULT_SIDENAV);
   return loadSidenavFile(filePath);

@@ -1,3 +1,12 @@
+/*
+ * Prepares the links an author writes: checks that a content link leads to a
+ * page and writes it in lowercase, in pages and in the navigation files.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { join } from 'node:path';
 import type { BuildProblem } from '../build-report.js';
 import { FOOTER_CONFIG_PATH } from '../config/footer-loader.js';

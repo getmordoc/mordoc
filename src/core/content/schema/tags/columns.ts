@@ -1,22 +1,24 @@
+/*
+ * The Markdoc schema of the `columns` tag: columns of equal width side by
+ * side.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Schema } from '@markdoc/markdoc';
 
 /**
- * Columns tag — lays out its `column` children side by side, equal width.
+ * Columns side by side, as many as it has `column` tags. `divider` draws a
+ * line between them. On a narrow screen, the columns stack.
  *
- * An ordinary block-level tag, so it needs no special handling to appear
- * mid-page: normal content, then a `{% columns %}...{% /columns %}` block,
- * then normal content again — or the author wraps the whole page body in
- * one `columns` block. Column count follows however many `column` children
- * are nested; there's no `cols` attribute to keep in sync with them.
- *
- * `divider` (default `false`) draws a vertical rule between columns.
- * Collapses to a single stacked column on narrow viewports.
- *
- * Authors use:
- *   {% columns %}
- *     {% column %}...{% /column %}
- *     {% column %}...{% /column %}
- *   {% /columns %}
+ * ```
+ * {% columns %}
+ *   {% column %}...{% /column %}
+ *   {% column %}...{% /column %}
+ * {% /columns %}
+ * ```
  */
 export const columns: Schema = {
   render: 'Columns',

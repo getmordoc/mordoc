@@ -1,3 +1,12 @@
+/*
+ * Tests the problems Mordoc reports for a site, in `mordoc build` and in the
+ * preview.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +25,7 @@ function expectedProblems(dir: string): string[] {
     .filter((line) => line !== '');
 }
 
-// Sorted, so the order in which Mordoc reports the problems doesn't matter.
+/** The lines sorted, so the order in which Mordoc reports the problems doesn't matter. */
 const sorted = (lines: string[]): string[] => [...lines].sort();
 
 test('a site with errors stops the build and reports every problem once', () => {
@@ -289,9 +298,11 @@ test('content links in the navigation, the header and the footer are lowercase i
   assert.match(partOf(homeInPortuguese, 'footer'), /href="\/pt-br\/guide\/image_sizes"/);
 });
 
-/** The navigation the preview serves, as Vite serves a virtual module. */
-// It uses Vite's own name for the module, because the preview shows the
-// navigation only in a browser; the test breaks if that name changes.
+/**
+ * The navigation the preview serves, as Vite serves a virtual module. It
+ * uses Vite's own name for the module, because the preview shows the
+ * navigation only in a browser; the test breaks if that name changes.
+ */
 const NAVIGATION_MODULE = '/@id/__x00__virtual:mordoc/navigation';
 
 test('the preview reports the links in a navigation file again after it is saved', {

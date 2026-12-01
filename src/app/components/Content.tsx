@@ -1,3 +1,12 @@
+/*
+ * The content area of every page: an article with its table of contents and
+ * footer, or a landing page over the full width.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useLoaderData, useMatches } from 'react-router';
 import { ArticlePage } from '../pages/article/ArticlePage.js';
 import { LandingPage } from '../pages/landing/LandingPage.js';
@@ -8,24 +17,17 @@ import type { LayoutKind } from '../routes.js';
 import styles from './Content.module.css';
 
 /**
- * Root component rendered inside App's `.contentArea` for every page route.
+ * Places a page in App's `.contentArea`; ArticlePage and LandingPage only
+ * render their own content.
  *
- * Owns the layout split between the two page flavors — mirrors the App-level
- * Area pattern one level down: Content owns placement (which flavor renders,
- * where TOC and Footer sit), ArticlePage/LandingPage own only their own
- * content.
+ * - An article: the article and its table of contents side by side, with the
+ *   footer under the article only. The footer is placed here, because it
+ *   must leave out the table of contents' column.
+ * - A landing page: the full width, without a table of contents, with the
+ *   footer under it.
  *
- *  - Article flavor: article column + TOC column, with Footer spanning only
- *    under the article column, not TOC. Defined here (not inside
- *    ArticlePage) because Footer's placement needs to know about the TOC
- *    column it's excluding — Footer is a sibling Content owns, not part of
- *    ArticlePage's own content.
- *  - Landing flavor: full width, no TOC, Footer stacked below.
- *
- * Reads `layoutKind` off the route `handle` (the same value App reads for
- * its own sidenav/hamburger decision) rather than re-deriving it from
- * `pageData.frontmatter.layout` — one canonical source instead of two that
- * could drift apart.
+ * It reads the layout from the route's `handle`, as App does, not from the
+ * frontmatter, so there is one place that says it.
  */
 export function Content() {
   const pageData = useLoaderData() as PageData;

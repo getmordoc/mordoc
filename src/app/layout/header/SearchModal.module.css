@@ -1,6 +1,12 @@
-/* ============================================================
-   SEARCH MODAL TOKENS
-   ============================================================ */
+/*
+ * The styles of the search window.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* SEARCH MODAL TOKENS */
 :root {
   --modal-max-width: 640px;
   --modal-overlay-bg: rgba(0, 0, 0, 0.45);
@@ -13,7 +19,7 @@
 
   --modal-radius: 10px;
   --modal-result-radius: 6px;
-  /* Shared by .closeBtn kbd and .notice code — both the same inline chip. */
+  /* For .closeBtn kbd and .notice code, which look the same. */
   --modal-kbd-radius: 4px;
 }
 
@@ -21,11 +27,8 @@
   --modal-overlay-bg: rgba(0, 0, 0, 0.65);
 }
 
-/* ============================================================
-   OVERLAY — full-screen backdrop
-   ============================================================ */
-/* A modal <dialog> that fills the screen; the browser's own dialog box and
-   backdrop are reset, so it looks like a plain overlay. */
+/* Overlay: a modal <dialog> that fills the screen, without the browser's
+   own box and backdrop. */
 .overlay {
   position: fixed;
   inset: 0;
@@ -50,9 +53,7 @@
   background: transparent;
 }
 
-/* ============================================================
-   MODAL SHELL
-   ============================================================ */
+/* Window */
 .modal {
   width: 100%;
   max-width: var(--modal-max-width);
@@ -65,9 +66,7 @@
   flex-direction: column;
 }
 
-/* ============================================================
-   INPUT ROW
-   ============================================================ */
+/* Search field */
 .inputRow {
   display: flex;
   align-items: center;
@@ -125,9 +124,7 @@
   background: var(--color-surface);
 }
 
-/* ============================================================
-   STATUS / NOTICES
-   ============================================================ */
+/* Notices */
 .notice,
 .status {
   padding: 20px 16px;
@@ -146,9 +143,7 @@
   border: 1px solid var(--color-border);
 }
 
-/* ============================================================
-   RESULTS LIST
-   ============================================================ */
+/* Results */
 .results {
   list-style: none;
   margin: 0;
@@ -209,7 +204,7 @@
   overflow: hidden;
 }
 
-/* Pagefind wraps matched terms in <mark> for highlighting */
+/* Pagefind puts the found words in <mark>. */
 .resultExcerpt :global(mark) {
   background: var(--accent-muted);
   color: var(--color-fg);

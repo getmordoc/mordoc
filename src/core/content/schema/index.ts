@@ -1,3 +1,12 @@
+/*
+ * The Markdoc configs of Mordoc: which tags and nodes an article page and a
+ * landing page can use.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Config, Schema } from '@markdoc/markdoc';
 import * as nodes from './nodes/index.js';
 import {

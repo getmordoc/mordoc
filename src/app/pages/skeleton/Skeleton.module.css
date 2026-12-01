@@ -1,6 +1,12 @@
-/* ============================================================
-   SKELETON TOKENS — grey bars with a lighter band moving across.
-   ============================================================ */
+/*
+ * The styles of the placeholder shown while a page loads.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* SKELETON TOKENS — grey bars with a lighter band moving across. */
 :root {
   --skeleton-bg: #eeeeee;
   --skeleton-highlight: #fafafa;
@@ -11,7 +17,7 @@
   --skeleton-highlight: #383838;
 }
 
-/* ── Shimmer keyframe ────────────────────────────────────────── */
+/* The moving band */
 
 @keyframes shimmer {
   0% {
@@ -22,11 +28,8 @@
   }
 }
 
-/* ── Page shell — exact grid match to Content.module.css ────── */
-
-/* Must use the same grid-template-columns as contentAreaGrid so that
-   the 1fr content column is the same width, keeping margin: 0 auto
-   centering identical between skeleton and real article. */
+/* The page, with the same columns as .contentAreaGrid in
+   Content.module.css, so the placeholder stands where the article will. */
 .page {
   display: grid;
   grid-template-columns: 1fr var(--toc-width);
@@ -52,8 +55,7 @@
   }
 }
 
-/* Matches Content.module.css responsive collapse — TOC column disappears
-   below xl, so the content column becomes full width in both cases. */
+/* Below xl, as in Content.module.css, without the table of contents. */
 @media (max-width: 1279.98px) {
   .page {
     grid-template-columns: 1fr;
@@ -61,11 +63,9 @@
   }
 }
 
-/* ── Shimmer block — base primitive ─────────────────────────── */
-
-/* Highlight travels from left to right using background-position.
-   background-size is fixed-pixel so the sweep width is constant
-   regardless of the block's rendered width. */
+/* A grey bar, with a band moving from left to right through
+   background-position; a fixed background-size gives every bar the same
+   band. */
 .block {
   border-radius: 4px;
   background-image: linear-gradient(
@@ -78,7 +78,7 @@
   animation: shimmer 1.6s linear infinite;
 }
 
-/* ── Section layout ──────────────────────────────────────────── */
+/* Sections */
 
 .breadcrumbRow {
   margin-bottom: 1.25rem;

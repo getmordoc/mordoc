@@ -1,17 +1,9 @@
-/**
- * Column — a single column inside `{% columns %}...{% /columns %}`.
+/*
+ * The `column` tag: one column inside `columns`.
  *
- * A plain flex-item wrapper with no attributes of its own: content inside
- * accepts the same broad model as `section`/`accordion` (headings,
- * paragraphs, lists, code fences, images, and any nested custom tag), so a
- * column reads exactly like normal article content — callouts, clips, cards,
- * even a nested `accordion` or `columns` all work.
- *
- * Only meaningful inside `columns`; used standalone it just renders as an
- * unstyled block.
- *
- * Registered as a Markdoc tag (`column`) in core/content/schema/tags/column.ts
- * and in ArticlePage.tsx's and LandingPage.tsx's components maps.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import type { ReactNode } from 'react';
@@ -21,6 +13,7 @@ interface ColumnProps {
   children?: ReactNode;
 }
 
+/** One column inside `Columns`, with the same content as a page. On its own, it is a plain block. */
 export function Column({ children }: ColumnProps) {
   return <div className={styles.column}>{children}</div>;
 }

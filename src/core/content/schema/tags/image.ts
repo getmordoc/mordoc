@@ -1,17 +1,18 @@
+/*
+ * The Markdoc schema of the `image` tag: an image whose `src` can be a
+ * variable.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Schema } from '@markdoc/markdoc';
 
 /**
- * Image tag — variable-capable counterpart to the plain `![alt](src)` syntax.
- *
- * Same limitation as the `link` tag: `![alt]($VAR)`'s destination is a
- * raw string, so `$VAR` never resolves there. Authors who need a variable in
- * an image source use this tag instead: `{% image src=$VAR alt="..." /%}`.
- *
- * Self-closing — `alt`/`title` are attributes, not children, because `<img>`
- * is a void element and can't render nested content. `children: []` enforces
- * that at validation time rather than leaving it merely unused.
- *
- * Renders through the same Image component as the native `image` node.
+ * `{% image src=$VAR alt="..." /%}`. Markdoc doesn't fill in a variable in
+ * `![alt]($VAR)`, so an image with a variable uses this tag. It shows the same
+ * `Image` component as `![alt](src)`, and takes no content.
  */
 export const image: Schema = {
   render: 'Image',

@@ -1,15 +1,20 @@
+/*
+ * The Markdoc schema of the `advancedImage` tag: an image with a caption that
+ * opens larger when clicked.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Schema } from '@markdoc/markdoc';
 
 /**
- * Advanced image tag — an image with a visible caption, which opens larger
- * when clicked: `{% advancedImage src="..." alt="..." caption="..." /%}`.
+ * `{% advancedImage src="..." alt="..." caption="..." /%}`. It is a `<figure>`,
+ * which HTML doesn't allow inside a paragraph, so it stands on its own line.
  *
- * It renders a <figure>, a block element, and HTML allows no block element
- * inside a paragraph, so it can only stand on its own line, like every other
- * block tag.
- *
- * `caption` (not `title`) because it is visible text below the image, where
- * an image's `title` only shows when hovering.
+ * It has a `caption`, not a `title`, because the caption shows under the
+ * image, where a `title` shows only on hover.
  */
 export const advancedImage: Schema = {
   render: 'AdvancedImage',

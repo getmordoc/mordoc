@@ -1,6 +1,12 @@
-/* ============================================================
-   HEADER LINKS TOKENS
-   ============================================================ */
+/*
+ * The styles of the links on the right side of the header.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* HEADER LINKS TOKENS */
 :root {
   --header-links-menu-btn-size: 40px;
   --header-links-menu-btn-radius: 8px;
@@ -29,9 +35,9 @@
   }
 }
 
-/* ── Desktop strip ───────────────────────────────────────── */
+/* Desktop strip */
 
-/* Overrides --button-* tokens so Button renders at compact header size. */
+/* Smaller --button-* sizes for the header. */
 .headerLinks {
   display: flex;
   align-items: center;
@@ -44,7 +50,7 @@
   --button-font-size: var(--header-links-button-font-size);
 }
 
-/* Plain 'link' variant — matches article prose link style */
+/* A plain `link`, like a link in an article. */
 .headerLink {
   display: inline-flex;
   padding: 0 var(--header-links-link-padding);
@@ -66,9 +72,9 @@
   text-decoration-color: var(--header-links-link-color-hover);
 }
 
-/* ── Mobile overflow menu (≤ 767px) ────────────────────── */
+/* The menu on phones, up to 767px */
 
-/* Wrapper for the ellipsis trigger + dropdown — hidden on desktop */
+/* The '...' button and its list, hidden on a wide screen. */
 .headerLinksMenu {
   display: none;
   position: relative;
@@ -114,7 +120,7 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
-/* Each row in the dropdown */
+/* A row of the list */
 .dropdownItem {
   display: flex;
   align-items: center;
@@ -139,9 +145,7 @@
   background: var(--color-bg-hover);
 }
 
-/* ════════════════════════════════════════════════════════════
-   Responsive
-   ════════════════════════════════════════════════════════════ */
+/* Responsive */
 
 @media (max-width: 767.98px) {
   .headerLinks {

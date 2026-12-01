@@ -1,15 +1,9 @@
-/**
- * Card — flexible content card supporting icon, image, and plain variants.
+/*
+ * The `card` tag: a card in a card grid.
  *
- * Variant is inferred from props: `image` → image card, `icon` → icon card,
- * neither → plain. Compact mode activates automatically when no body text is
- * provided (self-closing tag). When `path` is set the entire card is a link;
- * internal paths (starting with "/") use React Router Link for SPA navigation,
- * external URLs open in a new tab.
- *
- * Registered as a Markdoc tag (`card`) in core/content/schema/tags/card.ts and
- * added to ArticlePage.tsx's and LandingPage.tsx's components maps. Intended to
- * be used inside {% cardGrid %}.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { Link } from 'react-router';
@@ -74,6 +68,11 @@ function isExternal(path: string) {
   return path.startsWith('http://') || path.startsWith('https://') || path.startsWith('//');
 }
 
+/**
+ * A card with an image, an icon, or neither, and compact without a
+ * description. With `path`, the whole card is a link: React Router's `Link`
+ * for a path in the site, and a new tab for another site.
+ */
 export function Card(props: CardProps) {
   const { path } = props;
   const hasImage = Boolean(props.image);

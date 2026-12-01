@@ -1,15 +1,15 @@
-/** Path utilities for the React app. */
+/*
+ * Compares page paths in the browser.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
 
 /**
- * Compares two pathnames ignoring a trailing slash and letter case (the
- * router matches routes case-insensitively, so `/Foo` renders the same page
- * as `/foo` and must be treated as the same path here).
- *
- * Pagefind indexes built pages as directories (`/foo/index.html` → url
- * `/foo/`), while Mordoc route paths and sidenav config paths never have a
- * trailing slash (`/foo`). Client-side navigation from search results can
- * land on the slash variant, so sidebar/breadcrumb active-path comparisons
- * must be trailing-slash-insensitive or they silently fail to match.
+ * True for the same path, in any letter case, and with or without a slash at
+ * the end. The router finds `/Foo` as `/foo`, and a search result can lead
+ * to `/foo/`, where the navigation has `/foo`.
  */
 export function samePath(a: string, b: string): boolean {
   const norm = (p: string) => (p.length > 1 && p.endsWith('/') ? p.slice(0, -1) : p).toLowerCase();

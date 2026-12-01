@@ -1,9 +1,16 @@
-/* ── Column ───────────────────────────────────────────────────── */
+/*
+ * The styles of the `column` tag.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* Column */
 
 .column {
   flex: 1;
-  /* Without this, a long code line or wide image inside a column can force
-     that flex item wider than its equal share instead of wrapping/scrolling
-     within it — the classic flex min-width:auto trap. */
+  /* Without it, a long line of code or a wide image would make the column
+     wider than its share, instead of scrolling inside it. */
   min-width: 0;
 }

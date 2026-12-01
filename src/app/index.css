@@ -1,3 +1,12 @@
+/*
+ * The site's global styles: the Inter font, the colors and fonts as
+ * variables, and the base styles.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 @font-face {
   font-family: "Inter";
   src: url("./assets/fonts/InterVariable.woff2") format("woff2-variations");
@@ -14,15 +23,10 @@
   font-display: swap;
 }
 
-/* ============================================================
-   ROOT TOKENS — global design primitives only.
-   Component-specific tokens live at the top of each component's
-   CSS module file (e.g. Sidenav.module.css, Header.module.css).
-   These global tokens are overridden via config/styles/theme.css;
-   component-specific tokens are overridden per-component via
-   config/styles/<name>.css (e.g. config/styles/sidenav.css) — see
-   COMPONENT_THEME_FILES in src/cli/vite/plugin.ts for the full list.
-   ============================================================ */
+/* ROOT TOKENS — only the variables of the whole site. A component has its
+   own at the top of its CSS module. A site changes these in
+   config/styles/theme.css, and a component's in config/styles/<name>.css;
+   see COMPONENT_THEME_FILES in src/cli/vite/plugin.ts. */
 :root {
   /* Surfaces */
   --color-bg: #ffffff;
@@ -37,8 +41,8 @@
   /* Interaction */
   --color-bg-hover: #f5f5f5;
 
-  /* Accent — single configurable token; all other accent vars are derived.
-     Users override --accent (and optionally dark) in config/styles/theme.css. */
+  /* Accent: the one color a site sets, in config/styles/theme.css; the other
+     accent variables are made from it. */
   --accent: #d84315;
   --accent-subtle: color-mix(in oklch, var(--accent) 8%, white);
   --accent-muted: color-mix(in oklch, var(--accent) 20%, white);
@@ -50,17 +54,9 @@
   /* Each system's own code font: Menlo on macOS, Consolas on Windows, the
      system's default code font elsewhere (usually DejaVu Sans Mono on Linux). */
   --font-mono: "Menlo", "Consolas", monospace;
-
-  /* No shared shape/shadow scale here anymore: --radius-sm/md/lg and
-     --shadow-sm/md used to live here, but shape is a per-component
-     decision, not a global primitive — each consuming component now owns
-     its own radius/shadow token(s) (e.g. --card-radius, --cb-radius,
-     --modal-radius), defaulting to a literal value. A site owner wanting
-     one consistent shape language across the site sets the same value in
-     each component's own override file. */
 }
 
-/* Dark mode overrides — global primitives only */
+/* Dark mode */
 .dark {
   --color-bg: #121212;
   --color-surface: #121212;
@@ -72,16 +68,14 @@
 
   --color-bg-hover: #1e2432;
 
-  /* Accent — re-derived for dark surfaces; --accent base stays the same */
+  /* Accent: made again for dark backgrounds; --accent stays. */
   --accent-subtle: color-mix(in oklch, var(--accent) 12%, #121212);
   --accent-muted: color-mix(in oklch, var(--accent) 25%, #121212);
   --accent-emphasis: color-mix(in oklch, var(--accent) 70%, white);
   --accent-strong: color-mix(in oklch, var(--accent) 50%, white);
 }
 
-/* ============================================================
-   BASE RESET
-   ============================================================ */
+/* Base */
 *,
 *::before,
 *::after {
@@ -108,15 +102,9 @@ body {
   line-height: 1.6;
 }
 
-/* Scrollbar — standard properties cover Firefox; the ::-webkit-scrollbar
-   rules below cover Chromium/Safari (which ignore these standard properties
-   whenever the older pseudo-element API is also present, so in practice
-   this block only affects Firefox's rendering).
-   --color-fg-muted rather than --color-border: Firefox's thin-scrollbar
-   thumb has much less visual weight than a webkit-styled one (no explicit
-   px width/border-radius/opaque fill to work with, just a color hint), so
-   it needs a stronger color to read at the same contrast Chromium gets
-   from --color-border. */
+/* Scrollbar: these properties are for Firefox; Chromium and Safari use
+   ::-webkit-scrollbar below. Firefox's thin scrollbar is lighter, so it
+   gets --color-fg-muted instead of --color-border. */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-fg-muted) transparent;

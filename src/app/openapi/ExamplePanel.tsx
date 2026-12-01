@@ -1,28 +1,20 @@
+/*
+ * The examples next to the request and the responses of an API page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useState, type CSSProperties } from 'react';
 import { CodeBlock } from '../components/code-block/CodeBlock.js';
 import type { ExampleView, OperationView } from '../../types/api.js';
 import styles from './ExamplePanel.module.css';
 
-/**
- * The sticky right-column content for the Request and Response sections of
- * an operation page.
- *
- * There are two entry points rather than one panel because each section
- * (Request, Response) now sticks independently as the reader scrolls past
- * its own fields column (see `Operation.module.css`) — a single combined
- * rail would have nothing of its own to stick to once split that way.
- *
- * Each is one card, not two stacked ones. A curl invocation's `-d` body
- * *is* the request example, so showing a cURL block and a separate "example
- * payload" block next to it was always showing the same fact twice — one
- * card with an example dropdown that feeds whichever language sample is
- * active is both fewer moving parts and what Redocly's reference UI does.
- *
- * A webhook operation has no request side to curl — it's delivered to the
- * integrator, not called — so its Request-section card (`RequestExamplePanel`
- * delegating to `WebhookPayloadPanel`) drops the language tabs and just shows
- * the payload, the same way `ResponseExamplePanel` already does.
- */
+// The request and the responses each have their own column of examples,
+// which stays in view next to their fields (see Operation.module.css). Each
+// is one card: a cURL sample sends the example's body, so the example isn't
+// shown a second time next to it.
 
 /** One code sample matching a language and a request example, or the closest fallback. */
 function pickSample(
@@ -38,14 +30,10 @@ function pickSample(
 }
 
 /**
- * The sticky column for a webhook's payload: raw JSON only, with an example
- * dropdown when there's more than one case — no language tabs and no code
- * sample, since `view.samples` is always empty for a webhook (there is
- * nothing to curl). Structurally this is `ResponseExamplePanel` with a
- * different title and a request-example source instead of a response one;
- * kept as its own small function rather than parameterizing that one, since
- * the two already diverge on what selects the current example (a `status`
- * prop there vs. local state here).
+ * The examples of a webhook's body: JSON only, with a list of examples when
+ * there is more than one, because a webhook has no code sample. It is like
+ * `ResponseExamplePanel`, but picks its example itself instead of by
+ * `status`.
  */
 function WebhookPayloadPanel({ requests }: { requests: ExampleView[] }) {
   const [active, setActive] = useState(0);
@@ -88,19 +76,15 @@ function WebhookPayloadPanel({ requests }: { requests: ExampleView[] }) {
 }
 
 /**
- * The sticky column for the Request section: one card with a language
- * selector (just cURL today; the shape is ready for more), an example
- * dropdown when the operation has more than one request example, and the
- * matching code sample.
+ * The examples of the request: a card with the language, only cURL for now,
+ * a list of examples when there is more than one, and the code sample.
  */
 export function RequestExamplePanel({ view }: { view: OperationView }) {
   const requests = view.examples.filter((e) => e.kind === 'request');
   const [activeLanguage, setActiveLanguage] = useState(0);
   const [activeExample, setActiveExample] = useState(0);
 
-  // A webhook has no code sample to select a language for — it's delivered
-  // to the integrator, never called — so it gets the raw-JSON-only card
-  // instead of the language-tabbed one below.
+  // A webhook has no code sample, so it shows only the JSON.
   if (view.isWebhook) return <WebhookPayloadPanel requests={requests} />;
 
   const languages = [...new Set(view.samples.map((s) => s.language))];
@@ -138,8 +122,7 @@ export function RequestExamplePanel({ view }: { view: OperationView }) {
             {requests.length > 1 && (
               <select
                 className={styles.select}
-                // Sized to the longest label so the closed box never
-                // truncates any of them — see .select in
+                // As wide as the longest label; see .select in
                 // ExamplePanel.module.css.
                 style={
                   {
@@ -167,15 +150,9 @@ export function RequestExamplePanel({ view }: { view: OperationView }) {
 }
 
 /**
- * The sticky column for the Response section: the payload for whichever
- * status is currently selected in the fields column's response tabs.
- *
- * `status` is the source of truth for which examples apply — this panel
- * carries no status tab state of its own, so a click on the left's status
- * tabs is exactly what changes the sample on the right. The parent remounts
- * this component (via `key`) when `status` changes, so its own example
- * selection resets instead of carrying over a stale index from the last
- * status.
+ * The examples of the response whose status is chosen in the tabs next to
+ * it. The parent mounts it again (`key`) when `status` changes, so the chosen
+ * example starts over.
  */
 export function ResponseExamplePanel({
   view,

@@ -1,13 +1,17 @@
-/* ============================================================
-   SIDENAV TOKENS — colors + font-weight only. Shape/size (padding,
-   row height, font-size, the mobile-divider border color) are fixed,
-   not exposed for customization.
-   --sidenav-active-fg/-bg default to the global accent tokens, which
-   are already dark-mode-aware — no separate dark override needed here.
-   ============================================================ */
+/*
+ * The styles of the side navigation, and of the top navigation in the mobile
+ * menu.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* SIDENAV TOKENS — only colors and font weights can be changed; sizes are
+   fixed. --sidenav-active-fg and -bg use the accent variables, which
+   already follow dark mode. */
 :root {
-  /* Shared by all three row types (group trigger, linked group label, leaf
-     link) and their focus ring — they're all the same row shape. */
+  /* For all three kinds of row and their focus ring, which have one shape. */
   --sidenav-row-radius: 6px;
 
   --sidenav-fg: #424242;
@@ -26,18 +30,14 @@
   --sidenav-hover-bg: #1e1e1e;
 }
 
-/* ============================================================
-   SIDENAV — inner content only
-   Geometry (position / width / height / overflow) and the box's own
-   background/border-right live in App.module.css (.sidenavArea) —
-   same split as Header/.headerArea.
-   ============================================================ */
+/* SIDENAV — only its content: App.module.css (.sidenavArea) places the box
+   and draws its background and edge, as with the header. */
 
 .sidenav {
   padding: 16px 8px;
 }
 
-/* ── Menu list ───────────────────────────────────────────────── */
+/* Menu list */
 
 .menu {
   display: flex;
@@ -49,15 +49,13 @@
   margin: 0;
 }
 
-/* ── Menu item wrapper ───────────────────────────────────────── */
+/* Menu item wrapper */
 
 .menuItem {
   width: 100%;
 }
 
-/* ============================================================
-   GROUP VARIANT 1 — non-linked trigger (no path, toggles whole row)
-   ============================================================ */
+/* A category without a page: the whole row opens and closes it. */
 
 .groupLabelTrigger {
   display: flex;
@@ -96,9 +94,7 @@
   flex: 1;
 }
 
-/* ============================================================
-   GROUP VARIANT 2 — linked group label (whole row is one element)
-   ============================================================ */
+/* A category that is also a page: the whole row is one link. */
 
 .linkedGroupLabel {
   display: flex;
@@ -135,11 +131,8 @@
   background: var(--sidenav-active-bg);
 }
 
-/* ============================================================
-   LEAF LINK — a menu entry with no children (also used by
-   MobileTopnavSection's top navigation list). Matches group-label
-   height/weight for visual consistency at any depth.
-   ============================================================ */
+/* A page, also in the top navigation of the mobile menu, as high as a
+   category's row. */
 
 .navLink {
   display: flex;
@@ -168,18 +161,14 @@
   font-weight: var(--sidenav-active-font-weight);
 }
 
-/* ============================================================
-   GROUP CONTENT AREA — slight breathing room under label
-   ============================================================ */
+/* The items of a category, with a little space under its title. */
 
 .groupContent {
   padding-top: 4px;
   padding-left: 16px;
 }
 
-/* ============================================================
-   CHEVRON ICON
-   ============================================================ */
+/* Chevron */
 
 .chevron {
   flex-shrink: 0;
@@ -191,9 +180,7 @@
   transform: rotate(180deg);
 }
 
-/* ============================================================
-   FOCUS STATES
-   ============================================================ */
+/* Focus */
 
 .groupLabelTrigger:focus-visible,
 .linkedGroupLabel:focus-visible,
@@ -203,11 +190,8 @@
   border-radius: var(--sidenav-row-radius);
 }
 
-/* ============================================================
-   MOBILE TOPNAV SECTION (drawer only)
-   Hidden on desktop — the Topnav row handles that breakpoint.
-   Rendered above the sidenav tree inside the off-canvas drawer.
-   ============================================================ */
+/* The top navigation in the mobile menu, above the side navigation; on a
+   wide screen, the header's top navigation shows instead. */
 
 .mobileTopnav {
   display: none;
@@ -226,9 +210,7 @@
   margin: 16px 0 0;
 }
 
-/* ============================================================
-   REDUCED MOTION
-   ============================================================ */
+/* Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
   .groupLabelTrigger,

@@ -1,13 +1,9 @@
-/**
- * Fallback route component for paths that don't match any page.
+/*
+ * The page for a path without a page.
  *
- * Mirrors the article-column layout (same max-width, padding, and tokens as
- * ArticlePage.tsx) so the 404 page feels like a natural part of the docs rather
- * than an unstyled fallback. No TOC column — there's nothing to link to.
- *
- * On the client this is purely visual — CSR has no concept of an HTTP status
- * code. The SSR/SSG steps also respond with an actual 404 status alongside
- * rendering this component.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useLocation } from 'react-router';
@@ -16,12 +12,15 @@ import { Footer } from '../../layout/footer/Footer.js';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import styles from './NotFound.module.css';
 
+/**
+ * The page for a path without a page, as wide as an article, without a table
+ * of contents. It only shows the message: Mordoc sets no HTTP status for it.
+ */
 export function NotFound() {
   const location = useLocation();
   const t = useUiStrings();
-  // `{path}` is rendered as a styled <code> element rather than plain text,
-  // so this splits the template around the placeholder instead of using
-  // formatUiString (which only produces a plain string).
+  // `{path}` becomes a <code> element, so the text is split around it;
+  // formatUiString only gives text.
   const [beforePath, afterPath] = t.notFound.description.split('{path}');
   return (
     <div className={styles.page}>

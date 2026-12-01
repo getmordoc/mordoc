@@ -1,3 +1,12 @@
+/*
+ * The frame of every page: the header, the side navigation and the content
+ * area, with the mobile menu and the search.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useEffect, useRef, useState } from 'react';
 import { Outlet, ScrollRestoration, useLocation, useMatches, useNavigation } from 'react-router';
 import { Header } from './layout/header/Header.js';
@@ -9,7 +18,7 @@ import { detectCurrentLang } from './lang-utils.js';
 import type { LayoutKind } from './routes.js';
 import styles from './App.module.css';
 
-// Same breakpoint as the off-canvas drawer in App.module.css.
+/** The width of the mobile menu, as in App.module.css. */
 const MOBILE_MEDIA_QUERY = '(max-width: 767.98px)';
 
 export function App() {
@@ -24,14 +33,13 @@ export function App() {
   const layoutKind = (matches.at(-1)?.handle as { layout?: LayoutKind } | undefined)?.layout;
   const isLanding = layoutKind === 'landing';
 
-  // Close sidenav on navigation (mobile)
+  // Close the mobile menu when the page changes.
   useEffect(() => {
     setSidenavOpen(false);
   }, [location.pathname]);
 
-  // The mobile drawer only exists below the breakpoint. Close it when the
-  // window grows past it (resizing, turning a tablet, zooming out), so its
-  // scroll lock below is released instead of leaving the page pinned.
+  // The mobile menu only exists on a narrow screen. Close it when the window
+  // gets wider, such as when a tablet turns, so its scroll lock is released.
   useEffect(() => {
     if (!sidenavOpen) return;
     const mobile = window.matchMedia(MOBILE_MEDIA_QUERY);
@@ -42,16 +50,16 @@ export function App() {
     return () => mobile.removeEventListener('change', onChange);
   }, [sidenavOpen]);
 
-  // Latest pathname, readable from the scroll-lock effect's cleanup without
-  // making that effect re-run on every route change.
+  // The current path, for the scroll lock's cleanup, without running that
+  // effect again on every page.
   const pathnameRef = useRef(location.pathname);
   useEffect(() => {
     pathnameRef.current = location.pathname;
   }, [location.pathname]);
 
-  // Lock background scroll while the mobile drawer is open. Plain
-  // `overflow: hidden` doesn't reliably stop touch-scrolling on iOS, so pin
-  // body in place at its current scroll offset and restore it on close.
+  // The page doesn't scroll while the mobile menu is open. `overflow: hidden`
+  // doesn't stop touch scrolling on iOS, so the body is pinned where it is,
+  // and put back on closing.
   useEffect(() => {
     if (!sidenavOpen) return;
     const openedPathname = pathnameRef.current;
@@ -67,18 +75,16 @@ export function App() {
       style.top = prev.top;
       style.left = prev.left;
       style.right = prev.right;
-      // Only re-apply the old offset if the drawer closed WITHOUT navigating
-      // (toggle button / window widening / same-page link). A real route change
-      // is <ScrollRestoration>'s job — forcing the old offset here would
-      // fight it and can leave the new page stuck mid-scroll instead of at top.
+      // Only when the menu closed without a new page: on a new page,
+      // <ScrollRestoration> scrolls, and the old place would fight it.
       if (pathnameRef.current === openedPathname) {
         window.scrollTo(0, scrollY);
       }
     };
   }, [sidenavOpen]);
 
-  // Sync <html lang> and Pagefind index whenever the active language changes.
-  // Runs on initial mount (initial preload) and on every language switch.
+  // Sets <html lang> and loads the Pagefind index of the language, at the
+  // start and on every change of language.
   useEffect(() => {
     document.documentElement.lang = currentLang;
     if (!import.meta.env.DEV) {
@@ -90,7 +96,7 @@ export function App() {
     }
   }, [currentLang, language]);
 
-  // Global Cmd/Ctrl+K shortcut to open search
+  // Cmd+K or Ctrl+K opens the search.
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -102,11 +108,9 @@ export function App() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Toggle a class instead of an inline style so that CSS media queries can
-  // override --topnav-area-height to 0px on mobile (inline styles win the
-  // cascade unconditionally, making the @media override impossible). The
-  // rule reacting to this class lives in Header.module.css, not here —
-  // Header owns its own row heights.
+  // Keeps `has-topnav` on <html> up to date; the Vite plugin writes it in the
+  // HTML. A class, not an inline style, so Header.module.css can set the
+  // row's height to 0 on phones with @media.
   useEffect(() => {
     document.documentElement.classList.toggle('has-topnav', navigation.kind === 'topnav');
   }, [navigation.kind]);

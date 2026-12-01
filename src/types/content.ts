@@ -1,3 +1,12 @@
+/*
+ * The types of the content pages, from their files in content/ to the data a
+ * page is rendered from.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Node, RenderableTreeNode } from '@markdoc/markdoc';
 
 /**
@@ -14,141 +23,96 @@ export interface LinkTargets {
   publicFiles: string[];
 }
 
-/** A single content page discovered on disk. */
+/** A content page, found as a file in content/. */
 export interface ContentPage {
-  /** Language code derived from the top-level directory (e.g. "en", "de"). */
+  /** The language of the page's folder in content/, such as "en" or "de". */
   language: string;
   /**
-   * Resolved route path for navigation.
-   * Default language has no prefix: "/overview", "/prerequisites/install-code-editor".
-   * Other languages get a prefix: "/de/overview", "/de/prerequisites/install-code-editor".
+   * The path of the page. The default language has no prefix, such as
+   * "/overview"; another language has one, such as "/de/overview".
    */
   routePath: string;
-  /** Absolute path to the .md file on disk. */
+  /** The full path of the page's file. */
   filePath: string;
   /** The file as the author sees it in a message, such as `content/en/guide.md`. */
   shownPath: string;
   /**
-   * True when this is a synthetic page that serves the default language's
-   * content file at a non-default language route — i.e. a translation gap
-   * where no `content/<lang>/...` file exists.
+   * True for a page in another language that has no file of its own, so it
+   * shows the file of the default language.
    */
   isFallback?: boolean;
 }
 
-/** The full result of content discovery: every page and which languages have content. */
+/** Every content page, and the languages that have a folder in content/. */
 export interface ContentMap {
-  /** All discovered content entries, sorted by routePath for stable ordering. */
+  /** Sorted by `routePath`, so every run gives the same order. */
   entries: ContentPage[];
-  /** Language codes that have actual content directories on disk. */
   languages: string[];
 }
 
-/** Parsed YAML frontmatter from a markdown file. Title is required. */
+/** The frontmatter of a page. */
 export interface Frontmatter {
   title: string;
   description?: string;
-  /** When set to 'landing', the page renders with the full-width landing layout (no sidenav, no TOC). */
+  /** `landing` shows the page over the full width, without side navigation and table of contents. */
   layout?: 'landing';
   [key: string]: unknown;
 }
 
-/** A single heading extracted for the table of contents. */
+/** A heading in the table of contents. */
 export interface TocEntry {
-  /** Anchor ID for linking (slugified heading text). */
+  /** The id of the heading, which links to it. */
   id: string;
-  /** Display text of the heading. */
   title: string;
-  /** Heading depth: 2 for h2, 3 for h3, etc. */
+  /** 2 for an h2, 3 for an h3, and so on. */
   level: number;
 }
 
 /**
- * A parsed content page — discovery metadata plus the raw Markdoc AST and
- * frontmatter. TOC is not computed at this stage; it is derived from the
- * transformed renderable tree so that anchor IDs always match what is
- * actually rendered. See {@link TransformedPage}.
+ * A page after Markdoc has parsed its file. It has no table of contents yet:
+ * that is made from the transformed page, so its ids match the rendered
+ * headings.
  */
 export interface ParsedPage {
-  /** The original discovery entry (route, file path, language, etc.). */
   entry: ContentPage;
-  /** Parsed frontmatter from the YAML block at the top of the file. */
   frontmatter: Frontmatter;
-  /** Markdoc AST node for downstream transformation. */
   ast: Node;
 }
 
-/**
- * A transformed content page — the Markdoc AST has been run through the
- * default config (heading IDs, future tag transforms, etc.) and converted
- * into a JSON-serializable renderable tree ready to ship to the client.
- *
- * The TOC is derived from the renderable tree after transform, so its IDs
- * are guaranteed to match the IDs on the rendered heading tags.
- */
+/** A page after Markdoc has transformed it, ready to send to the browser. */
 export interface TransformedPage {
-  /** The original discovery entry (route, file path, language, etc.). */
   entry: ContentPage;
-  /** Parsed frontmatter carried through from the parse stage. */
   frontmatter: Frontmatter;
-  /** Table of contents extracted from the transformed renderable tree. */
+  /** Made from `renderable`, so its ids match the rendered headings. */
   toc: TocEntry[];
-  /**
-   * Serializable renderable tree produced by `Markdoc.transform()`.
-   * Always a single root node (transformContent normalizes this).
-   */
+  /** The result of `Markdoc.transform()`, always one root node. */
   renderable: RenderableTreeNode;
 }
 
 /**
- * Per-route payload shipped by the lazy `virtual:mordoc/page/<routePath>`
- * modules — the full content a page component needs to render.
- *
- * Only fetched when the user navigates to the route. The eager
- * `virtual:mordoc/pages-index` carries just the route identity
- * ({@link PageMeta}); everything visual or title-bar-facing lives here.
+ * What a page is rendered from. Each page has its own module,
+ * `virtual:mordoc/page/<routePath>`, which the browser loads only when the
+ * reader opens the page.
  */
 export interface PageData {
-  /** Serializable renderable tree produced by `Markdoc.transform()`. */
   renderable: RenderableTreeNode;
-  /** Full parsed frontmatter, including title, description, and any theme-specific keys. */
   frontmatter: Frontmatter;
-  /** Table of contents extracted from the renderable tree. */
   toc: TocEntry[];
 }
 
 /**
- * Lightweight projection of a `TransformedPage` — just the route identity.
- *
- * Shipped eagerly via `virtual:mordoc/pages-index`. Its only job is to let the
- * shell enumerate which routes exist: the React Router route table on the
- * client, page enumeration for the SSG build, and "does this path exist in
- * other languages?" lookups for a language switcher.
- *
- * Everything else a page carries — title, description, TOC, frontmatter,
- * renderable tree — lives in the per-route lazy chunk
- * (`virtual:mordoc/page/<routePath>`) and is only fetched when that route
- * is actually visited. Human-readable labels for cross-page UI (sidenav
- * entries, next/prev, breadcrumb ancestors) come from the navigation
- * config, which already spells out its own labels.
+ * Which pages exist, without their content, in `virtual:mordoc/pages-index`.
+ * The browser uses it for its routes, the build to know which pages to write,
+ * and the language picker to find a page in another language. The labels in
+ * the side navigation and breadcrumbs come from the navigation files.
  */
 export interface PageMeta {
-  /** Resolved route path (same as ContentPage.routePath). */
   routePath: string;
-  /** Language code this page belongs to. */
   language: string;
-  /**
-   * Which flavor of route this is.
-   *
-   * `'page'` is an authored markdown page and renders through `Content`;
-   * `'operation'` is a generated API operation page and renders through
-   * `Operation`. Both resolve their payload through the same per-route lazy
-   * module, so the route table needs only this one discriminant to pick a
-   * component — the loader mechanism is identical.
-   */
+  /** `page` for a content page, shown by `Content`; `operation` for an API page, shown by `Operation`. */
   kind: 'page' | 'operation';
-  /** Present only when the page opts into the landing layout via `layout: landing` in frontmatter. */
+  /** Set when the frontmatter has `layout: landing`. */
   layout?: 'landing';
-  /** True when this page's content falls back to the default language because no translation exists. */
+  /** True for a page in another language that shows the file of the default language. */
   isFallback?: boolean;
 }

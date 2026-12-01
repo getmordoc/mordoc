@@ -1,13 +1,9 @@
-/**
- * Image — a plain content image, as in standard Markdown.
+/*
+ * An image in a page, from `![alt](src)` or the `image` tag.
  *
- * Renders only an <img>, which HTML allows everywhere an image can be
- * written: on its own line, inside a sentence and inside a link. Markdoc
- * places every Markdown image inside a paragraph, and a block element such as
- * <figure> is not allowed there. The title shows when hovering.
- *
- * Wired via the `image` node and the `image` tag in core/content/schema/,
- * registered in component-map.ts and LandingPage.tsx's components map.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import styles from './Image.module.css';
@@ -18,6 +14,11 @@ interface ImageProps {
   title?: string;
 }
 
+/**
+ * A plain `<img>`, which HTML allows wherever an image is written. Markdoc
+ * puts every Markdown image in a paragraph, where a block such as `<figure>`
+ * isn't allowed. The title shows on hover.
+ */
 export function Image({ src, alt = '', title }: ImageProps) {
   return <img src={src} alt={alt} title={title} className={styles.image} />;
 }

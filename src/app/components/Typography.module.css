@@ -1,17 +1,20 @@
-/* ============================================================
-   TYPOGRAPHY — text styling shared by every page flavor that renders
-   a page heading and/or Markdoc content (ArticlePage's body, Operation's
-   narrative and field descriptions all go through the same renderer —
-   see component-map.ts). Owned here, not by any one page's own module,
-   so a page-specific file only ever holds what's actually specific to
-   that page (layout, structure, one-off elements).
-   ============================================================ */
+/*
+ * The text styles of every page: the page title and the Markdoc content.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* TYPOGRAPHY — the text styles of every page with a title or Markdoc
+   content: an article and the text of an API page. A page's own file
+   only has what is its own. */
 :root {
   --blockquote-radius: 6px;
   --inline-code-radius: 4px;
 }
 
-/* ── Page title (h1) ───────────────────────────────────────── */
+/* Page title (h1) */
 
 .title {
   margin: 0 0 12px;
@@ -22,7 +25,7 @@
   color: var(--color-fg);
 }
 
-/* ── Prose — Markdoc-rendered content ──────────────────── */
+/* Prose — Markdoc-rendered content */
 
 .prose :global(h2) {
   margin: 40px 0 16px;
@@ -126,7 +129,7 @@
   margin-bottom: 0;
 }
 
-/* Markdoc loose lists wrap item text in <p> — override global .prose p margins */
+/* Markdoc puts the text of a loose list's items in <p>, without .prose p margins. */
 .prose :global(li > p) {
   margin-top: 0;
   margin-bottom: 0.5rem;
@@ -162,8 +165,7 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* Target only plain inline links (no class) — component links like cards manage
-   their own decoration and must not be underlined by prose styles. */
+/* Only plain links, without a class: a card or button has its own style. */
 .prose :global(a:not([class])) {
   color: var(--accent-emphasis);
   text-decoration: underline;
@@ -198,7 +200,7 @@
   font-weight: 400;
 }
 
-/* Reset inline-code styles for code inside a pre — the CodeBlock component owns that styling */
+/* Not for code in a pre, which CodeBlock styles. */
 .prose :global(pre code) {
   padding: 0;
   background: none;

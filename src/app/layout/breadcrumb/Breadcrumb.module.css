@@ -1,8 +1,13 @@
-/* ============================================================
-   BREADCRUMB — text-sm, muted-foreground; active item foreground.
-   Uses the shared root tokens (index.css) rather than its own
-   palette, so it tracks the site's theme automatically.
-   ============================================================ */
+/*
+ * The styles of the breadcrumb trail.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/* BREADCRUMB — small, muted text, and the current page in the normal
+   color. It uses the variables of index.css, so it follows the theme. */
 .breadcrumb {
   display: flex;
   align-items: center;

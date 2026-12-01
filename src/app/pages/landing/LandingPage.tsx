@@ -1,21 +1,10 @@
-/**
- * LandingPage — renders the landing flavor of a page's content, for pages
- * whose frontmatter declares `layout: landing`. Rendered by Content inside
- * its `.landingLayout` wrapper — Content owns the flavor split and Footer
- * placement (shared with ArticlePage); LandingPage owns only its own
- * content.
+/*
+ * A landing page: Markdoc tags over the full width, without the parts of an
+ * article.
  *
- * Unlike ArticlePage, LandingPage has no article chrome: no breadcrumb, no
- * TOC, no read-time badge, no frontmatter title/description header. The
- * author composes the page entirely via Markdoc tags. The .content wrapper
- * has no horizontal padding — hero and section components each own their
- * inner padding so full-bleed backgrounds reach the viewport edge.
- *
- * The same loader mechanism as ArticlePage — lazy
- * virtual:mordoc/page/<routePath> — supplies the PageData, so SSR, SSG, and
- * HMR all work identically.
- *
- * CJS interop: same Markdoc default-import constraint as ArticlePage.tsx.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import { useEffect } from 'react';
@@ -29,6 +18,13 @@ import { Section } from '../../components/section/Section.js';
 import type { PageData } from '../../../types/content.js';
 import styles from './LandingPage.module.css';
 
+/**
+ * A page with `layout: landing`, in Content's `.landingLayout`: no
+ * breadcrumb, table of contents, reading time or title, only the author's
+ * tags, such as `hero` and `section`, which have their own padding so their
+ * backgrounds reach the edge. `@markdoc/markdoc` is imported as a default,
+ * as in ArticlePage.tsx.
+ */
 export function LandingPage() {
   const pageData = useLoaderData() as PageData;
   const { site } = useMordocData();

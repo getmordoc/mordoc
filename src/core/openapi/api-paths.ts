@@ -1,22 +1,22 @@
+/*
+ * The paths of the API pages, and the names they are made of: the id and
+ * route prefix of an API in `config/api.yaml`, and the `operationId` of an
+ * operation in its spec.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { slugify } from '../content/slug.js';
 import type { ApiRegistryEntry, ResolvedSpec } from '../../types/api.js';
 import { isValidName, isValidOperationId, NAME_RULE, OPERATION_ID_RULE } from '../page-paths.js';
 import type { Diagnostics } from './diagnostics.js';
 
 /**
- * The paths of the API pages, and the names they are made of: the id and
- * route prefix of an API in `config/api.yaml`, and the `operationId` of an
- * operation in its spec.
- */
-
-/**
- * The route prefix of an API, in lowercase, as every path of a page is.
- *
- * Defaults to `/api/<id>` when the entry has no `routePrefix`, so the common
- * case needs no route config at all. An explicit `routePrefix` overrides it:
- * `"/"` mounts operations at the site root (the dedicated-API-repo shape),
- * anything else becomes that path (`"Reference/Payments"` →
- * `"/reference/payments"`).
+ * The route prefix of an API, in lowercase like every path: `/api/<id>`, or
+ * its `routePrefix`. `"/"` puts the pages at the start of the site, and
+ * `"Reference/Payments"` gives `"/reference/payments"`.
  */
 export function apiRoutePrefix(entry: ApiRegistryEntry): string {
   const raw = entry.routePrefix ?? `/api/${entry.id}`;
@@ -28,14 +28,10 @@ export function apiRoutePrefix(entry: ApiRegistryEntry): string {
  * The path of an operation's page in the default language: `/api/shop` and
  * `createPayment` give `/api/shop/create-payment`.
  *
- * The API team picks the `operationId` for its code, not for a URL, and it
- * is camelCase by overwhelming convention, so it is rewritten into words
- * the reader can read. `slugify()` alone only breaks on non-alphanumeric
- * runs and would flatten `createPayment` to `createpayment`, so the camel
- * boundaries are split first: `([a-z0-9])([A-Z])` handles `createPayment`,
- * and `([A-Z]+)([A-Z][a-z])` keeps acronyms whole, so `getHTTPConfig`
- * becomes `get-http-config`. `slugify()` does the rest: lowercase, and `-`
- * for a dot or underscore.
+ * An `operationId` is mostly camelCase, so it is split into words first:
+ * `slugify()` alone would make `createpayment`. `([a-z0-9])([A-Z])` splits
+ * `createPayment`, and `([A-Z]+)([A-Z][a-z])` keeps abbreviations whole, so
+ * `getHTTPConfig` becomes `get-http-config`.
  */
 export function operationRoutePath(routePrefix: string, operationId: string): string {
   const words = operationId

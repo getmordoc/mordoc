@@ -1,14 +1,15 @@
+/*
+ * The English texts of Mordoc's own interface, which every other language
+ * translates, and the texts of a language Mordoc doesn't have.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { UiStrings } from '../types.js';
 
-/**
- * English chrome strings — the literal source-of-truth catalog, extracted
- * 1:1 from the hardcoded text currently inline in the shell components.
- * Also the ultimate fallback for any declared language outside the tier-1
- * set (see the other files in this directory).
- *
- * Typed as `UiStrings` so a missing/misspelled key is a compile error rather
- * than a silent runtime gap.
- */
+/** The English texts, as `UiStrings`, so a missing or misspelled key is a type error. */
 export const en: UiStrings = {
   search: {
     placeholder: 'Search...',

@@ -1,3 +1,12 @@
+/*
+ * Mordoc's Vite plugin: gives the site's data to the app as virtual modules,
+ * and in the dev server updates it when a file changes.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
@@ -22,15 +31,9 @@ import { BuildReport, describeError } from '../../core/build-report.js';
 import { prepareContentLinks } from '../../core/content/content-links.js';
 
 /**
- * The set of "eager" virtual module IDs this plugin exposes.
- *
- * Eager = loaded up-front by the React client shell. They hold the
- * configs, a lightweight per-page route index, and a map of per-route
- * lazy loaders. None of them carry the heavy per-page content.
- *
- * Per-route page chunks live under the `virtual:mordoc/page/<routePath>`
- * prefix ({@link PAGE_MODULE_PREFIX}) and are loaded on navigation via
- * the `virtual:mordoc/page-loaders` map.
+ * The virtual modules the app loads at the start: the settings, the list of
+ * pages and the loaders of the pages, but no page content. A page's content
+ * is in `virtual:mordoc/page/<routePath>`, loaded when the reader opens it.
  */
 export const EAGER_VIRTUAL_IDS = [
   'virtual:mordoc/site',
@@ -45,42 +48,31 @@ export const EAGER_VIRTUAL_IDS = [
 ];
 
 /**
- * Prefix for lazy per-route page modules.
- *
- * The full id is `${PAGE_MODULE_PREFIX}${routePath}`. Because every
- * routePath starts with `/`, concatenation yields clean ids like
- * `virtual:mordoc/page/flight-manual/safety`, and the root route `/`
- * yields `virtual:mordoc/page/` (trailing slash). No sentinels needed.
+ * The start of a page module's id, followed by the page's path:
+ * `virtual:mordoc/page/flight-manual/safety`, and `virtual:mordoc/page/` for
+ * the home page.
  */
 export const PAGE_MODULE_PREFIX = 'virtual:mordoc/page';
 
-/** Vite/Rollup convention: virtual modules are addressed with a leading null byte. */
+/** The null byte that starts a virtual module's id in Vite and Rollup. */
 const RESOLVED_PREFIX = '\0';
 
-/** Virtual module ID for the user's optional config/styles/theme.css. */
+/** The site's optional config/styles/theme.css. */
 const THEME_CSS_ID = 'virtual:mordoc/theme';
-/** Resolved ID used when config/styles/theme.css does not exist — load returns empty. */
+/** The id without config/styles/theme.css, which loads as empty. */
 const RESOLVED_THEME_CSS_EMPTY = '\0virtual:mordoc/theme';
 
 /**
- * Prefix for per-component "advanced tier" token override virtual modules.
- * The full id is `${COMPONENT_THEME_PREFIX}${name}` for each entry in
- * {@link COMPONENT_THEME_FILES}, e.g. `virtual:mordoc/theme/sidenav`.
+ * The start of the id of a component's style file, followed by its `name` in
+ * {@link COMPONENT_THEME_FILES}, such as `virtual:mordoc/theme/sidenav`.
  */
 const COMPONENT_THEME_PREFIX = 'virtual:mordoc/theme/';
 
 /**
- * Per-component token override files. Each entry lets a site owner drop a
- * `config/styles/<filename>` into their project to override that one
- * component's `:root` token block, without touching the rest — the
- * "advanced tier" alongside THEME_CSS_ID's single global "basic tier" file.
- * Same resolve-real-file-or-empty pattern as THEME_CSS_ID, generalized over
- * a table instead of one-off per file since the set is large and fixed.
- *
- * `name` is the id suffix after {@link COMPONENT_THEME_PREFIX}; `filename`
- * is the file Vite looks for under config/styles/. Only components whose
- * .module.css declares its own :root token block are listed here — some
- * components deliberately have no override file (e.g. Footer, LandingPage).
+ * The style files of components: a site can put `config/styles/<filename>`
+ * in its project to change one component's `:root` variables, next to the one
+ * theme.css for the whole site. Only components with their own `:root`
+ * variables are listed; Footer and LandingPage, for example, have none.
  */
 const COMPONENT_THEME_FILES: readonly { name: string; filename: string }[] = [
   { name: 'app', filename: 'app.css' },
@@ -116,20 +108,13 @@ const COMPONENT_THEME_FILES: readonly { name: string; filename: string }[] = [
 ];
 
 /**
- * Virtual module ID for the generated @font-face + --font-sans/--font-mono
- * CSS for a project's custom fonts (site.json's "fonts" field). Unlike
- * THEME_CSS_ID, this has no real file to resolve to — its content is always
- * generated from `MordocData.fonts` — so it always resolves through the
- * same null-byte-prefixed scheme as the eager JS virtual modules. The
- * ".css" suffix is what makes Vite's CSS pipeline (extraction, minification)
- * treat it as a stylesheet rather than plain JS.
+ * The CSS of the site's own fonts, `@font-face` and `--font-sans` and
+ * `--font-mono`, made from `MordocData.fonts`, with no file behind it. Its
+ * ".css" makes Vite treat it as a style sheet.
  */
 const FONT_FACE_CSS_ID = 'virtual:mordoc/font-face.css';
 
-/**
- * Rewrites absolute disk paths in `ResolvedAssets` to `/_assets/<basename>`
- * web URLs so the browser can fetch them from the dev middleware.
- */
+/** The favicon and logos as `/_assets/<file>` URLs, which the dev server serves. */
 function rewriteAssetsForDev(assets: ResolvedAssets): ResolvedAssets {
   const toUrl = (p: string | null) => (p ? `/_assets/${path.basename(p)}` : null);
   return {
@@ -139,44 +124,37 @@ function rewriteAssetsForDev(assets: ResolvedAssets): ResolvedAssets {
   };
 }
 
-/** Same rewrite as {@link rewriteAssetsForDev}, for one custom font face. */
+/** The same as {@link rewriteAssetsForDev}, for one font. */
 function rewriteFontForDev(font: ResolvedFont | null): ResolvedFont | null {
   if (!font) return null;
   const toUrl = (p: string | null) => (p ? `/_assets/${path.basename(p)}` : null);
   return { family: font.family, regular: toUrl(font.regular), italic: toUrl(font.italic) };
 }
 
-/** Applies {@link rewriteFontForDev} to both font slots. */
+/** {@link rewriteFontForDev} for both fonts. */
 function rewriteFontsForDev(fonts: ResolvedFonts): ResolvedFonts {
   return { body: rewriteFontForDev(fonts.body), code: rewriteFontForDev(fonts.code) };
 }
 
-/** True if `id` is a lazy per-route page module id (after prefix). */
+/** True for the id of a page module. */
 function isPageModuleId(id: string): boolean {
   return id.startsWith(`${PAGE_MODULE_PREFIX}/`);
 }
 
-/** Extracts the routePath back out of a lazy page module id. */
+/** The page path in a page module's id. */
 function routePathFromPageModuleId(id: string): string {
   return id.slice(PAGE_MODULE_PREFIX.length);
 }
 
 /**
- * Every route this project serves — authored pages and generated operation
- * pages together, in the order `pages-index` and `page-loaders` both use.
- *
- * The two modules must agree exactly (routes.tsx throws at bootstrap if they
- * don't), so they are generated from this one list rather than from two
- * walks that could drift.
+ * Every page path, of content pages and API pages, for both `pages-index` and
+ * `page-loaders`: `routes.tsx` throws when they differ.
  */
 function allRoutePaths(data: MordocData): string[] {
   return buildPagesIndex(data).map((meta) => meta.routePath);
 }
 
-/**
- * Projects a `TransformedPage` into the shape shipped by the per-route
- * lazy module — i.e. the payload of `virtual:mordoc/page/<routePath>`.
- */
+/** What `virtual:mordoc/page/<routePath>` gives for a content page. */
 function toPageData(page: TransformedPage): PageData {
   return {
     renderable: page.renderable,
@@ -186,24 +164,15 @@ function toPageData(page: TransformedPage): PageData {
 }
 
 /**
- * Builds the JS source for the `virtual:mordoc/page-loaders` module.
+ * The code of `virtual:mordoc/page-loaders`: an `import()` with a fixed text
+ * for each page, so Vite can split each page into its own chunk and preload
+ * it. `JSON.stringify` writes the keys and ids, with any escaping they need.
  *
- * Unlike the other eager modules this one can't just JSON-stringify its
- * payload: it needs to emit real JS containing a literal `import()`
- * expression per route. Emitting literals (rather than one dynamic
- * `import(\`…${routePath}\`)` at the call site) is what lets Vite/Rollup
- * statically analyze, code-split, and preload each route's chunk.
- *
- * Output shape:
  *   export default {
  *     "/": () => import("virtual:mordoc/page/"),
  *     "/flight-manual": () => import("virtual:mordoc/page/flight-manual"),
  *     ...
  *   };
- *
- * `JSON.stringify` is used for both the object keys and the import
- * specifiers — valid JSON strings are valid JS strings, so it handles
- * any escaping the routePath might require.
  */
 function generatePageLoadersSource(data: MordocData): string {
   const routePaths = allRoutePaths(data);
@@ -219,20 +188,10 @@ function generatePageLoadersSource(data: MordocData): string {
 }
 
 /**
- * Builds the JS source for a given *eager* virtual module.
- * Returns null if the id isn't one of ours.
- *
- * Pure function — no I/O, no Vite dependency. The plugin's `load` hook
- * uses it at runtime; the `validate` CLI uses it to preview output for
- * inspection without spinning up a dev server.
- *
- * Most cases emit plain `export default ${JSON.stringify(...)}` — a JSON
- * literal is also a valid JS expression, and renderable trees are plain
- * Markdoc Tag objects, also JSON-safe. The `page-loaders` case diverges
- * because it must emit literal `import()` expressions rather than data.
- *
- * Lazy per-route modules (`virtual:mordoc/page/<routePath>`) go through
- * {@link generatePageModule} instead.
+ * The code of a virtual module the app loads at the start, or null for an id
+ * that isn't Mordoc's. It needs no Vite, so it can be called without a dev
+ * server. Most modules are `export default` with JSON, which is also valid
+ * JS; a page module comes from {@link generatePageModule}.
  */
 export function generateVirtualModule(id: string, data: MordocData): string | null {
   switch (id) {
@@ -260,16 +219,15 @@ export function generateVirtualModule(id: string, data: MordocData): string | nu
 }
 
 /**
- * Escapes a value for embedding inside a single-quoted CSS string literal.
- * `family` is already validated quote/backslash-free at site.json load time,
- * but `regular`/`italic` are just filenames on disk — not restricted to a
- * safe character set — so this is the defense for those.
+ * The value escaped for a CSS text in single quotes. site.json's check keeps
+ * quotes out of `family`, but a file name in `regular` or `italic` can have
+ * any character.
  */
 function escapeCssString(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
-/** Per-slot CSS variable and fallback stack, applied after a declared custom font. */
+/** The CSS variable of each role, and the fonts to use after the site's own. */
 const FONT_SLOT_CSS: Record<keyof ResolvedFonts, { cssVar: string; fallback: string }> = {
   body: {
     cssVar: '--font-sans',
@@ -281,10 +239,7 @@ const FONT_SLOT_CSS: Record<keyof ResolvedFonts, { cssVar: string; fallback: str
   },
 };
 
-/**
- * Builds the @font-face + :root block for one font slot. Empty when the
- * slot is null, or declares neither "regular" nor "italic".
- */
+/** The `@font-face` and `:root` CSS of one font; empty without a font or a file. */
 function generateFontFaceBlock(font: ResolvedFont | null, slot: keyof ResolvedFonts): string {
   if (!font) return '';
 
@@ -310,18 +265,10 @@ function generateFontFaceBlock(font: ResolvedFont | null, slot: keyof ResolvedFo
 }
 
 /**
- * Builds the CSS source for `virtual:mordoc/font-face.css` — the optional
- * @font-face + --font-sans/--font-mono overrides generated from a project's
- * custom fonts (site.json's "fonts" field). Empty when neither slot is
- * declared, so the default Inter/system stacks in index.css stand untouched.
- *
- * Imported in main.tsx after index.css but before `virtual:mordoc/theme`,
- * so a user's own theme.css can still override --font-sans/--font-mono if
- * they want to.
- *
- * Pure function — mirrors {@link generateVirtualModule}'s shape so the
- * plugin's `load` hook and any future preview/validate tooling can call it
- * without a live Vite instance.
+ * The CSS of `virtual:mordoc/font-face.css`, for the site's own fonts. Empty
+ * without them, so the default fonts of index.css stay. `main.tsx` imports it
+ * after index.css and before `virtual:mordoc/theme`, so the site's theme.css
+ * can still change the fonts.
  */
 export function generateFontFaceCss(fonts: ResolvedFonts): string {
   const blocks = (Object.keys(FONT_SLOT_CSS) as (keyof ResolvedFonts)[])
@@ -332,16 +279,9 @@ export function generateFontFaceCss(fonts: ResolvedFonts): string {
 }
 
 /**
- * Builds the JS source for the lazy `virtual:mordoc/page/<routePath>`
- * module. Returns null if no route matches.
- *
- * Serves both route flavors through one prefix: an authored page emits its
- * `PageData`, an operation page emits its `OperationView`. Keeping them on
- * one channel is what lets the route table stay a single list with a `kind`
- * discriminant, and means operation pages get code-splitting, preloading and
- * SSR hydration for free rather than needing a parallel mechanism.
- *
- * Pure function, mirrors {@link generateVirtualModule} for the lazy side.
+ * The code of `virtual:mordoc/page/<routePath>`, or null for an unknown path:
+ * a content page's `PageData`, or an API page's `OperationView`. Both go the
+ * same way, so API pages are split, preloaded and hydrated like any page.
  */
 export function generatePageModule(routePath: string, data: MordocData): string | null {
   const page = data.pages.find((p) => p.entry.routePath === routePath);
@@ -353,9 +293,7 @@ export function generatePageModule(routePath: string, data: MordocData): string 
   return null;
 }
 
-/**
- * absPath must be normalized absolute path.
- */
+/** The path of a file in the project, with forward slashes, or null outside it. `absPath` must be normalized. */
 function forwardProjectRel(projectRoot: string, absPath: string): string | null {
   const rel = path.relative(projectRoot, absPath).split(path.sep).join('/');
   if (rel.startsWith('..')) return null;
@@ -367,19 +305,10 @@ function resolvedVirtualId(virtualId: string): string {
 }
 
 /**
- * Invalidates a virtual module in the client module graph.
- *
- * Every dev-mode update in this file ends in an explicit `full-reload`
- * (see {@link applyMordocWatchBatch} and {@link rerunPipelineForDev}) rather
- * than granular Vite HMR, so this only needs to mark the module stale —
- * it does *not* call `server.reloadModule()`, which would trigger Vite's
- * own HMR propagation and, finding no `import.meta.hot.accept()` boundary
- * for any of these modules, send its own premature `full-reload` from
- * inside that call. Invalidation is still required even though we're about
- * to hard-reload: Vite's transform cache lives on the long-running dev
- * server process, not the browser tab, so without it the post-reload page
- * would be served the same stale cached output despite `data` having been
- * updated.
+ * Marks a virtual module as stale. Every update ends in a `full-reload`, so
+ * it doesn't call `server.reloadModule()`, which would send a `full-reload` of
+ * its own too early. It is still needed: Vite keeps its cache in the dev
+ * server, so the reloaded page would get the old module.
  */
 function invalidateVirtualModule(server: ViteDevServer, virtualId: string): void {
   const resolvedId = resolvedVirtualId(virtualId);
@@ -390,12 +319,7 @@ function invalidateVirtualModule(server: ViteDevServer, virtualId: string): void
   }
 }
 
-/**
- * Invalidates every known virtual module — all eager ids plus every page's
- * lazy module. Used after a full pipeline re-run, where potentially
- * anything (route set, navigation, every page) may have changed, so there's
- * no cheaper way to know which specific ids are now stale.
- */
+/** Marks every virtual module as stale, after a full run, where anything can have changed. */
 function invalidateAllMordocVirtualModules(server: ViteDevServer, data: MordocData): void {
   for (const id of EAGER_VIRTUAL_IDS) {
     invalidateVirtualModule(server, id);
@@ -408,7 +332,7 @@ function invalidateAllMordocVirtualModules(server: ViteDevServer, data: MordocDa
 
 type WatchEvent = 'add' | 'change' | 'unlink';
 
-/** Applies a debounced batch of `content/` + `config/` file events for dev HMR. */
+/** Handles the files that changed together in `content/`, `config/` and `api/`. */
 async function applyMordocWatchBatch(
   server: ViteDevServer,
   projectRoot: string,
@@ -430,24 +354,16 @@ async function applyMordocWatchBatch(
 
   const hasContentStructural = contentEvents.some(({ abs }) => batch.get(abs) !== 'change');
 
-  // Editing a nav file re-resolves `operation:` references, which needs the
-  // specs — so once a project has operations, nav changes take the full path
-  // rather than the targeted `loadNavigation` branch below. So do changes to
-  // the translations, because that branch loads the navigation with them.
+  // A navigation file with `operation` items needs the specs, so on a site
+  // with API pages a change to it runs everything, as does a change to the
+  // translations, which the navigation step below loads too.
   const navTouchesApi =
     data.operations.length > 0 &&
     configEvents.some(({ rel }) => rel.startsWith('config/navigation/'));
 
-  // Structural content changes (route set may differ), language.json
-  // (can add/remove fallback pages), and variables.yaml (invalidates every
-  // page's transform output) all require re-running the full pipeline —
-  // a targeted reparse isn't safe/sufficient for any of these. So does
-  // anything under api/ (a spec edit changes every operation page) and the
-  // registry itself (which decides which specs and folders are read).
-  //
-  // Per-file granularity for enrichment edits — re-running stage D only for
-  // the operations referencing the edited schema — is a deliberate v2 item;
-  // a full re-run is correct today, just less surgical.
+  // These run everything: an added or removed page, language.json (fallback
+  // pages), variables.yaml (every page), anything in api/ (every API page)
+  // and config/api.yaml (which specs are read).
   const needsFullPipeline =
     hasContentStructural ||
     apiEvents.length > 0 ||
@@ -487,15 +403,9 @@ async function applyMordocWatchBatch(
 }
 
 /**
- * Recomputes only the slices of `data` that the batch's files affect, and
- * invalidates only the matching virtual ids — cheaper than a full pipeline
- * re-run. Returns `false` when the batch needs a full re-run after all.
- *
- * `changed` tracks whether any branch actually did work, since a batch may
- * contain only unrecognized config paths. Every update, targeted or not,
- * ends in the same explicit `full-reload` (see the module-level comment on
- * `invalidateVirtualModule` for why this is a deliberate simplification
- * rather than granular Vite HMR).
+ * Updates only the parts of `data` the changed files affect, and marks only
+ * their modules as stale. False when a full run is needed after all. Like
+ * every update, it ends in a `full-reload`.
  */
 async function applyTargetedUpdate(
   server: ViteDevServer,
@@ -561,10 +471,8 @@ async function applyTargetedUpdate(
     if (batch.get(abs) !== 'change') continue;
     if (!rel.toLowerCase().endsWith('.md')) continue;
 
-    // A default-language file may serve as the filePath for multiple entries:
-    // the real entry plus any synthetic fallback entries for other languages.
-    // Find all of them so the reparse stays consistent across the whole
-    // fallback set.
+    // A default-language file is also the file of its fallback pages, so they
+    // are all parsed again.
     const matchingPages = data.pages.filter((p) => path.normalize(p.entry.filePath) === abs);
     if (matchingPages.length === 0) return false;
     for (const page of matchingPages) {
@@ -583,13 +491,8 @@ async function applyTargetedUpdate(
 }
 
 /**
- * Re-runs the full pipeline and reloads the browser.
- *
- * Used whenever a change is broad enough that a targeted recompute isn't
- * safe (new/removed content, language.json, variables.yaml, a default
- * language change, or an edited file that doesn't match any known page).
- * Since potentially everything changed, every virtual module is
- * invalidated rather than computing a precise subset.
+ * Runs the whole pipeline again, marks every module as stale, and reloads the
+ * browser, for a change that can affect anything.
  */
 async function rerunPipelineForDev(
   server: ViteDevServer,
@@ -606,26 +509,17 @@ async function rerunPipelineForDev(
   server.ws.send({ type: 'full-reload', path: '*' });
 }
 
-/**
- * Options for dev mode. The plugin runs the pipeline itself inside
- * `buildStart` and keeps the result in memory for HMR updates.
- */
+/** The dev server: the plugin runs the pipeline in `buildStart` and keeps the data for updates. */
 interface MordocVitePluginDevOptions {
   projectRoot: string;
   mode: 'dev';
-  /** When true, pipeline warnings print full detail instead of a `--verbose` hint. */
+  /** True shows the detail of each warning, instead of a `--verbose` hint. */
   verbose?: boolean;
 }
 
 /**
- * Options for build mode. The caller must pre-load `data` by running the
- * pipeline once and passing the result here.
- *
- * The build command runs Vite twice (once for the client bundle, once for
- * the SSR entry) and both passes need the same `MordocData`. Pre-loading
- * avoids running the pipeline twice and gives the build command a single
- * point at which to mutate the data (e.g. rewriting asset paths) before
- * either Vite pass starts.
+ * The build, which runs the pipeline once and gives its `data` to both Vite
+ * builds, after it changes the paths of the assets.
  */
 interface MordocVitePluginBuildOptions {
   projectRoot: string;
@@ -634,15 +528,9 @@ interface MordocVitePluginBuildOptions {
 }
 
 /**
- * Options for {@link mordocVitePlugin}.
- *
- * The `mode` field is a discriminant that controls two behaviours:
- *  - `configureServer` (file watching / HMR) is registered only in dev.
- *    In build mode Vite runs once and exits, so watching is never needed.
- *  - `virtual:mordoc/assets` rewrites disk paths to `/_assets/<basename>`
- *    web URLs only in dev, where the dev-server middleware serves them.
- *    In build mode `copyAndRewriteAssets` handles the rewrite before the
- *    plugin receives the data.
+ * The options of {@link mordocVitePlugin}. Only the dev server watches the
+ * files, and gives the assets their URLs; the build does that with
+ * `copyAndRewriteAssets`.
  */
 export type MordocVitePluginOptions = MordocVitePluginDevOptions | MordocVitePluginBuildOptions;
 
@@ -650,41 +538,24 @@ export type MordocVitePluginOptions = MordocVitePluginDevOptions | MordocVitePlu
 const HTML_CLASS_MARKER = '<!--html-class-->';
 
 /**
- * Vite plugin that exposes a Mordoc project's data to the React client
- * via virtual modules.
+ * Gives the site's data to the app as virtual modules.
  *
- * Lifecycle:
- *   - `buildStart`: runs the pipeline once and caches the result.
- *     Fires in both dev (when the server starts) and build (before bundling).
- *     In build mode the caller pre-loads `data` so the pipeline is skipped.
- *   - `resolveId` / `load`: serves the cached data as virtual ES modules.
- *     Eager modules (configs, route index, loader map) resolve by exact id.
- *     Lazy per-route page modules resolve by `PAGE_MODULE_PREFIX` match.
- *   - `configureServer` (dev mode only): watches `content/` and `config/`,
- *     refreshes the in-memory pipeline cache — either a targeted recompute
- *     (single-page reparse, a single config loader) or a full `runPipeline`
- *     re-run when the change is broad enough that a targeted update isn't
- *     safe — invalidates the affected virtual module(s) so Vite's transform
- *     cache doesn't serve stale output, and always ends in an explicit
- *     `full-reload`. See {@link applyMordocWatchBatch}.
- *
- * Asset paths: in dev mode `virtual:mordoc/assets` emits `/_assets/<basename>`
- * web URLs and `configureServer` registers a middleware that serves those files
- * from `<projectRoot>/config/assets/`. In build mode `copyAndRewriteAssets`
- * handles the rewrite before the plugin receives the data.
+ * - `buildStart`: the dev server runs the pipeline; the build gives `data`.
+ * - `resolveId` and `load`: the modules, by their id, and the page modules
+ *   by `PAGE_MODULE_PREFIX`.
+ * - `configureServer`, only in the dev server: watches `content/`, `config/`
+ *   and `api/`, updates `data`, marks the changed modules as stale, and
+ *   reloads the browser. See {@link applyMordocWatchBatch}.
  */
 export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
-  // Build mode always provides data upfront; dev mode starts null and
-  // buildStart populates it. The discriminated union on `mode` enforces this.
+  // The build gives the data; the dev server makes it in `buildStart`.
   let data: MordocData | null = options.mode === 'dev' ? null : options.data;
 
   return {
     name: 'mordoc',
 
     async buildStart() {
-      // Dev mode: run the pipeline now. The result is kept in memory and
-      // updated incrementally by the file watcher throughout the session.
-      // Build mode: data was pre-loaded by the caller — nothing to do here.
+      // The dev server runs the pipeline now, and keeps the data for updates.
       if (options.mode === 'dev') {
         data = await runPipeline(options.projectRoot, { verbose: options.verbose ?? false });
       }
@@ -698,21 +569,16 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
       let debounceTimer: ReturnType<typeof setTimeout> | null = null;
       const pending = new Map<string, WatchEvent>();
 
-      // Processes whatever file events have accumulated in `pending` since
-      // the last flush. Runs on a timer (see `schedule` below), not per-event.
+      // Handles the events in `pending`, after the timer of `schedule`.
       const flush = async () => {
         debounceTimer = null;
         if (pending.size === 0) return;
         if (!data) {
-          // buildStart's runPipeline() hasn't resolved yet — reschedule
-          // instead of dropping these events, since applyMordocWatchBatch
-          // needs the current MordocData snapshot to diff against.
+          // The first run isn't done yet; try again later, so no event is lost.
           debounceTimer = setTimeout(flush, 50);
           return;
         }
-        // Snapshot + clear immediately so any events that arrive while
-        // applyMordocWatchBatch is awaiting go into a fresh `pending` map
-        // for the *next* flush, rather than being lost or mutated mid-batch.
+        // Events that come in during this update go to the next one.
         const batch = new Map(pending);
         pending.clear();
 
@@ -720,11 +586,8 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
           .map((abs) => forwardProjectRel(projectRoot, abs))
           .filter((rel): rel is string => rel !== null);
         const label = changedRels.length === 1 ? changedRels[0] : `${changedRels.length} files`;
-        // The `done()` line repeats `label` rather than just saying "back in
-        // sync": on non-TTY output (CI, piped logs) the in-progress "→ ...
-        // changed, catching up..." line never prints — see `beginStep` — so
-        // the finish line is the only place a log reader learns what
-        // triggered this rebuild.
+        // The `done()` line names the files: without a terminal, only that
+        // line is printed.
         const rebuildStep = beginStep(`${label} changed, catching up`);
 
         try {
@@ -749,36 +612,28 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
         }
       };
 
-      // Records an event and (re)starts the debounce timer. Called once per
-      // matching file-system event; `flush` only fires 75ms after the last
-      // one, so a burst of saves (editors often write several times per
-      // save) collapses into a single flush.
+      // Records an event, and starts the timer again: `flush` runs 75ms after
+      // the last event, because an editor often writes a file several times.
       const schedule = (absPath: string, event: WatchEvent) => {
         pending.set(absPath, event);
         if (debounceTimer) clearTimeout(debounceTimer);
         debounceTimer = setTimeout(flush, 75);
       };
 
-      // Vite's watcher only covers files already part of the module graph
-      // by default; content/config files are read directly off disk rather
-      // than imported, so they must be added explicitly to be watched.
+      // Vite only watches imported files; these are read from disk.
       server.watcher.add(path.join(projectRoot, 'content'));
       server.watcher.add(path.join(projectRoot, 'config'));
-      // Specs, examples and enrichment live outside content/ because they
-      // are language-neutral, but editing one still changes operation pages.
+      // The specs, examples and enrichment files change the API pages.
       server.watcher.add(path.join(projectRoot, 'api'));
 
       server.watcher.on('all', (event, rawPath) => {
-        // Ignore watcher events we don't handle (e.g. directory add/unlink).
+        // Folders aren't handled.
         if (event !== 'add' && event !== 'change' && event !== 'unlink') return;
         const absPath = path.normalize(String(rawPath));
         const rel = forwardProjectRel(projectRoot, absPath);
-        // Path is outside the project root, or otherwise not expressible
-        // as a forward-slash relative path.
+        // Outside the project.
         if (!rel) return;
-        // Only content/config/api changes affect MordocData; ignore anything
-        // else the watcher happens to report (e.g. from a broader chokidar
-        // config elsewhere).
+        // Only these folders change the data.
         if (!rel.startsWith('content/') && !rel.startsWith('config/') && !rel.startsWith('api/')) {
           return;
         }
@@ -808,9 +663,7 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
         const entry = COMPONENT_THEME_FILES.find((f) => f.name === name);
         if (!entry) return null;
         const filePath = path.join(options.projectRoot, 'config', 'styles', entry.filename);
-        // Same empty-sentinel scheme as THEME_CSS_ID, generalized: no static
-        // per-file constant exists, so the sentinel is derived from the id
-        // itself (still unique per component, still null-byte-prefixed).
+        // Without the file, an id of its own that loads as empty, as for theme.css.
         return fs.existsSync(filePath) ? filePath : RESOLVED_PREFIX + id;
       }
       if (id === FONT_FACE_CSS_ID) {
@@ -829,9 +682,7 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
         if (!data) {
           throw new Error(`mordoc plugin: load("${id}") called before buildStart populated data.`);
         }
-        // In dev mode, rewrite the fonts' disk paths to /_assets/ web URLs so
-        // the browser can fetch them via the dev-server asset middleware. In
-        // build mode copyAndRewriteAssets already handled this rewrite.
+        // The dev server gives the fonts `/_assets/` URLs; the build did that already.
         const fonts = options.mode === 'dev' ? rewriteFontsForDev(data.fonts) : data.fonts;
         return generateFontFaceCss(fonts);
       }
@@ -841,15 +692,11 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
       const isPage = isPageModuleId(virtualId);
       if (!isEager && !isPage) return null;
       if (!data) {
-        // buildStart populates `data` before any load can happen; this
-        // guard exists only to surface an unexpected lifecycle ordering
-        // rather than silently emit a broken module.
+        // `buildStart` makes `data` before any load; this shows if that changes.
         throw new Error(`mordoc plugin: load("${id}") called before buildStart populated data.`);
       }
       if (isEager) {
-        // In dev mode, rewrite asset disk paths to /_assets/ web URLs so the
-        // browser can fetch them via the dev-server asset middleware.
-        // In build mode copyAndRewriteAssets already handled this rewrite.
+        // The dev server gives the assets `/_assets/` URLs; the build did that already.
         if (virtualId === 'virtual:mordoc/assets' && options.mode === 'dev') {
           return generateVirtualModule(virtualId, {
             ...data,
@@ -861,10 +708,7 @@ export function mordocVitePlugin(options: MordocVitePluginOptions): Plugin {
       const routePath = routePathFromPageModuleId(virtualId);
       const source = generatePageModule(routePath, data);
       if (source === null) {
-        // Reaching here means a consumer imported a page module for a
-        // routePath that isn't in the pipeline output. The static
-        // `page-loaders` map only emits entries for known pages, so this
-        // should be unreachable in normal operation.
+        // `page-loaders` only has known pages, so this can't happen normally.
         throw new Error(`mordoc plugin: no page found for routePath "${routePath}" (id: ${id}).`);
       }
       return source;

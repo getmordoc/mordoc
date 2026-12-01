@@ -1,3 +1,11 @@
+/*
+ * The search field in the header, which opens the search.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useEffect, useState } from 'react';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import styles from './SearchBar.module.css';
@@ -6,9 +14,8 @@ export function SearchBar({ onOpen }: { onOpen: () => void }) {
   const [shortcut, setShortcut] = useState('Ctrl K');
   const t = useUiStrings();
 
-  // Detect Mac after mount — navigator is unavailable during SSR.
-  // Starting with 'Ctrl K' keeps the server and initial client render
-  // identical, avoiding a hydration mismatch.
+  // The server has no `navigator`, so it starts as 'Ctrl K', the same in the
+  // server and the browser, and becomes '⌘K' on a Mac after mounting.
   useEffect(() => {
     if (/Mac|iPod|iPhone|iPad/.test(navigator.platform)) {
       setShortcut('⌘K');

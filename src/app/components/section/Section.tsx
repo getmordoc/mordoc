@@ -1,19 +1,9 @@
-/**
- * Section — full-width landing page content block.
+/*
+ * The `section` tag: a block of a landing page, over the full width.
  *
- * Provides a visual grouping container with an optional background image and
- * an optional title rendered as an <h2>. The inner content is constrained to
- * a readable max-width and centered.
- *
- * `background` accepts an image path/URL only — a solid background color is
- * a design decision, not content, and lives in Section.module.css's
- * --section-bg token so a site owner controls it once via CSS.
- *
- * Children can be any mix of Markdoc block content (headings, paragraphs,
- * lists, code fences) and custom tags (cardGrid, card, callout, button).
- *
- * Registered as a Markdoc tag (`section`) in
- * core/content/schema/tags/section.ts and in LandingPage.tsx's components map.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import type React from 'react';
@@ -25,6 +15,12 @@ interface SectionProps {
   children?: React.ReactNode;
 }
 
+/**
+ * A block of a landing page, with an optional background image and an
+ * optional title as an `<h2>`, and its content centered at a readable width.
+ * The background color is `--section-bg` in Section.module.css, not an
+ * attribute, so the site sets it once.
+ */
 export function Section({ title, background, children }: SectionProps) {
   const style: React.CSSProperties = {};
   if (background) {

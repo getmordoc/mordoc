@@ -1,9 +1,19 @@
+/*
+ * Reads the translations of the navigation labels in
+ * config/navigation/translations/.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
 
 export const TRANSLATIONS_DIR = join('config', 'navigation', 'translations');
 
+/** One language's translations; empty without its file. */
 async function loadTranslationFile(
   filePath: string,
   lang: string,
@@ -43,9 +53,9 @@ async function loadTranslationFile(
 }
 
 /**
- * Loads navigation label translations for all non-default languages from
- * config/navigation/translations/<lang>.yaml. Missing files silently yield
- * an empty map (English labels are shown as fallback).
+ * The translations of every language but the default one, from
+ * config/navigation/translations/<lang>.yaml. Without its file, a language
+ * shows the labels of the default language.
  */
 export async function loadNavTranslations(
   projectRoot: string,

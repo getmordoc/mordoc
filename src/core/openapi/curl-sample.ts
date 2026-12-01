@@ -1,32 +1,27 @@
+/*
+ * Makes the cURL code sample of an API page, in the build.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { FieldView, OpenApiDocument } from '../../types/api.js';
 import { isObject } from './schema-walk.js';
 
-/**
- * Generates the cURL code sample shown in an operation's right rail.
- *
- * Built in-house rather than pulled from a snippet library: cURL is the one
- * sample every API reference needs and the only one whose shape is settled,
- * so a dependency would buy little now and commit the project to somebody
- * else's template model before the feature has met a real spec. The
- * `samples[]` array is already a list, so additional languages slot in later
- * without a data-shape change.
- *
- * Runs at build time. Nothing here reaches the browser.
- */
+// Mordoc makes the cURL sample itself, without a library for code samples:
+// cURL is the one sample every API page needs. `samples` is a list, so other
+// languages can be added later.
 
 /**
- * Wraps a value for a single-quoted POSIX shell argument.
- *
- * A single-quoted shell string cannot contain a single quote, so each one is
- * closed, escaped and reopened — the standard `'\''` dance. Worth doing
- * properly: an apostrophe in an example value would otherwise produce a
- * sample that silently fails to run when pasted.
+ * The value in single quotes for the shell. Each `'` in it becomes `'\''`,
+ * or a sample with an apostrophe in an example would fail when pasted.
  */
 function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-/** The server the sample points at. Falls back to a placeholder host when the spec declares none. */
+/** The first server of the spec, or `https://api.example.com` without one. */
 function serverUrl(document: OpenApiDocument): string {
   const servers = document.servers;
   if (Array.isArray(servers) && servers.length > 0 && isObject(servers[0])) {
@@ -37,13 +32,9 @@ function serverUrl(document: OpenApiDocument): string {
 }
 
 /**
- * Picks a stand-in for a path, query or header parameter.
- *
- * `concrete` says whether the value came from the spec or is a
- * `<placeholder>` the reader is expected to replace. The distinction drives
- * URL encoding: a real value must be encoded, but encoding a placeholder
- * turns the readable `/payments/<id>` into `/payments/%3Cid%3E`, which tells
- * the reader nothing and looks like a bug.
+ * A value for a path, query or header parameter. `concrete` is false for a
+ * `<placeholder>` the reader replaces: it isn't URL-encoded, because
+ * `/payments/%3Cid%3E` tells the reader nothing where `/payments/<id>` does.
  */
 function parameterValue(field: FieldView): { value: string; concrete: boolean } {
   if (field.enum && field.enum.length > 0) {
@@ -57,7 +48,7 @@ function parameterValue(field: FieldView): { value: string; concrete: boolean } 
   return { value: `<${field.name}>`, concrete: false };
 }
 
-/** Encodes a parameter value, leaving `<placeholder>` markers legible. */
+/** The URL-encoded value, with a `<placeholder>` as it is. */
 function encodeValue(picked: { value: string; concrete: boolean }): string {
   return picked.concrete ? encodeURIComponent(picked.value) : picked.value;
 }
@@ -65,24 +56,20 @@ function encodeValue(picked: { value: string; concrete: boolean }): string {
 export interface CurlSampleInput {
   document: OpenApiDocument;
   method: string;
-  /** The spec path template, e.g. "/payments/{id}". */
+  /** The path in the spec, such as "/payments/{id}". */
   path: string;
-  /** Resolved parameter rows, carrying their `in` location on `_in`. */
   pathParams: FieldView[];
   queryParams: FieldView[];
   headerParams: FieldView[];
   mediaType: string | null;
-  /** The request payload to send, already merged/synthesized. */
+  /** The body of the request: the example's, or one Mordoc made. */
   body: unknown;
 }
 
 /**
- * Builds a runnable cURL invocation for one operation.
- *
- * Path parameters are substituted inline, required query parameters are
- * appended (optional ones are left out to keep the sample to the minimum
- * that actually works), and header parameters become `-H` flags. The body
- * is the same payload the example panel shows, so the two never disagree.
+ * A cURL command for one operation that works when pasted: the path with
+ * its parameters filled in, the required query parameters and headers, and
+ * the body the example shows.
  */
 export function buildCurlSample(input: CurlSampleInput): string {
   const { document, method, path, pathParams, queryParams, headerParams, mediaType, body } = input;
@@ -92,10 +79,8 @@ export function buildCurlSample(input: CurlSampleInput): string {
     url = url.replace(`{${param.name}}`, encodeValue(parameterValue(param)));
   }
 
-  // Only required parameters and headers appear. The sample's job is the
-  // minimum invocation that actually works; every optional input is already
-  // documented in the field table beside it, and including them all would
-  // bury the required ones in a wall of placeholders.
+  // Only the required parameters and headers: the page lists the others, and
+  // they would hide the required ones in placeholders.
   const query = queryParams
     .filter((p) => p.required)
     .map((p) => `${encodeURIComponent(p.name)}=${encodeValue(parameterValue(p))}`);

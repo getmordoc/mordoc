@@ -1,3 +1,11 @@
+/*
+ * The Markdoc tags of Mordoc.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 export { accordion } from './accordion.js';
 export { accordions } from './accordions.js';
 export { advancedImage } from './advanced-image.js';

@@ -1,4 +1,12 @@
-/** Optional Open Graph and Twitter Card meta tags for social sharing previews. */
+/*
+ * The types of config/site.json, the main settings of a site.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
+/** The meta tags for previews on social media, Open Graph and Twitter Card. */
 export interface SiteMetadata {
   ogImage?: string;
   ogType?: string;
@@ -6,41 +14,29 @@ export interface SiteMetadata {
   twitterSite?: string;
 }
 
-/**
- * One custom font face declaration. `regular`/`italic` are filenames resolved
- * against config/assets/fonts/ — both optional, since a project may supply
- * only one style.
- */
+/** A font, with the file names of its styles in config/assets/fonts/. */
 export interface FontConfig {
-  /** CSS font-family name to register via @font-face and assign to the slot's CSS variable. */
+  /** The font-family name, set on the CSS variable of the font's role. */
   family: string;
-  /** Filename within config/assets/fonts/ for the normal style (.woff2, .woff, or .ttf). */
+  /** A .woff2, .woff or .ttf file. */
   regular?: string;
-  /** Filename within config/assets/fonts/ for the italic style (.woff2, .woff, or .ttf). */
+  /** A .woff2, .woff or .ttf file. */
   italic?: string;
 }
 
-/**
- * Optional custom fonts declaration, one slot per role. Each slot is
- * independently optional; absent entirely (or a given slot absent), the
- * site falls back to Mordoc's default stack for that role (Inter for
- * `body`, the default system-monospace stack for `code`).
- */
+/** The site's own fonts by role. A role without a font uses Mordoc's default: Inter for `body`, the system's code font for `code`. */
 export interface FontsConfig {
-  /** Body/UI text — assigned to --font-sans. */
+  /** The text of the site, set on `--font-sans`. */
   body?: FontConfig;
-  /** Code blocks and inline code — assigned to --font-mono. */
+  /** Code blocks and inline code, set on `--font-mono`. */
   code?: FontConfig;
 }
 
-/**
- * Top-level configuration for a Mordoc documentation site,
- * as defined in the project's config/site.json file.
- */
+/** config/site.json. */
 export interface SiteConfig {
   name: string;
   description: string;
-  /** Fully-qualified base URL with no trailing slash (e.g. "https://docs.example.com"). */
+  /** The full URL of the site, without a slash at the end, such as "https://docs.example.com". */
   baseUrl: string;
   defaultLanguage: string;
   metadata?: SiteMetadata;

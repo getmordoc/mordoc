@@ -1,22 +1,24 @@
+/*
+ * The types of the site's own fonts, after the build has found their files.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 /**
- * Resolved custom font face declared via one slot of site.json's "fonts"
- * field. `regular`/`italic` are absolute disk paths in the pipeline; the
- * Vite plugin and build step rewrite them to `/_assets/<basename>` web URLs
- * before they reach the browser. Null when the corresponding style wasn't
- * declared.
+ * A font from the "fonts" setting in site.json. `regular` and `italic` are
+ * file paths in the build and `/_assets/` URLs in the browser, or null when
+ * the site has no file for that style.
  */
 export interface ResolvedFont {
-  /** CSS font-family name to register via @font-face and assign to the slot's CSS variable. */
+  /** The font-family name, set on the CSS variable of the font's role. */
   family: string;
   regular: string | null;
   italic: string | null;
 }
 
-/**
- * Resolved custom fonts for a project, one slot per CSS role. A slot is
- * null when its corresponding site.json fonts.<slot> declaration is absent
- * — the site falls back to Mordoc's default stack for that role.
- */
+/** The site's own fonts by role. A role without a font uses Mordoc's default: Inter for `body`, the system's code font for `code`. */
 export interface ResolvedFonts {
   body: ResolvedFont | null;
   code: ResolvedFont | null;

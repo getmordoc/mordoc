@@ -1,12 +1,18 @@
+/*
+ * Accessibility tests for the components example site: what keyboard and
+ * screen reader users can do.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Locator, Page } from '@playwright/test';
 import { test, expect, openPage } from './helpers.ts';
 
-/*
- * Accessibility tests for the components example site (`examples/components`),
- * built and served by `playwright.config.ts`: what keyboard and screen reader
- * users can do. Every test uses the keyboard only, and runs in the `light` and
- * the `dark` project.
- */
+// The site is `examples/components`, which `playwright.config.ts` builds and
+// serves. Every test uses only the keyboard, and runs in the `light` and the
+// `dark` project.
 
 const ROUTE_MAP = 'A route with four stops, from A to D';
 

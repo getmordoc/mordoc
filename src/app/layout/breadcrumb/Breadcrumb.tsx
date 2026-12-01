@@ -1,13 +1,15 @@
+/*
+ * The breadcrumb trail above the title of an article or an API page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { Link } from 'react-router';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import type { BreadcrumbEntry } from './useBreadcrumb.js';
 import styles from './Breadcrumb.module.css';
-
-/**
- * The breadcrumb trail rendered above a page's title — shared by guides
- * (`ArticlePage`) and API operation pages (`Operation`). Purely
- * presentational; `useBreadcrumbEntries` does the resolution.
- */
 
 function BreadcrumbSep() {
   return (
@@ -29,6 +31,7 @@ function BreadcrumbSep() {
   );
 }
 
+/** The breadcrumb trail of `useBreadcrumbEntries`, above the title of an article or an API page. */
 export function Breadcrumb({ entries }: { entries: BreadcrumbEntry[] }) {
   const t = useUiStrings();
   if (entries.length === 0) return null;

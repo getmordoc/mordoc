@@ -1,3 +1,11 @@
+/*
+ * An article page: its breadcrumb, title, description and content.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import { useEffect } from 'react';
 import { useLoaderData } from 'react-router';
 import React from 'react';
@@ -13,21 +21,11 @@ import styles from './ArticlePage.module.css';
 import typography from '../../components/Typography.module.css';
 
 /**
- * Renders the article flavor of a content page: breadcrumb, title/description
- * header, and the Markdoc-rendered prose body.
- *
- * Rendered by Content inside its `.articleArea` grid cell — Content owns the
- * surrounding grid (TOC column, footer placement); ArticlePage owns only its
- * own content, same split as every other Area/component pair in the app.
- *
- * The route's `loader` has already resolved the lazy
- * `virtual:mordoc/page/<routePath>` module, so `useLoaderData()` returns
- * the full `PageData` synchronously at render time.
- *
- * CJS interop: `@markdoc/markdoc` is CommonJS; the default-import shape
- * is required. Destructured named imports like `{ renderers }` fail at
- * runtime under Node/Vite's ESM loader even though the `.d.ts` permits
- * them. Same rule as `core/content/schema/` on the Node side.
+ * An article: its breadcrumb, title, description and content, in Content's
+ * `.articleArea`. The route's loader already loaded the page, so
+ * `useLoaderData()` has its `PageData`. `@markdoc/markdoc` is CommonJS, so it
+ * is imported as a default: a named import such as `{ renderers }` fails,
+ * although its types have one.
  */
 
 function estimateReadTime(renderable: unknown): number {

@@ -1,13 +1,9 @@
-/**
- * Callout — block-level callout box for note, warning, danger, and tip messages.
+/*
+ * The `callout` tag: a box for a note, tip, warning or danger.
  *
- * Registered as a Markdoc tag (not a node), so authors use the
- * {% callout type="note" title="..." %}...{% /callout %} syntax.
- * Children are rendered Markdoc content (React nodes) passed through
- * Markdoc.renderers.react — no special handling needed.
- *
- * Wired via the `callout` tag in core/content/schema/tags/callout.ts,
- * registered in ArticlePage.tsx's and LandingPage.tsx's components maps.
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
 import type React from 'react';
@@ -109,6 +105,7 @@ const icons = {
   tip: <TipIcon />,
 };
 
+/** A box for a note, tip, warning or danger, with an icon in the type's color and an optional title. */
 export function Callout({ type = 'note', title, children }: CalloutProps) {
   return (
     <div className={`${styles.callout} ${styles[type]}`} data-type={type}>

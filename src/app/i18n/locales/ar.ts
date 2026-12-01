@@ -1,11 +1,14 @@
+/*
+ * The Arabic texts of Mordoc's own interface.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { UiStrings } from '../types.js';
 
-/**
- * Arabic chrome strings — tier-1 built-in catalog.
- *
- * Text direction (RTL) is a layout/CSS concern, not a string-catalog one —
- * it isn't handled here. This file only supplies the translated strings.
- */
+/** Only the texts: the direction of the text, right to left, is a matter of the layout. */
 export const ar: UiStrings = {
   search: {
     placeholder: 'بحث...',

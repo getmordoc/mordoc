@@ -1,16 +1,24 @@
+/*
+ * The Markdoc schema of the `hero` tag: the large banner at the top of a
+ * landing page.
+ *
+ * Copyright (c) 2026 The Mordoc Authors
+ * SPDX-License-Identifier: MIT
+ * See the LICENSE and AUTHORS files in the root of this repository.
+ */
+
 import type { Schema } from '@markdoc/markdoc';
 
 /**
- * Hero tag — full-width landing page hero section.
+ * With an `image`, the text and the image stand side by side; without, the
+ * text is centered. `background` is an image: the colors come from the
+ * site's styles. Buttons go inside it.
  *
- * Layout is inferred: `image` present → split (text + image), absent → centered.
- * `background` accepts an image path or URL only — solid background color
- * and all text colors are design decisions owned by Hero.module.css's
- * tokens, not markdown attributes.
- * CTA buttons are passed as children ({% button %} tags).
- * Authors use: {% hero title="..." description="..." image="..." background="..." %}
+ * ```
+ * {% hero title="..." description="..." image="..." background="..." %}
  *   {% button path="..." %}Label{% /button %}
  * {% /hero %}
+ * ```
  */
 export const hero: Schema = {
   render: 'Hero',
