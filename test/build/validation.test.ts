@@ -1,59 +1,13 @@
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const cli = fileURLToPath(new URL('../../bin/cli.js', import.meta.url));
-
-/**
- * A reported problem, as Mordoc prints it: `file:line  level  message`, or
- * `level  message` for a problem that isn't about one file.
- */
-const PROBLEM_LINE = /^(?:\S+ {2})?(?:debug|info|warning|error|critical) {2}.+$/;
+import { build, cli, copySite, problemsIn, testSite } from './test-sites.ts';
 
 /** A line of a stack trace. */
 const STACK_LINE = /^\s+at /m;
-
-/** The problems in what Mordoc printed. */
-function problemsIn(output: string): string[] {
-  return output
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => PROBLEM_LINE.test(line));
-}
-
-interface BuildResult {
-  exitCode: number | null;
-  output: string;
-  problems: string[];
-}
-
-/** Builds the site in `dir` with the Mordoc command line and collects the reported problems. */
-function build(dir: string, options: string[] = []): BuildResult {
-  const result = spawnSync(process.execPath, [cli, 'build', ...options], {
-    cwd: dir,
-    encoding: 'utf-8',
-  });
-  // Node could not start the build at all, so there is no output to compare.
-  if (result.error) throw result.error;
-  const output = `${result.stdout}\n${result.stderr}`;
-  return { exitCode: result.status, output, problems: problemsIn(output) };
-}
-
-/** A test site in `test/build/`. */
-const testSite = (name: string): string => fileURLToPath(new URL(`./${name}`, import.meta.url));
 
 /** Reads the problems a test site is expected to report, one per line, whatever the line endings. */
 function expectedProblems(dir: string): string[] {
@@ -99,22 +53,6 @@ test('with --verbose, an error that stops the build has its stack', () => {
   assert.match(output, STACK_LINE);
   assert.equal(exitCode, 1);
 });
-
-/**
- * Copies a test site, without its build output, to a folder that is removed
- * when the test ends. Gives the folder's real path, as Mordoc sees it: on
- * macOS the temporary folder is a link.
- */
-function copySite(t: TestContext, name: string): string {
-  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), `mordoc-${name}-`)));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const skipped = new Set(['dist', 'node_modules']);
-  cpSync(testSite(name), dir, {
-    recursive: true,
-    filter: (source) => !skipped.has(path.basename(source)),
-  });
-  return dir;
-}
 
 /** What the preview prints when it is up, after the problems of its first run. */
 const PREVIEW_UP = /Mordoc dev server is up\s+→ (http:\/\/localhost:\d+)/;

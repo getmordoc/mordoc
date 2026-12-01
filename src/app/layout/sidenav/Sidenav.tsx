@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useMordocData } from '../../data-context.js';
 import {
@@ -41,6 +41,23 @@ function groupContainsActive(items: SidenavConfig, activePath: string): boolean 
   );
 }
 
+/**
+ * Scrolls the box the link scrolls in, and nothing else, so the link is in its
+ * middle. A link that is already fully in view stays where it is.
+ */
+function revealCurrentLink(link: HTMLElement) {
+  let area = link.parentElement;
+  while (area && !['auto', 'scroll'].includes(getComputedStyle(area).overflowY)) {
+    area = area.parentElement;
+  }
+  if (!area) return;
+
+  const areaBox = area.getBoundingClientRect();
+  const linkBox = link.getBoundingClientRect();
+  if (linkBox.top >= areaBox.top && linkBox.bottom <= areaBox.bottom) return;
+  area.scrollTop += linkBox.top - areaBox.top - (area.clientHeight - linkBox.height) / 2;
+}
+
 function SidenavList({
   items,
   depth = 0,
@@ -80,11 +97,18 @@ function SidenavNode({
     if (isGroupActive || isLabelActive) setOpen(true);
   }, [isGroupActive, isLabelActive]);
 
+  // The link of the current page: a page link or a linked category title.
+  const currentLinkRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (isLabelActive && currentLinkRef.current) revealCurrentLink(currentLinkRef.current);
+  }, [isLabelActive]);
+
   // Leaf item — path only, no children
   if (item.path && !item.children) {
     return (
       <li className={styles.menuItem}>
         <Link
+          ref={currentLinkRef}
           to={item.path}
           onClick={onNavigate}
           aria-current={isLabelActive ? 'page' : undefined}
@@ -112,6 +136,7 @@ function SidenavNode({
     return (
       <li className={styles.menuItem}>
         <a
+          ref={currentLinkRef}
           href={item.path}
           onClick={handleLinkedGroupClick}
           aria-expanded={open}

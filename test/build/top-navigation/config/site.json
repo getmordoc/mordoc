@@ -1,0 +1,6 @@
+{
+  "name": "Top navigation",
+  "description": "A test site with a top navigation.",
+  "baseUrl": "https://top-navigation.example.com",
+  "defaultLanguage": "en"
+}
