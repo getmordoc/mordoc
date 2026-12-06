@@ -1,0 +1,177 @@
+openapi: "3.1.0"
+info:
+  title: Orders API
+  description: Orders for the gear of the journey, from boots to maps.
+  version: "1.0.0"
+servers:
+  - url: https://api.components.example/v1
+paths:
+  /orders:
+    post:
+      summary: Create order
+      description: Orders gear for the journey, and sends it to the traveller's address.
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, customer, payment]
+              properties:
+                reference:
+                  type: string
+                  description: Your own reference for the order, shown on the invoice.
+                note:
+                  type: string
+                  description: A note for the packing team.
+                giftWrap:
+                  type: boolean
+                  default: false
+                  description: Whether to wrap the order as a gift.
+                items:
+                  type: array
+                  description: The gear to send. An order has at least one item.
+                  items:
+                    type: object
+                    required: [sku, quantity]
+                    properties:
+                      sku:
+                        type: string
+                        description: The stock number of the item, such as `BOOT-42`.
+                      name:
+                        type: string
+                        description: The name of the item, as the catalogue shows it.
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: How many to send.
+                      unitPrice:
+                        type: integer
+                        description: The price of one item, in cents.
+                      currency:
+                        type: string
+                        enum: [EUR, USD, GBP]
+                        description: The currency of `unitPrice`.
+                      size:
+                        type: string
+                        description: The size, for clothing and boots.
+                      colour:
+                        type: string
+                        description: The colour, when the item comes in more than one.
+                customer:
+                  type: object
+                  required: [email]
+                  description: The traveller who receives the order.
+                  properties:
+                    email:
+                      type: string
+                      format: email
+                      description: Where the order confirmation goes.
+                    name:
+                      type: string
+                      description: The traveller's full name.
+                    phone:
+                      type: string
+                      description: A phone number for the courier.
+                    address:
+                      type: object
+                      description: Where the order is sent.
+                      properties:
+                        street:
+                          type: string
+                          description: The street and house number.
+                        postalCode:
+                          type: string
+                          description: The postal code.
+                        city:
+                          type: string
+                          description: The city or village.
+                        country:
+                          type: string
+                          description: The country, as a two-letter ISO 3166 code.
+                payment:
+                  type: object
+                  description: How the traveller pays.
+                  oneOf:
+                    - title: Card
+                      type: object
+                      required: [cardNumber]
+                      properties:
+                        cardNumber:
+                          type: string
+                          description: The number on the card.
+                        expiry:
+                          type: string
+                          description: The expiry date, as `MM/YY`.
+                    - title: Bank transfer
+                      type: object
+                      required: [iban]
+                      properties:
+                        iban:
+                          type: string
+                          description: The IBAN of the account that pays.
+                        accountHolder:
+                          type: object
+                          description: Who owns the account.
+                          properties:
+                            name:
+                              type: string
+                              description: The name on the account.
+                            country:
+                              type: string
+                              description: The country of the account, as a two-letter ISO 3166 code.
+            examples:
+              card:
+                value:
+                  reference: TRIP-2026-07
+                  items:
+                    - sku: BOOT-42
+                      name: Hiking boots
+                      quantity: 1
+                      unitPrice: 12900
+                      currency: EUR
+                      size: "42"
+                  customer:
+                    email: traveller@components.example
+                    name: Alex Traveller
+                    address:
+                      street: Harbour Road 7
+                      postalCode: "1010"
+                      city: Portview
+                      country: NZ
+                  payment:
+                    cardNumber: "4111111111111111"
+                    expiry: 09/29
+      responses:
+        "201":
+          description: The order was created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    description: The id of the order.
+                  status:
+                    type: string
+                    enum: [received, packed, sent]
+                    description: Where the order is now.
+        "404":
+          description: An item of the order doesn't exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    description: What went wrong.
+                    properties:
+                      code:
+                        type: string
+                        description: The kind of problem, such as `unknown_sku`.
+                      message:
+                        type: string
+                        description: The problem in words.
