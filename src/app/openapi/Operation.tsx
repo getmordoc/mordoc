@@ -70,7 +70,13 @@ export function Operation() {
     () => view.responses[0]?.status,
   );
 
+  // The field a link leads to, until the page has scrolled to it.
+  const pendingFieldRef = useRef<string | null>(null);
+
+  // Expanding or collapsing a field, or choosing a response, means the reader
+  // has taken over: the page must not jump to a linked field that it shows.
   const toggle = useCallback((anchorId: string) => {
+    pendingFieldRef.current = null;
     setExpanded((previous) => {
       const next = new Set(previous);
       if (next.has(anchorId)) next.delete(anchorId);
@@ -79,12 +85,14 @@ export function Operation() {
     });
   }, []);
 
+  const selectResponse = useCallback((status: string) => {
+    pendingFieldRef.current = null;
+    setSelectedStatus(status);
+  }, []);
+
   useEffect(() => {
     document.title = `${view.summary} — ${site.name}`;
   }, [view.summary, site.name]);
-
-  // The field a link leads to, until the page has scrolled to it.
-  const pendingFieldRef = useRef<string | null>(null);
 
   // Nested fields start closed, so a link to one opens its parents first,
   // and for a response field also its tab, which is the only one shown.
@@ -214,7 +222,7 @@ export function Operation() {
                       className={`${styles.statusTab} ${
                         response.status === selectedResponse.status ? styles.statusTabActive : ''
                       }`}
-                      onClick={() => setSelectedStatus(response.status)}
+                      onClick={() => selectResponse(response.status)}
                     >
                       <span className={styles.statusCode}>{response.status}</span>
                     </button>
