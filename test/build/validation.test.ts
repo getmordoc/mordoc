@@ -11,9 +11,10 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { build, cli, copySite, problemsIn, testSite } from './test-sites.ts';
+import { build, cli, copySite, problemsIn, testSite, whenTestEnds } from './test-sites.ts';
 
 /** A line of a stack trace. */
 const STACK_LINE = /^\s+at /m;
@@ -103,7 +104,13 @@ interface Preview {
  */
 async function startPreview(t: TestContext, dir: string): Promise<Preview> {
   const server = spawn(process.execPath, [cli, 'dev'], { cwd: dir });
-  t.after(() => server.kill());
+  // Windows deletes the folder only once the process has ended.
+  whenTestEnds(t, async () => {
+    if (server.exitCode !== null || server.signalCode !== null) return;
+    const exited = once(server, 'exit');
+    server.kill();
+    await exited;
+  });
   let output = '';
   // Only read when the preview stops, to say why.
   let errorOutput = '';
