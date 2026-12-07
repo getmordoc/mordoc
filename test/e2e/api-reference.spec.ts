@@ -55,12 +55,32 @@ async function expectAtTopOfContent(page: Page, path: string): Promise<void> {
     .toBe('at the top');
 }
 
+/** The button that shows or hides the fields of a field. */
+function expandButton(page: Page, path: string): Locator {
+  return page.locator(`[aria-controls="${path}-children"]`);
+}
+
 /** Checks that a field with fields of its own shows them. */
 async function expectExpanded(page: Page, path: string): Promise<void> {
-  await expect(page.locator(`[aria-controls="${path}-children"]`)).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
+  await expect(expandButton(page, path)).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Checks that a field with fields of its own hides them. */
+async function expectCollapsed(page: Page, path: string): Promise<void> {
+  await expect(expandButton(page, path)).toHaveAttribute('aria-expanded', 'false');
+}
+
+/**
+ * Clicks a button where it is, also below the screen. Playwright's `click()`
+ * would first scroll it into view, and the page must not move but by itself.
+ */
+async function clickInPlace(button: Locator): Promise<void> {
+  await button.dispatchEvent('click');
+}
+
+/** How far the page is scrolled down, in pixels. */
+function scrollY(page: Page): Promise<number> {
+  return page.evaluate(() => window.scrollY);
 }
 
 /** Searches the site for a word, and gives the result that leads to a path, once it is shown. */
@@ -117,5 +137,72 @@ test.describe('links to nested fields', () => {
 
     await expect(page).toHaveURL(new RegExp(`${CREATE_ORDER}#customer\\.address\\.city$`));
     await expectAtTopOfContent(page, 'customer.address.city');
+  });
+});
+
+// After each action, the test waits for what the action shows, then reads the
+// scroll position: the page would scroll in the same render that shows it.
+test.describe('scrolling only in response to a link', () => {
+  test('after a link has scrolled to a field, expanding and collapsing fields and switching responses leave the page where it is', async ({
+    page,
+  }) => {
+    await page.goto(`${CREATE_ORDER}#customer.address.city`);
+    await expectAtTopOfContent(page, 'customer.address.city');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => scrollY(page)).toBe(0);
+
+    await clickInPlace(expandButton(page, 'items'));
+    await expectExpanded(page, 'items');
+    expect(await scrollY(page)).toBe(0);
+
+    await clickInPlace(expandButton(page, 'customer'));
+    await expectCollapsed(page, 'customer');
+    expect(await scrollY(page)).toBe(0);
+
+    const tab404 = page.getByRole('tab', { name: '404' });
+    await clickInPlace(tab404);
+    await expect(tab404).toHaveAttribute('aria-selected', 'true');
+    expect(await scrollY(page)).toBe(0);
+  });
+
+  test("a link to a field of a variant that isn't selected doesn't scroll, also not after the reader shows it", async ({
+    page,
+  }) => {
+    // iban is a field of Bank transfer, and Card is selected.
+    await page.goto(`${CREATE_ORDER}#payment.iban`);
+    await expectExpanded(page, 'payment');
+    await expect(field(page, 'payment.iban')).toHaveCount(0);
+    expect(await scrollY(page)).toBe(0);
+
+    const bankTransfer = page.getByRole('tab', { name: 'Bank transfer' });
+    await clickInPlace(bankTransfer);
+    await expect(bankTransfer).toHaveAttribute('aria-selected', 'true');
+    await expect(field(page, 'payment.iban')).toBeVisible();
+    const before = await scrollY(page);
+
+    await clickInPlace(expandButton(page, 'payment.accountHolder'));
+    await expectExpanded(page, 'payment.accountHolder');
+    expect(await scrollY(page)).toBe(before);
+  });
+
+  test("a link to a field the operation doesn't have leaves the page at the top, also after the reader expands fields", async ({
+    page,
+  }) => {
+    // The link opens customer, the parent it names.
+    await page.goto(`${CREATE_ORDER}#customer.nothing`);
+    await expectExpanded(page, 'customer');
+    expect(await scrollY(page)).toBe(0);
+
+    await clickInPlace(expandButton(page, 'customer'));
+    await expectCollapsed(page, 'customer');
+    expect(await scrollY(page)).toBe(0);
+
+    await clickInPlace(expandButton(page, 'customer'));
+    await expectExpanded(page, 'customer');
+    expect(await scrollY(page)).toBe(0);
+
+    await clickInPlace(expandButton(page, 'items'));
+    await expectExpanded(page, 'items');
+    expect(await scrollY(page)).toBe(0);
   });
 });
