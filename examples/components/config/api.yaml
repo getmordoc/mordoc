@@ -1,0 +1,3 @@
+- id: orders
+  spec: orders.yaml
+  routePrefix: /orders

@@ -5,3 +5,7 @@
 - label: Media
   path: /media
   sidenav: media.yaml
+
+- label: API
+  path: /orders/create-order
+  sidenav: api.yaml
