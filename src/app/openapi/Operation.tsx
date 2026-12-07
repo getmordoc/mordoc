@@ -7,7 +7,7 @@
  * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Markdoc from '@markdoc/markdoc';
 import { useLoaderData, useLocation } from 'react-router';
 import { contentComponents } from '../components/component-map.js';
@@ -83,11 +83,21 @@ export function Operation() {
     document.title = `${view.summary} — ${site.name}`;
   }, [view.summary, site.name]);
 
+  // The field a link leads to, until the page has scrolled to it.
+  const pendingFieldRef = useRef<string | null>(null);
+
   // Nested fields start closed, so a link to one opens its parents first,
   // and for a response field also its tab, which is the only one shown.
-  useEffect(() => {
-    if (!hash || hash.length < 2) return;
+  // A layout effect, so it runs just before the scroll below in the same
+  // commit: when the link opens nothing, no render follows, and the scroll
+  // must find the field in this one.
+  useLayoutEffect(() => {
+    if (!hash || hash.length < 2) {
+      pendingFieldRef.current = null;
+      return;
+    }
     const anchorId = decodeURIComponent(hash.slice(1));
+    pendingFieldRef.current = anchorId;
 
     const targetResponse = view.responses.find((r) => anchorId.startsWith(`response-${r.status}-`));
     if (targetResponse) setSelectedStatus(targetResponse.status);
@@ -96,12 +106,19 @@ export function Operation() {
     if (ancestors.length > 0) {
       setExpanded((previous) => new Set([...previous, ...ancestors]));
     }
-    // One frame later, the opened fields are on the page, and it can scroll.
-    const frame = requestAnimationFrame(() => {
-      document.getElementById(anchorId)?.scrollIntoView({ block: 'start' });
-    });
-    return () => cancelAnimationFrame(frame);
   }, [hash, view.responses]);
+
+  // React may render the opened parents after any number of frames, so the
+  // page scrolls after the first render in which the field is visible, and
+  // before the browser paints it. A field in a closed parent or another tab
+  // has no box yet. Its dependencies are what can show the field.
+  useLayoutEffect(() => {
+    const anchorId = pendingFieldRef.current;
+    const target = anchorId && document.getElementById(anchorId);
+    if (!target || target.getClientRects().length === 0) return;
+    target.scrollIntoView({ block: 'start' });
+    pendingFieldRef.current = null;
+  }, [hash, expanded, selectedStatus]);
 
   const narrative = view.narrative
     ? Markdoc.renderers.react(view.narrative, React, { components: contentComponents })

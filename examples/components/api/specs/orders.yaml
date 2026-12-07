@@ -175,3 +175,25 @@ paths:
                       message:
                         type: string
                         description: The problem in words.
+                      sku:
+                        type: string
+                        description: The stock number that wasn't found.
+                      requestId:
+                        type: string
+                        description: The id of the request, to quote to support.
+                      documentationUrl:
+                        type: string
+                        format: uri
+                        description: A page about the problem and how to fix it.
+                      details:
+                        type: array
+                        description: More about each item that caused the problem.
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                              description: The field of the request, such as `items.sku`.
+                            reason:
+                              type: string
+                              description: Why the field was refused.
