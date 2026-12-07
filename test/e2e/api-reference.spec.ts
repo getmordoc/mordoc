@@ -8,7 +8,7 @@
  */
 
 import type { Locator, Page } from '@playwright/test';
-import { test, expect } from './helpers.ts';
+import { test, expect, delayHydration, openSearch } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
 // serves; its operation Create order is at /orders/create-order. Opening
@@ -85,8 +85,7 @@ function scrollY(page: Page): Promise<number> {
 
 /** Searches the site for a word, and gives the result that leads to a path, once it is shown. */
 async function findSearchResult(page: Page, word: string, href: string): Promise<Locator> {
-  await page.keyboard.press('Control+k');
-  const search = page.getByRole('dialog');
+  const search = await openSearch(page);
   await search.getByRole('combobox').fill(word);
   const result = search.locator(`[role="option"][href="${href}"]`);
   await expect(result).toBeVisible();
@@ -128,6 +127,7 @@ test.describe('links to nested fields', () => {
   test('a search result for a nested field shows the field at the top of the content', async ({
     page,
   }) => {
+    await delayHydration(page);
     await page.goto('/');
     const result = await findSearchResult(page, 'city', `${CREATE_ORDER}#customer.address.city`);
 
