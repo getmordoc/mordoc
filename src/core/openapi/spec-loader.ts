@@ -63,6 +63,8 @@ export async function loadApiSpecs(
 
   for (const entry of registry.entries) {
     const specPath = join(projectRoot, SPEC_DIR, entry.spec);
+    // The path in messages, with forward slashes on every system.
+    const shownPath = `api/specs/${entry.spec.replaceAll('\\', '/')}`;
 
     try {
       await access(specPath);
@@ -70,7 +72,7 @@ export async function loadApiSpecs(
       // Without the spec, there is nothing to build the pages from.
       diagnostics.fail(
         `config/api.yaml: API "${entry.id}" declares spec "${entry.spec}", but ` +
-          `${join(SPEC_DIR, entry.spec)} does not exist.`,
+          `${shownPath} does not exist.`,
       );
       continue;
     }
@@ -100,7 +102,7 @@ export async function loadApiSpecs(
       id: entry.id,
       routePrefix: apiRoutePrefix(entry),
       filePath: specPath,
-      shownPath: `api/specs/${entry.spec.replaceAll('\\', '/')}`,
+      shownPath,
       document,
     });
   }
