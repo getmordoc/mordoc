@@ -28,41 +28,18 @@ export const test = base.extend<{ failOnPageErrors: undefined }>({
 });
 
 /**
- * Makes the page hydrate after its `load` event, as on a slow machine:
- * React schedules its work with `MessagePort` messages, and each message the
- * page sends before `load` arrives 1 second late. Call it before the page
- * opens. `page.goto` returns at `load`, so a test that acts before React has
- * added its listeners then fails on every run.
- */
-export async function delayHydration(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const post = MessagePort.prototype.postMessage;
-    let loaded = false;
-    addEventListener('load', () => {
-      loaded = true;
-    });
-    MessagePort.prototype.postMessage = function (
-      this: MessagePort,
-      ...args: Parameters<typeof post>
-    ) {
-      if (loaded) return post.apply(this, args);
-      setTimeout(() => post.apply(this, args), 1000);
-    } as typeof post;
-  });
-}
-
-/**
  * Opens the search with Ctrl+K, or Cmd+K on macOS, and gives its dialog.
  * The page adds its listener for the key only once React has hydrated, which
- * can be after `page.goto` returns, so the key is pressed again until the
- * search shows. A second press doesn't close an open search.
+ * can be after `page.goto` returns, so the key is pressed every 100 ms until
+ * the search shows. When it never shows, the test's time limit ends the loop.
  */
 export async function openSearch(page: Page): Promise<Locator> {
   const search = page.getByRole('dialog', { name: 'Search' });
-  await expect(async () => {
+  const field = search.getByRole('combobox', { name: 'Search' });
+  while (!(await field.isVisible())) {
     await page.keyboard.press('ControlOrMeta+k');
-    await expect(search.getByRole('combobox', { name: 'Search' })).toBeVisible({ timeout: 500 });
-  }).toPass();
+    await page.waitForTimeout(100);
+  }
   return search;
 }
 

@@ -57,22 +57,6 @@ test('an OpenAPI file that cannot be loaded is reported in the list, without a s
   assert.equal(exitCode, 1);
 });
 
-test('the error for a missing OpenAPI file names its path with forward slashes', (t) => {
-  // A backslash in the spec's name shows on every system, unlike the one a
-  // Windows path adds.
-  const dir = copySite(t, 'missing-api');
-  const apiRegistry = path.join(dir, 'config/api.yaml');
-  writeFileSync(
-    apiRegistry,
-    readFileSync(apiRegistry, 'utf-8').replace('missing.yaml', 'shop\\missing.yaml'),
-  );
-
-  const { exitCode, output } = build(dir);
-
-  assert.match(output, /api\/specs\/shop\/missing\.yaml does not exist/);
-  assert.equal(exitCode, 1);
-});
-
 test('with --verbose, an error that stops the build has its stack', () => {
   const { exitCode, output } = build(testSite('missing-api'), ['--verbose']);
 

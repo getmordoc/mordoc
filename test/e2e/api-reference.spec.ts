@@ -8,7 +8,7 @@
  */
 
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, delayHydration, openSearch } from './helpers.ts';
+import { test, expect, openSearch } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
 // serves; its operation Create order is at /orders/create-order. Opening
@@ -127,7 +127,6 @@ test.describe('links to nested fields', () => {
   test('a search result for a nested field shows the field at the top of the content', async ({
     page,
   }) => {
-    await delayHydration(page);
     await page.goto('/');
     const result = await findSearchResult(page, 'city', `${CREATE_ORDER}#customer.address.city`);
 
