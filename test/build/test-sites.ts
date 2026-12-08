@@ -52,6 +52,36 @@ export function build(dir: string, options: string[] = []): BuildResult {
 export const testSite = (name: string): string =>
   fileURLToPath(new URL(`./${name}`, import.meta.url));
 
+/** The cleanups of each running test, in the order they were registered. */
+const cleanups = new WeakMap<TestContext, (() => unknown)[]>();
+
+/**
+ * Runs `cleanup` when the test ends. Unlike `t.after`, the cleanups of a test
+ * run in the reverse order of their registration, so what was made last is
+ * undone first, and a cleanup that fails doesn't keep the others from running;
+ * the test then fails with the first error.
+ */
+export function whenTestEnds(t: TestContext, cleanup: () => unknown): void {
+  let registered = cleanups.get(t);
+  if (!registered) {
+    const list: (() => unknown)[] = [];
+    registered = list;
+    cleanups.set(t, list);
+    t.after(async () => {
+      const errors: unknown[] = [];
+      for (const run of [...list].reverse()) {
+        try {
+          await run();
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+      if (errors.length > 0) throw errors[0];
+    });
+  }
+  registered.push(cleanup);
+}
+
 /**
  * Copies a test site, without its build output, to a folder that is removed
  * when the test ends. Gives the folder's real path, as Mordoc sees it: on
@@ -59,7 +89,7 @@ export const testSite = (name: string): string =>
  */
 export function copySite(t: TestContext, name: string): string {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), `mordoc-${name}-`)));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  whenTestEnds(t, () => rmSync(dir, { recursive: true, force: true }));
   const skipped = new Set(['dist', 'node_modules']);
   cpSync(testSite(name), dir, {
     recursive: true,

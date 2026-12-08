@@ -8,7 +8,7 @@
  */
 
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, openPage } from './helpers.ts';
+import { test, expect, openPage, openSearch } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
 // serves. Every test uses only the keyboard, and runs in the `light` and the
@@ -69,10 +69,9 @@ test.describe('keyboard and screen readers', () => {
 
   test('search tells screen readers which result is selected', async ({ page }) => {
     await openPage(page, '/');
-    const search = page.getByRole('dialog', { name: 'Search' });
+    const search = await openSearch(page);
     const field = search.getByRole('combobox', { name: 'Search' });
 
-    await page.keyboard.press('ControlOrMeta+k');
     await expect(field).toBeFocused();
     await page.keyboard.type('card');
     const results = search.getByRole('option');

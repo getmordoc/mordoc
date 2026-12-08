@@ -27,6 +27,22 @@ export const test = base.extend<{ failOnPageErrors: undefined }>({
   ],
 });
 
+/**
+ * Opens the search with Ctrl+K, or Cmd+K on macOS, and gives its dialog.
+ * The page adds its listener for the key only once React has hydrated, which
+ * can be after `page.goto` returns, so the key is pressed every 100 ms until
+ * the search shows. When it never shows, the test's time limit ends the loop.
+ */
+export async function openSearch(page: Page): Promise<Locator> {
+  const search = page.getByRole('dialog', { name: 'Search' });
+  const field = search.getByRole('combobox', { name: 'Search' });
+  while (!(await field.isVisible())) {
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.waitForTimeout(100);
+  }
+  return search;
+}
+
 /** The theme the project stores before each page loads. */
 export function projectTheme(): Theme {
   return test.info().project.name === 'dark' ? 'dark' : 'light';
