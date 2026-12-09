@@ -4,7 +4,7 @@ An example website with every Mordoc component and page type, used to see them w
 
 ## Run it
 
-You need Node.js 24.18.1 or later. In the repository root:
+You need Node.js 24 or later. In the repository root:
 
 ```bash
 npm install
