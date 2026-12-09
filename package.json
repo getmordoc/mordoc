@@ -20,7 +20,7 @@
     "mordoc": "bin/cli.js"
   },
   "engines": {
-    "node": ">=24.18.1"
+    "node": ">=24"
   },
   "author": "The Mordoc Authors",
   "scripts": {
