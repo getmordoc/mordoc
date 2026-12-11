@@ -42,8 +42,11 @@
 }
 
 /* Play/pause button
-   A round button in the middle, like VideoEmbed's. It always shows, also
-   on touch screens, which have no hover.
+   A round button in the middle, like VideoEmbed's. While the clip plays,
+   it hides once the mouse rests or leaves (data-idle, set by Clip.tsx), so
+   it doesn't cover the clip. It hides only with opacity, so it stays in the
+   tab order and clickable. A paused clip always shows it, so touch
+   screens, which have no hover, reach it by tapping the video.
 
    .toggleMask, a span around the <button>, cuts it to a circle: some
    browsers draw a bevel on a button that would stick out, and
@@ -77,6 +80,13 @@
 
 .toggle:hover {
   background: rgba(0, 0, 0, 0.72);
+}
+
+/* The button doesn't fade away under a pointer that is about to click it,
+   or while a keyboard user has it in focus. :focus-visible leaves out the
+   focus a mouse click gives, so a clicked button still hides. */
+.wrap[data-idle] .toggle:not(:hover):not(:focus-visible) {
+  opacity: 0;
 }
 
 /* The play triangle looks off to the right, so it moves a little left. */
