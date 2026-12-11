@@ -7,8 +7,11 @@
  * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './Clip.module.css';
+
+/** How long the mouse rests on a playing clip before its pause button hides. */
+const IDLE_DELAY_MS = 2000;
 
 interface ClipProps {
   src: string;
@@ -26,6 +29,42 @@ interface ClipProps {
 export function Clip({ src, thumbnail, title, alt }: ClipProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  // True while the clip plays and the mouse has rested or left: the pause
+  // button then hides, so it doesn't cover the clip, as on YouTube.
+  const [isIdle, setIsIdle] = useState(false);
+  const idleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const stopIdleTimer = () => clearTimeout(idleTimer.current);
+
+  const startIdleTimer = () => {
+    stopIdleTimer();
+    setIsIdle(false);
+    idleTimer.current = setTimeout(() => setIsIdle(true), IDLE_DELAY_MS);
+  };
+
+  // A reader may follow a link before the timer runs out.
+  useEffect(() => () => clearTimeout(idleTimer.current), []);
+
+  const handlePlay = () => {
+    setIsPlaying(true);
+    startIdleTimer();
+  };
+
+  const handlePause = () => {
+    setIsPlaying(false);
+    stopIdleTimer();
+    setIsIdle(false);
+  };
+
+  const handleMouseMove = () => {
+    if (isPlaying) startIdleTimer();
+  };
+
+  const handleMouseLeave = () => {
+    if (!isPlaying) return;
+    stopIdleTimer();
+    setIsIdle(true);
+  };
 
   const toggle = () => {
     const el = videoRef.current;
@@ -39,7 +78,13 @@ export function Clip({ src, thumbnail, title, alt }: ClipProps) {
 
   return (
     <figure className={styles.figure}>
-      <div className={styles.wrap}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the mouse only shows or hides the button; the video and the button are the controls */}
+      <div
+        className={styles.wrap}
+        data-idle={isIdle || undefined}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+      >
         <video
           ref={videoRef}
           className={styles.video}
@@ -49,8 +94,8 @@ export function Clip({ src, thumbnail, title, alt }: ClipProps) {
           loop
           playsInline
           onClick={toggle}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
+          onPlay={handlePlay}
+          onPause={handlePause}
         />
         {/* Cuts the button to a circle; see .toggleMask in Clip.module.css. */}
         <span className={styles.toggleMask}>

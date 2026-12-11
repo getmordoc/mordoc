@@ -408,6 +408,160 @@ test.describe('interactions', () => {
   });
 });
 
+/** Checks that a button shows (`1`) or is hidden (`0`), while its fade may still run. */
+async function expectOpacity(button: Locator, opacity: '0' | '1'): Promise<void> {
+  await expect(button).toHaveCSS('opacity', opacity);
+}
+
+test.describe('clip controls', () => {
+  // The pause button hides 2 seconds after the mouse stops. The page's clock
+  // is fake and stands still, so the tests move it ahead instead of waiting.
+
+  interface Clip {
+    video: Locator;
+    play: Locator;
+    pause: Locator;
+  }
+
+  /** Opens the video page with a stopped fake clock, and returns the volcano clip. */
+  async function openClip(page: Page): Promise<Clip> {
+    const start = new Date('2026-01-01T00:00:00Z');
+    await page.clock.install({ time: start });
+    const content = await openPage(page, '/media/video');
+    // The clock runs until it pauses, so it pauses at a time that page
+    // loading never reaches.
+    await page.clock.pauseAt(new Date(start.getTime() + 60_000));
+    const clip = content.getByRole('figure', { name: 'The volcano' });
+    return {
+      video: clip.locator('video'),
+      play: clip.getByRole('button', { name: `Play: ${CLIP}` }),
+      pause: clip.getByRole('button', { name: `Pause: ${CLIP}` }),
+    };
+  }
+
+  /** Opens the volcano clip as `openClip` does, and plays it with a click on its button. */
+  async function playClip(page: Page): Promise<Clip> {
+    const clip = await openClip(page);
+    await clip.play.click();
+    // The button is named Pause only once the page has handled the play
+    // event: a mouse that leaves before that wouldn't hide the button.
+    await expect(clip.pause).toBeVisible();
+    await expectPlaying(clip.video, true);
+    return clip;
+  }
+
+  async function expectPlaying(video: Locator, playing: boolean): Promise<void> {
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused)).toBe(playing);
+  }
+
+  /** Moves the mouse over the video, to a point away from its button. */
+  async function moveOverVideo(page: Page, video: Locator, offset = 0): Promise<void> {
+    const box = await video.boundingBox();
+    if (!box) throw new Error('The video has no size');
+    await page.mouse.move(box.x + box.width * 0.2 + offset, box.y + box.height * 0.2);
+  }
+
+  test('a playing clip hides its pause button when the mouse leaves the clip', async ({ page }) => {
+    const { video, pause } = await playClip(page);
+    await moveOverVideo(page, video);
+    await expectOpacity(pause, '1');
+
+    await page.mouse.move(5, 5);
+    await expectOpacity(pause, '0');
+  });
+
+  test('a playing clip hides its pause button 2 seconds after the mouse stops', async ({
+    page,
+  }) => {
+    const { video, pause } = await playClip(page);
+    await moveOverVideo(page, video);
+
+    await page.clock.runFor(1900);
+    await expectOpacity(pause, '1');
+    await page.clock.runFor(100);
+    await expectOpacity(pause, '0');
+  });
+
+  test('moving the mouse over a playing clip shows its pause button and restarts the 2 seconds', async ({
+    page,
+  }) => {
+    const { video, pause } = await playClip(page);
+    await moveOverVideo(page, video);
+    await page.clock.runFor(2000);
+    await expectOpacity(pause, '0');
+
+    await moveOverVideo(page, video, 10);
+    await expectOpacity(pause, '1');
+    await page.clock.runFor(1900);
+    await expectOpacity(pause, '1');
+    await page.clock.runFor(100);
+    await expectOpacity(pause, '0');
+  });
+
+  test('the pause button stays while the mouse rests on it', async ({ page }) => {
+    const { pause } = await playClip(page);
+    await pause.hover();
+
+    await page.clock.runFor(3000);
+    await expectOpacity(pause, '1');
+  });
+
+  test('a paused clip shows its play button', async ({ page }) => {
+    const { video, play, pause } = await openClip(page);
+    await expectOpacity(play, '1');
+
+    await play.click();
+    await expectPlaying(video, true);
+    await moveOverVideo(page, video);
+    await page.clock.runFor(2000);
+    await expectOpacity(pause, '0');
+    await video.click({ position: { x: 20, y: 20 } });
+    await expectPlaying(video, false);
+
+    await expectOpacity(play, '1');
+    await page.clock.runFor(3000);
+    await expectOpacity(play, '1');
+  });
+
+  test('the hidden pause button shows while it has keyboard focus', async ({ page }) => {
+    const { video, pause } = await playClip(page);
+    await page.mouse.move(5, 5);
+    await expectOpacity(pause, '0');
+
+    // The button has focus from the click on Play, which :focus-visible
+    // leaves out. After a key press, the browser shows the next focus as
+    // keyboard focus, as when the reader tabs to the button.
+    await pause.blur();
+    await page.keyboard.press('Shift');
+    await pause.focus();
+    await expect(pause).toBeFocused();
+    await expectOpacity(pause, '1');
+
+    await page.keyboard.press('Enter');
+    await expectPlaying(video, false);
+  });
+
+  test('a pause button focused by a mouse click still hides', async ({ page }) => {
+    const { pause } = await playClip(page);
+    await expect(pause).toBeFocused();
+
+    await page.mouse.move(5, 5);
+    await expectOpacity(pause, '0');
+  });
+
+  test('clicking a playing clip with a hidden pause button pauses it', async ({ page }) => {
+    const { video, play, pause } = await playClip(page);
+    await page.mouse.move(5, 5);
+    await expectOpacity(pause, '0');
+
+    // A point of the video away from the button, which a click on the
+    // middle would hit.
+    await video.click({ position: { x: 20, y: 20 } });
+    await expectPlaying(video, false);
+    await expectOpacity(play, '1');
+  });
+});
+
 /** Gives a CSS property of an element as the browser computes it. */
 function computed(element: Locator, property: string): Promise<string> {
   return element.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property);
