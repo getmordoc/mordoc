@@ -69,3 +69,44 @@ test.describe('the part of a page a search result links to', () => {
     await expect(result).not.toContainText('Search titles in sections');
   });
 });
+
+test.describe('the navigation path of a search result', () => {
+  test('a result for an article shows the groups that lead to it, above its title', async ({
+    page,
+  }) => {
+    const result = await findResult(page, 'search titles', SEARCH_TITLES);
+    const path = result.getByText('Guide › Components', { exact: true });
+    const title = result.getByText('Search titles', { exact: true });
+
+    await expect(path).toBeVisible();
+    const pathBox = await path.boundingBox();
+    const titleBox = await title.boundingBox();
+    expect(pathBox && titleBox && pathBox.y < titleBox.y).toBe(true);
+  });
+
+  test('a result for an API page shows the groups that lead to it', async ({ page }) => {
+    const result = await findResult(page, 'create order', '/orders/create-order');
+
+    await expect(result.getByText('API › Orders', { exact: true })).toBeVisible();
+  });
+
+  test('a result for the home page shows the path "Home"', async ({ page }) => {
+    const result = await findResult(page, 'showcasing', '/');
+
+    await expect(result.getByText('Home', { exact: true })).toBeVisible();
+  });
+
+  test('a screen reader reads the title of a result before its path', async ({ page }) => {
+    const result = await findResult(page, 'search titles', SEARCH_TITLES);
+
+    await expect(result).toHaveAccessibleName(/^Search titles\s*Guide › Components/);
+  });
+
+  test('the breadcrumb above the title of a page still shows its whole trail', async ({ page }) => {
+    await page.goto('/guide/callouts');
+
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(
+      /^Home\s*Guide\s*Components\s*Callouts$/,
+    );
+  });
+});
