@@ -14,6 +14,8 @@
       path: /guide/accordions
     - label: Columns
       path: /guide/columns
+    - label: Search titles
+      path: /guide/search-titles
 
 - label: Text
   path: /guide/text
