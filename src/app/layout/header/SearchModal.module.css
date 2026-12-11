@@ -181,6 +181,17 @@
   text-overflow: ellipsis;
 }
 
+/* The path of the page in the navigation. It follows the title in the HTML,
+   so a screen reader reads the title first, and shows above it. */
+.resultPath {
+  order: -1;
+  font-size: 12px;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .resultSection {
   font-size: 12px;
   color: var(--accent-emphasis);

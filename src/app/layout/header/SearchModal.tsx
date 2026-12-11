@@ -11,6 +11,8 @@ import { useNavigate } from 'react-router';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import { formatUiString } from '../../i18n/format.js';
 import { useModalDialog } from '../../use-modal-dialog.js';
+import { samePath } from '../../path-utils.js';
+import { useBreadcrumbFor } from '../breadcrumb/useBreadcrumb.js';
 import styles from './SearchModal.module.css';
 
 /**
@@ -139,8 +141,23 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const t = useUiStrings();
   const dialogRef = useModalDialog(onClose);
+  const breadcrumbFor = useBreadcrumbFor();
   const listId = useId();
   const optionId = (index: number) => `${listId}-${index}`;
+
+  /**
+   * The labels of the side navigation that lead to a result's page, between
+   * "Home" and the page itself; "Home" alone for the home page of a
+   * language; none for any other page outside the side navigation. Worked
+   * out when the result is drawn, so the search needs no navigation.
+   */
+  function navPath(url: string): string[] {
+    const pathname = normalizePath(url).split('#')[0];
+    const { entries, inNavigation } = breadcrumbFor(pathname);
+    if (inNavigation) return entries.slice(1, -1).map((e) => e.label);
+    const home = entries[0];
+    return home.path !== undefined && samePath(pathname, home.path) ? [home.label] : [];
+  }
 
   const isDev = import.meta.env.DEV;
 
@@ -271,34 +288,38 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         )}
 
         <div id={listId} className={styles.results} role="listbox" hidden={results.length === 0}>
-          {results.map((result, i) => (
-            <a
-              key={result.id}
-              id={optionId(i)}
-              href={normalizePath(result.url)}
-              role="option"
-              aria-selected={i === selectedIndex}
-              tabIndex={-1}
-              className={`${styles.result}${i === selectedIndex ? ` ${styles.resultSelected}` : ''}`}
-              onClick={(e) => {
-                // A modified click opens the page in a new tab or window, as links do.
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                openResult(result);
-              }}
-              onMouseEnter={() => setSelectedIndex(i)}
-            >
-              <span className={styles.resultTitle}>{result.title}</span>
-              {result.sectionTitle && (
-                <span className={styles.resultSection}>{result.sectionTitle}</span>
-              )}
-              {/* Pagefind's <mark> around the found words; safe as HTML. */}
-              <span
-                className={styles.resultExcerpt}
-                dangerouslySetInnerHTML={{ __html: result.excerpt }}
-              />
-            </a>
-          ))}
+          {results.map((result, i) => {
+            const path = navPath(result.url);
+            return (
+              <a
+                key={result.id}
+                id={optionId(i)}
+                href={normalizePath(result.url)}
+                role="option"
+                aria-selected={i === selectedIndex}
+                tabIndex={-1}
+                className={`${styles.result}${i === selectedIndex ? ` ${styles.resultSelected}` : ''}`}
+                onClick={(e) => {
+                  // A modified click opens the page in a new tab or window, as links do.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  openResult(result);
+                }}
+                onMouseEnter={() => setSelectedIndex(i)}
+              >
+                <span className={styles.resultTitle}>{result.title}</span>
+                {path.length > 0 && <span className={styles.resultPath}>{path.join(' › ')}</span>}
+                {result.sectionTitle && (
+                  <span className={styles.resultSection}>{result.sectionTitle}</span>
+                )}
+                {/* Pagefind's <mark> around the found words; safe as HTML. */}
+                <span
+                  className={styles.resultExcerpt}
+                  dangerouslySetInnerHTML={{ __html: result.excerpt }}
+                />
+              </a>
+            );
+          })}
         </div>
       </div>
     </dialog>
