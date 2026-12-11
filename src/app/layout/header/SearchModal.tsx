@@ -27,18 +27,32 @@ function normalizePath(url: string): string {
 }
 
 /**
- * The section of a result to link to. Only a sub-result with an `anchor`
- * starts at a heading, such as a section or, through FieldTree.tsx, an API
- * field; the first sub-result is often the text before the first heading.
- * Of those, the one Pagefind scored highest (the sum of its
- * `balanced_score`s), so the link goes to the section that matched best.
- * Undefined when there is none; the result then links to the page.
+ * Pagefind's default weight of a match in an `<h1>`. Each match has its own
+ * weight, which never adds up with others, and the page title is the only
+ * `<h1>` without an `id`: a match with this weight in the top of the page,
+ * the sub-result without an `anchor`, is a match in the title.
  */
-function bestAnchoredSubResult(
-  subResults: PagefindSubResult[] | undefined,
-): PagefindSubResult | undefined {
-  const anchored = (subResults ?? []).filter((sr) => sr.anchor);
-  if (anchored.length === 0) return undefined;
+const TITLE_WEIGHT = 7;
+
+/**
+ * The part of a page that a result links to and shows. Only a sub-result
+ * with an `anchor` starts at a heading, such as a section or, through
+ * FieldTree.tsx, an API field; the one without is the top of the page, with
+ * the title and the text before the first heading.
+ *
+ * The top of the page when Pagefind found a match in the title, so the
+ * reader lands where the title is, even when a section matches too.
+ * Otherwise the section Pagefind scored highest (the sum of its
+ * `balanced_score`s), and the top of the page when no section matched.
+ * Undefined when Pagefind gives no sub-results.
+ */
+function pickSubResult(subResults: PagefindSubResult[] | undefined): PagefindSubResult | undefined {
+  const all = subResults ?? [];
+  const top = all.find((sr) => !sr.anchor);
+  if (top?.weighted_locations?.some((loc) => loc.weight === TITLE_WEIGHT)) return top;
+
+  const anchored = all.filter((sr) => sr.anchor);
+  if (anchored.length === 0) return top;
   const score = (sr: PagefindSubResult) =>
     (sr.weighted_locations ?? []).reduce((sum, loc) => sum + loc.balanced_score, 0);
   return anchored.reduce((best, sr) => (score(sr) > score(best) ? sr : best));
@@ -157,7 +171,10 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         const resolved = await Promise.all(
           raw.slice(0, 8).map(async (r) => {
             const data = await r.data();
-            const section = bestAnchoredSubResult(data.sub_results);
+            const part = pickSubResult(data.sub_results);
+            // A section has its own link and name; the top of the page links
+            // to the page, without a section line.
+            const section = part?.anchor ? part : undefined;
             return {
               id: r.id,
               // The page title stays first, because a section's name alone
@@ -166,7 +183,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
               url: section?.url ?? data.url,
               title: data.meta?.title ?? data.url,
               sectionTitle: section?.title,
-              excerpt: section?.excerpt ?? data.excerpt,
+              excerpt: part?.excerpt ?? data.excerpt,
             };
           }),
         );
