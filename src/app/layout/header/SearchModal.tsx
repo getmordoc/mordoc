@@ -11,6 +11,8 @@ import { useNavigate } from 'react-router';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import { formatUiString } from '../../i18n/format.js';
 import { useModalDialog } from '../../use-modal-dialog.js';
+import { samePath } from '../../path-utils.js';
+import { useBreadcrumbFor } from '../breadcrumb/useBreadcrumb.js';
 import styles from './SearchModal.module.css';
 
 /**
@@ -27,18 +29,32 @@ function normalizePath(url: string): string {
 }
 
 /**
- * The section of a result to link to. Only a sub-result with an `anchor`
- * starts at a heading, such as a section or, through FieldTree.tsx, an API
- * field; the first sub-result is often the text before the first heading.
- * Of those, the one Pagefind scored highest (the sum of its
- * `balanced_score`s), so the link goes to the section that matched best.
- * Undefined when there is none; the result then links to the page.
+ * Pagefind's default weight of a match in an `<h1>`. Each match has its own
+ * weight, which never adds up with others, and the page title is the only
+ * `<h1>` without an `id`: a match with this weight in the top of the page,
+ * the sub-result without an `anchor`, is a match in the title.
  */
-function bestAnchoredSubResult(
-  subResults: PagefindSubResult[] | undefined,
-): PagefindSubResult | undefined {
-  const anchored = (subResults ?? []).filter((sr) => sr.anchor);
-  if (anchored.length === 0) return undefined;
+const TITLE_WEIGHT = 7;
+
+/**
+ * The part of a page that a result links to and shows. Only a sub-result
+ * with an `anchor` starts at a heading, such as a section or, through
+ * FieldTree.tsx, an API field; the one without is the top of the page, with
+ * the title and the text before the first heading.
+ *
+ * The top of the page when Pagefind found a match in the title, so the
+ * reader lands where the title is, even when a section matches too.
+ * Otherwise the section Pagefind scored highest (the sum of its
+ * `balanced_score`s), and the top of the page when no section matched.
+ * Undefined when Pagefind gives no sub-results.
+ */
+function pickSubResult(subResults: PagefindSubResult[] | undefined): PagefindSubResult | undefined {
+  const all = subResults ?? [];
+  const top = all.find((sr) => !sr.anchor);
+  if (top?.weighted_locations?.some((loc) => loc.weight === TITLE_WEIGHT)) return top;
+
+  const anchored = all.filter((sr) => sr.anchor);
+  if (anchored.length === 0) return top;
   const score = (sr: PagefindSubResult) =>
     (sr.weighted_locations ?? []).reduce((sum, loc) => sum + loc.balanced_score, 0);
   return anchored.reduce((best, sr) => (score(sr) > score(best) ? sr : best));
@@ -125,8 +141,23 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const t = useUiStrings();
   const dialogRef = useModalDialog(onClose);
+  const breadcrumbFor = useBreadcrumbFor();
   const listId = useId();
   const optionId = (index: number) => `${listId}-${index}`;
+
+  /**
+   * The labels of the side navigation that lead to a result's page, between
+   * "Home" and the page itself; "Home" alone for the home page of a
+   * language; none for any other page outside the side navigation. Worked
+   * out when the result is drawn, so the search needs no navigation.
+   */
+  function navPath(url: string): string[] {
+    const pathname = normalizePath(url).split('#')[0];
+    const { entries, inNavigation } = breadcrumbFor(pathname);
+    if (inNavigation) return entries.slice(1, -1).map((e) => e.label);
+    const home = entries[0];
+    return home.path !== undefined && samePath(pathname, home.path) ? [home.label] : [];
+  }
 
   const isDev = import.meta.env.DEV;
 
@@ -157,7 +188,10 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         const resolved = await Promise.all(
           raw.slice(0, 8).map(async (r) => {
             const data = await r.data();
-            const section = bestAnchoredSubResult(data.sub_results);
+            const part = pickSubResult(data.sub_results);
+            // A section has its own link and name; the top of the page links
+            // to the page, without a section line.
+            const section = part?.anchor ? part : undefined;
             return {
               id: r.id,
               // The page title stays first, because a section's name alone
@@ -166,7 +200,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
               url: section?.url ?? data.url,
               title: data.meta?.title ?? data.url,
               sectionTitle: section?.title,
-              excerpt: section?.excerpt ?? data.excerpt,
+              excerpt: part?.excerpt ?? data.excerpt,
             };
           }),
         );
@@ -254,34 +288,38 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         )}
 
         <div id={listId} className={styles.results} role="listbox" hidden={results.length === 0}>
-          {results.map((result, i) => (
-            <a
-              key={result.id}
-              id={optionId(i)}
-              href={normalizePath(result.url)}
-              role="option"
-              aria-selected={i === selectedIndex}
-              tabIndex={-1}
-              className={`${styles.result}${i === selectedIndex ? ` ${styles.resultSelected}` : ''}`}
-              onClick={(e) => {
-                // A modified click opens the page in a new tab or window, as links do.
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                openResult(result);
-              }}
-              onMouseEnter={() => setSelectedIndex(i)}
-            >
-              <span className={styles.resultTitle}>{result.title}</span>
-              {result.sectionTitle && (
-                <span className={styles.resultSection}>{result.sectionTitle}</span>
-              )}
-              {/* Pagefind's <mark> around the found words; safe as HTML. */}
-              <span
-                className={styles.resultExcerpt}
-                dangerouslySetInnerHTML={{ __html: result.excerpt }}
-              />
-            </a>
-          ))}
+          {results.map((result, i) => {
+            const path = navPath(result.url);
+            return (
+              <a
+                key={result.id}
+                id={optionId(i)}
+                href={normalizePath(result.url)}
+                role="option"
+                aria-selected={i === selectedIndex}
+                tabIndex={-1}
+                className={`${styles.result}${i === selectedIndex ? ` ${styles.resultSelected}` : ''}`}
+                onClick={(e) => {
+                  // A modified click opens the page in a new tab or window, as links do.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  openResult(result);
+                }}
+                onMouseEnter={() => setSelectedIndex(i)}
+              >
+                <span className={styles.resultTitle}>{result.title}</span>
+                {path.length > 0 && <span className={styles.resultPath}>{path.join(' › ')}</span>}
+                {result.sectionTitle && (
+                  <span className={styles.resultSection}>{result.sectionTitle}</span>
+                )}
+                {/* Pagefind's <mark> around the found words; safe as HTML. */}
+                <span
+                  className={styles.resultExcerpt}
+                  dangerouslySetInnerHTML={{ __html: result.excerpt }}
+                />
+              </a>
+            );
+          })}
         </div>
       </div>
     </dialog>
