@@ -230,6 +230,10 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
       e.preventDefault();
       setSelectedIndex((i) => Math.max(i - 1, 0));
     } else if (e.key === 'Enter' && results[selectedIndex]) {
+      // Opening the result closes the dialog and returns focus to the header's
+      // search button; the browser would then press that button with this Enter
+      // and open the search again.
+      e.preventDefault();
       openResult(results[selectedIndex]);
     }
   }
