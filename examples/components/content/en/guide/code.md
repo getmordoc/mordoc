@@ -69,3 +69,67 @@ A code block marked `{% process=false %}` shows Markdoc syntax exactly as writte
 Journey version {% $exampleSdkVersion %} is out.
 {% /callout %}
 ```
+
+## CSS
+
+A style sheet marks the stop the walker has reached.
+
+```css
+.stop[data-reached] {
+  color: green;
+  font-weight: 600;
+}
+```
+
+## HTML
+
+A page lists the stops of a journey.
+
+```html
+<ol class="stops">
+  <li class="stop" data-reached>Stop A</li>
+  <li class="stop">Stop B</li>
+</ol>
+```
+
+## SQL
+
+A query finds the stops that take longer than 30 days on foot.
+
+```sql
+SELECT name, days_on_foot
+FROM stops
+WHERE days_on_foot > 30
+ORDER BY days_on_foot;
+```
+
+## Diff
+
+A diff shows a stop added to a journey.
+
+```diff
+ Stop A
+ Stop B
++Stop C
+ Stop D
+```
+
+## JSX
+
+A component shows one stop.
+
+```jsx
+function StopCard({ name, daysOnFoot }) {
+  return <p>{name}: {daysOnFoot} days</p>;
+}
+```
+
+## TSX
+
+The same component, with the types of its props.
+
+```tsx
+function StopCard({ name, daysOnFoot }: Stop) {
+  return <p>{name}: {daysOnFoot} days</p>;
+}
+```
