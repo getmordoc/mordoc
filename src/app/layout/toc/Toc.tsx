@@ -7,7 +7,7 @@
  */
 
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TocEntry } from '../../../types/content.js';
 import { useUiStrings } from '../../i18n/useUiStrings.js';
 import styles from './Toc.module.css';
@@ -20,6 +20,9 @@ interface TocProps {
 export function Toc({ items }: TocProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const clickScrollingRef = useRef(false);
+  const quietTimerRef = useRef<number | undefined>(undefined);
   const t = useUiStrings();
 
   useEffect(() => {
@@ -55,10 +58,58 @@ export function Toc({ items }: TocProps) {
     };
   }, [items]);
 
+  // A click scrolls the article past the headings between, and each is marked
+  // for a moment; following them would make the box jump away from the entry
+  // the reader clicked. The quiet time ends once the article has stopped: no
+  // `scroll` event for 150 ms (`scrollend` isn't sent by every Safari version).
+  const endClickScrollingSoon = useCallback(() => {
+    window.clearTimeout(quietTimerRef.current);
+    quietTimerRef.current = window.setTimeout(() => {
+      clickScrollingRef.current = false;
+    }, 150);
+  }, []);
+
+  useEffect(() => {
+    function onScroll() {
+      if (clickScrollingRef.current) endClickScrollingSoon();
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(quietTimerRef.current);
+    };
+  }, [endClickScrollingSoon]);
+
+  // A table of contents taller than its box would mark entries out of sight.
+  // Only the box scrolls, not the window: `scrollIntoView` would scroll every
+  // scrollable ancestor. The box is the <nav>'s parent, `.tocArea` in
+  // Content.tsx. Running only when the marking moves leaves a box scrolled by
+  // hand where the reader put it.
+  useEffect(() => {
+    if (clickScrollingRef.current) return;
+    const box = navRef.current?.parentElement;
+    const link = navRef.current?.querySelector<HTMLElement>(`.${styles.active}`);
+    if (!box || !link) return;
+    // The first entry shows the box's top too, with the title above it.
+    if (link === navRef.current?.querySelector('a')) {
+      if (box.scrollTop > 0) box.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const linkRect = link.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    if (linkRect.bottom > boxRect.bottom) {
+      box.scrollBy({ top: linkRect.bottom - boxRect.bottom, behavior: 'smooth' });
+    } else if (linkRect.top < boxRect.top) {
+      box.scrollBy({ top: linkRect.top - boxRect.top, behavior: 'smooth' });
+    }
+  }, [activeId]);
+
   function handleClick(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
     e.preventDefault();
     const el = document.getElementById(id);
     if (!el) return;
+    clickScrollingRef.current = true;
+    endClickScrollingSoon();
     // The headings' `scroll-margin-top` in Typography.module.css keeps them
     // below the header.
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -68,7 +119,7 @@ export function Toc({ items }: TocProps) {
   if (items.length === 0) return null;
 
   return (
-    <nav className={styles.toc} aria-label={t.toc.onThisPage}>
+    <nav ref={navRef} className={styles.toc} aria-label={t.toc.onThisPage}>
       <p className={styles.heading}>{t.toc.onThisPage}</p>
       <ul className={styles.list}>
         {items.map((entry) => (
