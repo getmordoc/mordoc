@@ -8,12 +8,28 @@
  */
 
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, openPage, openSearch } from './helpers.ts';
+import { test, expect, openPage, openSearch, ROUTE_MAP } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
 // serves. Every test uses only the keyboard.
 
-const ROUTE_MAP = 'A route with four stops, from A to D';
+/**
+ * Presses Tab a few times and checks that the keyboard never reaches the page
+ * behind `dialog`. The browser may move it to its own address bar after the
+ * last button, which leaves the page's focus on <body>.
+ */
+async function expectKeyboardStaysIn(page: Page, dialog: Locator): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('Tab');
+    await expect
+      .poll(() =>
+        dialog.evaluate(
+          (d) => document.activeElement === document.body || d.contains(document.activeElement),
+        ),
+      )
+      .toBe(true);
+  }
+}
 
 test.describe('keyboard and screen readers', () => {
   test('each diagram has a name for screen readers', async ({ page }) => {
@@ -90,21 +106,3 @@ test.describe('keyboard and screen readers', () => {
     await expect(search).toBeHidden();
   });
 });
-
-/**
- * Presses Tab a few times and checks that the keyboard never reaches the page
- * behind `dialog`. The browser may move it to its own address bar after the
- * last button, which leaves the page's focus on <body>.
- */
-async function expectKeyboardStaysIn(page: Page, dialog: Locator): Promise<void> {
-  for (let i = 0; i < 5; i++) {
-    await page.keyboard.press('Tab');
-    await expect
-      .poll(() =>
-        dialog.evaluate(
-          (d) => document.activeElement === document.body || d.contains(document.activeElement),
-        ),
-      )
-      .toBe(true);
-  }
-}

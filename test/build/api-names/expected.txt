@@ -1,0 +1,3 @@
+config/api.yaml: the id "_shop" may only use the letters a-z and A-Z, the digits 0-9, hyphens and underscores, and must start with a letter or a digit.
+config/api.yaml: each part of the route prefix "/my api" of the API "orders" may only use the letters a-z and A-Z, the digits 0-9, hyphens and underscores, and must start with a letter or a digit.
+api/specs/payments.yaml: the operationId "支払い作成" of POST /payments may only use the letters a-z and A-Z, the digits 0-9, hyphens, underscores and dots, and must start with a letter or a digit.

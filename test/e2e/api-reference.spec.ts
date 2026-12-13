@@ -8,7 +8,7 @@
  */
 
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, openSearch } from './helpers.ts';
+import { test, expect, findSearchResult, openPage, scrollY } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
 // serves; its operation Create order is at /orders/create-order.
@@ -42,10 +42,10 @@ async function expectAtTopOfContent(page: Page, path: string): Promise<void> {
     .poll(async () => {
       const headerBox = await header.boundingBox();
       const fieldBox = await target.boundingBox();
-      const scrollY = await page.evaluate(() => window.scrollY);
+      const scrolled = await scrollY(page);
       if (!headerBox || !fieldBox) return 'not shown';
       const gap = fieldBox.y - (headerBox.y + headerBox.height);
-      return gap >= 0 && gap < 100 && scrollY > 0 ? 'at the top' : `${gap}px below the header`;
+      return gap >= 0 && gap < 100 && scrolled > 0 ? 'at the top' : `${gap}px below the header`;
     })
     .toBe('at the top');
 }
@@ -73,26 +73,12 @@ async function clickInPlace(button: Locator): Promise<void> {
   await button.dispatchEvent('click');
 }
 
-/** How far the page is scrolled down, in pixels. */
-function scrollY(page: Page): Promise<number> {
-  return page.evaluate(() => window.scrollY);
-}
-
-/** Searches the site for a word, and gives the result that leads to a path, once it is shown. */
-async function findSearchResult(page: Page, word: string, href: string): Promise<Locator> {
-  const search = await openSearch(page);
-  await search.getByRole('combobox').fill(word);
-  const result = search.locator(`[role="option"][href="${href}"]`);
-  await expect(result).toBeVisible();
-  return result;
-}
-
 test.describe('links to nested fields', () => {
   test('a link to a field two levels down, opened in a new tab, shows the field at the top of the content', async ({
     page,
   }) => {
     await slowDownCpu(page);
-    await page.goto(`${CREATE_ORDER}#customer.address.city`);
+    await openPage(page, `${CREATE_ORDER}#customer.address.city`);
 
     await expectExpanded(page, 'customer');
     await expectExpanded(page, 'customer.address');
@@ -103,7 +89,7 @@ test.describe('links to nested fields', () => {
     page,
   }) => {
     await slowDownCpu(page);
-    await page.goto(`${CREATE_ORDER}#customer.email`);
+    await openPage(page, `${CREATE_ORDER}#customer.email`);
 
     await expectExpanded(page, 'customer');
     await expectAtTopOfContent(page, 'customer.email');
@@ -112,7 +98,7 @@ test.describe('links to nested fields', () => {
   test('a link to a field of a response opens its status tab and shows the field at the top of the content', async ({
     page,
   }) => {
-    await page.goto(`${CREATE_ORDER}#response-404-error.code`);
+    await openPage(page, `${CREATE_ORDER}#response-404-error.code`);
 
     await expect(page.getByRole('tab', { name: '404' })).toHaveAttribute('aria-selected', 'true');
     await expectExpanded(page, 'response-404-error');
@@ -122,7 +108,6 @@ test.describe('links to nested fields', () => {
   test('a search result for a nested field shows the field at the top of the content', async ({
     page,
   }) => {
-    await page.goto('/');
     const result = await findSearchResult(page, 'city', `${CREATE_ORDER}#customer.address.city`);
 
     // Only what follows the click races, so only that runs slower.
@@ -140,7 +125,7 @@ test.describe('scrolling only in response to a link', () => {
   test('after a link has scrolled to a field, expanding and collapsing fields and switching responses leave the page where it is', async ({
     page,
   }) => {
-    await page.goto(`${CREATE_ORDER}#customer.address.city`);
+    await openPage(page, `${CREATE_ORDER}#customer.address.city`);
     await expectAtTopOfContent(page, 'customer.address.city');
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect.poll(() => scrollY(page)).toBe(0);
@@ -163,7 +148,7 @@ test.describe('scrolling only in response to a link', () => {
     page,
   }) => {
     // iban is a field of Bank transfer, and Card is selected.
-    await page.goto(`${CREATE_ORDER}#payment.iban`);
+    await openPage(page, `${CREATE_ORDER}#payment.iban`);
     await expectExpanded(page, 'payment');
     await expect(field(page, 'payment.iban')).toHaveCount(0);
     expect(await scrollY(page)).toBe(0);
@@ -183,7 +168,7 @@ test.describe('scrolling only in response to a link', () => {
     page,
   }) => {
     // The link opens customer, the parent it names.
-    await page.goto(`${CREATE_ORDER}#customer.nothing`);
+    await openPage(page, `${CREATE_ORDER}#customer.nothing`);
     await expectExpanded(page, 'customer');
     expect(await scrollY(page)).toBe(0);
 

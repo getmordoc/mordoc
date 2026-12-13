@@ -12,12 +12,6 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: BASE_URL,
     permissions: ['clipboard-read', 'clipboard-write'],
-    // Stores the light theme before any page loads, as Mordoc's theme switch
-    // does, so the theme of the computer running the tests doesn't matter.
-    storageState: {
-      cookies: [],
-      origins: [{ origin: BASE_URL, localStorage: [{ name: 'mordoc-theme', value: 'light' }] }],
-    },
   },
   webServer: {
     // Builds the components example site with the Mordoc in this repository

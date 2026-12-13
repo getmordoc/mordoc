@@ -9,12 +9,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { BuildReport } from '../../dist/core/build-report.js';
 import { prepareContentPages } from '../../dist/core/content/loader.js';
+import { testSite } from './test-sites.ts';
 
-/** The test site with the mistakes in its content, as in `validation.test.ts`. */
-const site = fileURLToPath(new URL('./errors', import.meta.url));
+/** The test site with the mistakes in its content, as in `build-problems.test.ts`. */
+const site = testSite('errors');
 
 /** The files the pages come from, relative to `content`, such as `en/index.md`. */
 async function pageFiles(): Promise<string[]> {

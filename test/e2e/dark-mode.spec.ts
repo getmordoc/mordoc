@@ -12,8 +12,9 @@ import type { BrowserContext, Page } from '@playwright/test';
 import {
   test,
   expect,
-  openPageInTheme,
+  openPage,
   openSearch,
+  sitePages,
   textBackgrounds,
   type Theme,
 } from './helpers.ts';
@@ -29,12 +30,6 @@ const SAME_IN_BOTH_THEMES = [
   'rgb(21, 101, 192)',
 ];
 
-/** The path of every page of the site, from the site's sitemap. */
-async function sitePages(page: Page): Promise<string[]> {
-  const sitemap = await (await page.request.get('/sitemap.xml')).text();
-  return [...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
-}
-
 /**
  * Opens a page in light and in dark mode, each in a new tab, does `prepare`
  * on it, and checks that each text has another background in dark mode. The
@@ -47,7 +42,7 @@ async function expectDarkBackgrounds(
 ): Promise<void> {
   const backgroundsIn = async (theme: Theme) => {
     const page = await context.newPage();
-    await openPageInTheme(page, path, theme);
+    await openPage(page, path, theme);
     await prepare(page);
     const backgrounds = await textBackgrounds(page);
     await page.close();

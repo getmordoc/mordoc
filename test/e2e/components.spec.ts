@@ -19,12 +19,13 @@ import {
   expectLink,
   expectImageShown,
   expectClipboard,
+  scrollY,
+  ROUTE_MAP,
 } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
 // serves.
 
-const ROUTE_MAP = 'A route with four stops, from A to D';
 const VOLCANO = 'A volcano at the end of the route';
 const ROUTE_MAP_FROM_VARIABLE = 'A route with four stops, from a variable';
 const CLIP = 'Smoke rising from a glowing volcano';
@@ -255,6 +256,14 @@ test.describe('pages', () => {
     }
     await expect(diagram).not.toContainText('Comments start with a hash');
   });
+
+  test('the breadcrumb above the title of a page shows its whole trail', async ({ page }) => {
+    await openPage(page, '/guide/callouts');
+
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(
+      /^Home\s*Guide\s*Components\s*Callouts$/,
+    );
+  });
 });
 
 test.describe('interactions', () => {
@@ -390,7 +399,7 @@ test.describe('interactions', () => {
     ).toHaveAttribute('aria-expanded', 'false');
     await expect(body).not.toHaveCSS('position', 'fixed');
     await page.mouse.wheel(0, 600);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
   });
 
   test('the theme switches between light and dark', async ({ page }) => {
@@ -557,16 +566,11 @@ test.describe('clip controls', () => {
   });
 });
 
-/** Gives a CSS property of an element as the browser computes it. */
-function computed(element: Locator, property: string): Promise<string> {
-  return element.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property);
-}
-
 test.describe('font sizes and colors', () => {
   test('the page title and the headings get smaller from h1 to h6', async ({ page }) => {
     const content = await openPage(page, '/guide/text');
 
-    await expect.poll(() => computed(content.locator('h1').first(), 'font-size')).toBe('34px');
+    await expect(content.locator('h1').first()).toHaveCSS('font-size', '34px');
     for (const [level, name, size] of [
       [2, 'second', '26px'],
       [3, 'third', '22px'],
@@ -575,7 +579,7 @@ test.describe('font sizes and colors', () => {
       [6, 'sixth', '16px'],
     ] as const) {
       const heading = content.getByRole('heading', { level, name: `A ${name}-level heading` });
-      expect(await computed(heading, 'font-size'), `h${level}`).toBe(size);
+      await expect(heading, `h${level}`).toHaveCSS('font-size', size);
     }
   });
 
@@ -589,9 +593,9 @@ test.describe('font sizes and colors', () => {
     const topPage = sidenav.getByRole('link', { name: 'Overview' });
     const category = sidenav.getByRole('button', { name: 'Components' });
 
-    expect(await computed(other, 'font-weight')).toBe('400');
-    expect(await computed(current, 'font-weight')).toBe('600');
-    expect(await computed(current, 'color')).toBe('rgb(216, 67, 21)');
+    await expect(other).toHaveCSS('font-weight', '400');
+    await expect(current).toHaveCSS('font-weight', '600');
+    await expect(current).toHaveCSS('color', 'rgb(216, 67, 21)');
 
     /** Where the text of a row starts: its left side and its padding. */
     const textStart = (row: Locator) =>
@@ -609,12 +613,13 @@ test.describe('font sizes and colors', () => {
     const block = codeBlock(content, 'const stops');
     const code = block.locator('pre');
 
-    expect(await computed(block.locator('> div').first(), 'background-color')).toBe(
+    await expect(block.locator('> div').first()).toHaveCSS(
+      'background-color',
       'rgb(245, 245, 245)',
     );
-    expect(await computed(code, 'background-color')).toBe('rgb(250, 250, 250)');
-    expect(await computed(code, 'font-size')).toBe('13px');
-    expect(await computed(code, 'font-family')).toBe('Menlo, Consolas, monospace');
+    await expect(code).toHaveCSS('background-color', 'rgb(250, 250, 250)');
+    await expect(code).toHaveCSS('font-size', '13px');
+    await expect(code).toHaveCSS('font-family', 'Menlo, Consolas, monospace');
   });
 
   test('the header and the search field have their colors, and the site keeps its own hero color', async ({
@@ -622,14 +627,14 @@ test.describe('font sizes and colors', () => {
   }) => {
     await openPage(page, '/');
 
-    expect(await computed(page.getByRole('banner'), 'background-color')).toBe('rgb(250, 250, 250)');
+    await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(250, 250, 250)');
     const search = page.getByRole('button', { name: /Search/ }).first();
-    expect(await computed(search, 'background-color')).toBe('rgb(255, 255, 255)');
+    await expect(search).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     // The example site sets its own hero color in config/styles/hero.css.
     const hero = page.locator('section').filter({
       has: page.getByRole('heading', { level: 1, name: 'Every component, one journey.' }),
     });
-    expect(await computed(hero.first(), 'background-color')).toBe('rgb(241, 242, 240)');
+    await expect(hero.first()).toHaveCSS('background-color', 'rgb(241, 242, 240)');
   });
 });
 
@@ -656,7 +661,7 @@ test.describe('side navigation scroll', () => {
     const link = nav.getByRole('link', { name: 'Code' });
 
     await expect.poll(() => fullyInView(link, area)).toBe(true);
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await scrollY(page)).toBe(0);
   });
 
   test('a category that is also a page shows its link when the page is far down the side navigation', async ({

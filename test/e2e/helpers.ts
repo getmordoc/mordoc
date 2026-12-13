@@ -1,6 +1,6 @@
 /*
- * What the browser tests of every example site share: the `test` to use, the
- * theme of a page, and how to find and check Mordoc's components.
+ * What the browser tests of every example site share: the `test` to use, how
+ * to open a page in a theme, and how to find and check Mordoc's components.
  *
  * Copyright (c) 2026 The Mordoc Authors
  * SPDX-License-Identifier: MIT
@@ -12,6 +12,9 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 export { expect };
 
 export type Theme = 'light' | 'dark';
+
+/** The name of the route map image of the components example site. */
+export const ROUTE_MAP = 'A route with four stops, from A to D';
 
 export const test = base.extend<{ failOnPageErrors: undefined }>({
   // A component that throws in the browser is broken, even when its HTML,
@@ -50,22 +53,37 @@ export async function expectTheme(page: Page, theme: Theme): Promise<void> {
   else await expect(html).not.toHaveClass(/\bdark\b/);
 }
 
-/** Opens a page, checks that it has the light theme, and returns its content. */
-export async function openPage(page: Page, path: string): Promise<Locator> {
-  await page.goto(path);
-  await expectTheme(page, 'light');
-  return page.locator('article').first();
-}
-
 /**
- * Opens a page in a theme, which is stored before the page loads, as Mordoc's
- * theme switch does, checks that the page has it, and returns its content.
+ * Opens a page in a theme, light unless given, and returns its content. The
+ * theme is stored before the page loads, as Mordoc's theme switch does, so the
+ * theme of the computer running the tests doesn't matter.
  */
-export async function openPageInTheme(page: Page, path: string, theme: Theme): Promise<Locator> {
+export async function openPage(page: Page, path: string, theme: Theme = 'light'): Promise<Locator> {
   await page.addInitScript((name) => localStorage.setItem('mordoc-theme', name), theme);
   await page.goto(path);
   await expectTheme(page, theme);
   return page.locator('article').first();
+}
+
+/** The path of every page of the site, from the site's sitemap. */
+export async function sitePages(page: Page): Promise<string[]> {
+  const sitemap = await (await page.request.get('/sitemap.xml')).text();
+  return [...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
+}
+
+/** How far the page is scrolled down, in pixels. */
+export function scrollY(page: Page): Promise<number> {
+  return page.evaluate(() => window.scrollY);
+}
+
+/** Opens the home page, searches the site, and gives the result that leads to `href`, once it is shown. */
+export async function findSearchResult(page: Page, query: string, href: string): Promise<Locator> {
+  await openPage(page, '/');
+  const search = await openSearch(page);
+  await search.getByRole('combobox').fill(query);
+  const result = search.locator(`[role="option"][href="${href}"]`);
+  await expect(result).toBeVisible();
+  return result;
 }
 
 /**
@@ -158,7 +176,7 @@ export async function expectImageShown(image: Locator): Promise<void> {
     .toBe(true);
 }
 
-/** Checks the text on the clipboard; the projects grant the clipboard permissions. */
+/** Checks the text on the clipboard; `playwright.config.ts` grants the clipboard permissions. */
 export async function expectClipboard(page: Page, text: string | RegExp): Promise<void> {
   const read = () => page.evaluate(() => navigator.clipboard.readText());
   if (typeof text === 'string') await expect.poll(read).toBe(text);
