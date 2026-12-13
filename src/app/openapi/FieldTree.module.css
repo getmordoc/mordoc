@@ -74,10 +74,6 @@
   position: relative;
 }
 
-.row:hover .anchorLink {
-  opacity: 1;
-}
-
 .anchorLink:hover {
   color: var(--field-accent-color);
 }
@@ -86,6 +82,10 @@
   outline: 2px solid var(--field-accent-color);
   outline-offset: 2px;
   border-radius: 2px;
+  opacity: 1;
+}
+
+.row:hover .anchorLink {
   opacity: 1;
 }
 
