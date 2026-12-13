@@ -1,6 +1,6 @@
 /*
  * What the browser tests of every example site share: the `test` to use, the
- * theme of the project, and how to find and check Mordoc's components.
+ * theme of a page, and how to find and check Mordoc's components.
  *
  * Copyright (c) 2026 The Mordoc Authors
  * SPDX-License-Identifier: MIT
@@ -43,11 +43,6 @@ export async function openSearch(page: Page): Promise<Locator> {
   return search;
 }
 
-/** The theme the project stores before each page loads. */
-export function projectTheme(): Theme {
-  return test.info().project.name === 'dark' ? 'dark' : 'light';
-}
-
 /** Checks the theme of the page: Mordoc marks the dark theme with the `dark` class on `<html>`. */
 export async function expectTheme(page: Page, theme: Theme): Promise<void> {
   const html = page.locator('html');
@@ -55,11 +50,71 @@ export async function expectTheme(page: Page, theme: Theme): Promise<void> {
   else await expect(html).not.toHaveClass(/\bdark\b/);
 }
 
-/** Opens a page, checks that it has the theme of the project, and returns its content. */
+/** Opens a page, checks that it has the light theme, and returns its content. */
 export async function openPage(page: Page, path: string): Promise<Locator> {
   await page.goto(path);
-  await expectTheme(page, projectTheme());
+  await expectTheme(page, 'light');
   return page.locator('article').first();
+}
+
+/**
+ * Opens a page in a theme, which is stored before the page loads, as Mordoc's
+ * theme switch does, checks that the page has it, and returns its content.
+ */
+export async function openPageInTheme(page: Page, path: string, theme: Theme): Promise<Locator> {
+  await page.addInitScript((name) => localStorage.setItem('mordoc-theme', name), theme);
+  await page.goto(path);
+  await expectTheme(page, theme);
+  return page.locator('article').first();
+}
+
+/**
+ * The background color of each visible text on the page, cut to 40
+ * characters, by where its element is in the page, such as
+ * `body>div:nth-child(1)>header:nth-child(2)>a:nth-child(1)`, so the same text
+ * can be found on the page in another theme. The background color is the one
+ * of the nearest element behind the text that has one. A text over a
+ * background image has none, because the image is its background.
+ */
+export function textBackgrounds(
+  page: Page,
+): Promise<Record<string, { text: string; background: string | null }>> {
+  return page.evaluate(() => {
+    const NO_COLOR = 'rgba(0, 0, 0, 0)';
+    const backgroundOf = (element: Element): string | null => {
+      for (let el: Element | null = element; el; el = el.parentElement) {
+        const style = getComputedStyle(el);
+        if (style.backgroundImage !== 'none') return null;
+        if (style.backgroundColor !== NO_COLOR) return style.backgroundColor;
+      }
+      return NO_COLOR;
+    };
+    const placeOf = (element: Element): string => {
+      const steps: string[] = [];
+      for (let el: Element | null = element; el && el !== document.body; el = el.parentElement) {
+        const index = el.parentElement ? [...el.parentElement.children].indexOf(el) + 1 : 1;
+        steps.unshift(`${el.tagName.toLowerCase()}:nth-child(${index})`);
+      }
+      return ['body', ...steps].join('>');
+    };
+
+    const backgrounds: Record<string, { text: string; background: string | null }> = {};
+    for (const element of document.body.querySelectorAll('*')) {
+      const ownText = [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? '')
+        .join('')
+        .trim();
+      const box = element.getBoundingClientRect();
+      if (!ownText || !box.width || !box.height) continue;
+      if (getComputedStyle(element).visibility === 'hidden') continue;
+      backgrounds[placeOf(element)] = {
+        text: ownText.slice(0, 40),
+        background: backgroundOf(element),
+      };
+    }
+    return backgrounds;
+  });
 }
 
 /** An accordion, found by its title. */

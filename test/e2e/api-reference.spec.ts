@@ -11,12 +11,7 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect, openSearch } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
-// serves; its operation Create order is at /orders/create-order. Opening
-// fields and scrolling to them work the same in both themes, so these tests
-// run in the `light` project only.
-test.beforeEach(() => {
-  test.skip(test.info().project.name !== 'light', 'The theme changes nothing here.');
-});
+// serves; its operation Create order is at /orders/create-order.
 
 const CREATE_ORDER = '/orders/create-order';
 

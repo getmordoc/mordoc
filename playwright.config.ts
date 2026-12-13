@@ -3,14 +3,6 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4173;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
-/** Stores the reader's theme choice before any page loads, as Mordoc's theme switch does. */
-function withTheme(theme: 'light' | 'dark') {
-  return {
-    cookies: [],
-    origins: [{ origin: BASE_URL, localStorage: [{ name: 'mordoc-theme', value: theme }] }],
-  };
-}
-
 export default defineConfig({
   testDir: 'test/e2e',
   testMatch: '**/*.spec.ts',
@@ -20,11 +12,13 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: BASE_URL,
     permissions: ['clipboard-read', 'clipboard-write'],
+    // Stores the light theme before any page loads, as Mordoc's theme switch
+    // does, so the theme of the computer running the tests doesn't matter.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE_URL, localStorage: [{ name: 'mordoc-theme', value: 'light' }] }],
+    },
   },
-  projects: [
-    { name: 'light', use: { storageState: withTheme('light') } },
-    { name: 'dark', use: { storageState: withTheme('dark') } },
-  ],
   webServer: {
     // Builds the components example site with the Mordoc in this repository
     // and serves the result as a static host would.

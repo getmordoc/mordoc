@@ -11,8 +11,7 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect, openPage, openSearch } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
-// serves. Every test uses only the keyboard, and runs in the `light` and the
-// `dark` project.
+// serves. Every test uses only the keyboard.
 
 const ROUTE_MAP = 'A route with four stops, from A to D';
 

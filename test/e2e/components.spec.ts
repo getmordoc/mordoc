@@ -12,7 +12,6 @@ import {
   test,
   expect,
   openPage,
-  projectTheme,
   expectTheme,
   accordion,
   codeBlock,
@@ -20,12 +19,10 @@ import {
   expectLink,
   expectImageShown,
   expectClipboard,
-  type Theme,
 } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
-// serves. Every test runs in the `light` and the `dark` project, which store
-// the reader's theme before the page loads.
+// serves.
 
 const ROUTE_MAP = 'A route with four stops, from A to D';
 const VOLCANO = 'A volcano at the end of the route';
@@ -398,13 +395,11 @@ test.describe('interactions', () => {
 
   test('the theme switches between light and dark', async ({ page }) => {
     await openPage(page, '/');
-    const start = projectTheme();
-    const other: Theme = start === 'dark' ? 'light' : 'dark';
 
-    await page.getByRole('button', { name: `Switch to ${other} mode` }).click();
-    await expectTheme(page, other);
-    await page.getByRole('button', { name: `Switch to ${start} mode` }).click();
-    await expectTheme(page, start);
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expectTheme(page, 'dark');
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expectTheme(page, 'light');
   });
 });
 
@@ -567,11 +562,6 @@ function computed(element: Locator, property: string): Promise<string> {
   return element.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property);
 }
 
-/** Gives a light-mode or a dark-mode value, for the theme of the project. */
-function byTheme<T>(light: T, dark: T): T {
-  return projectTheme() === 'dark' ? dark : light;
-}
-
 test.describe('font sizes and colors', () => {
   test('the page title and the headings get smaller from h1 to h6', async ({ page }) => {
     const content = await openPage(page, '/guide/text');
@@ -601,10 +591,7 @@ test.describe('font sizes and colors', () => {
 
     expect(await computed(other, 'font-weight')).toBe('400');
     expect(await computed(current, 'font-weight')).toBe('600');
-    // In dark mode the accent is mixed with white, so only light mode has the accent itself.
-    if (projectTheme() === 'light') {
-      expect(await computed(current, 'color')).toBe('rgb(216, 67, 21)');
-    }
+    expect(await computed(current, 'color')).toBe('rgb(216, 67, 21)');
 
     /** Where the text of a row starts: its left side and its padding. */
     const textStart = (row: Locator) =>
@@ -623,11 +610,9 @@ test.describe('font sizes and colors', () => {
     const code = block.locator('pre');
 
     expect(await computed(block.locator('> div').first(), 'background-color')).toBe(
-      byTheme('rgb(245, 245, 245)', 'rgb(18, 18, 18)'),
+      'rgb(245, 245, 245)',
     );
-    expect(await computed(code, 'background-color')).toBe(
-      byTheme('rgb(250, 250, 250)', 'rgb(30, 30, 30)'),
-    );
+    expect(await computed(code, 'background-color')).toBe('rgb(250, 250, 250)');
     expect(await computed(code, 'font-size')).toBe('13px');
     expect(await computed(code, 'font-family')).toBe('Menlo, Consolas, monospace');
   });
@@ -637,20 +622,14 @@ test.describe('font sizes and colors', () => {
   }) => {
     await openPage(page, '/');
 
-    expect(await computed(page.getByRole('banner'), 'background-color')).toBe(
-      byTheme('rgb(250, 250, 250)', 'rgb(18, 18, 18)'),
-    );
-    if (projectTheme() === 'light') {
-      const search = page.getByRole('button', { name: /Search/ }).first();
-      expect(await computed(search, 'background-color')).toBe('rgb(255, 255, 255)');
-    }
+    expect(await computed(page.getByRole('banner'), 'background-color')).toBe('rgb(250, 250, 250)');
+    const search = page.getByRole('button', { name: /Search/ }).first();
+    expect(await computed(search, 'background-color')).toBe('rgb(255, 255, 255)');
     // The example site sets its own hero color in config/styles/hero.css.
     const hero = page.locator('section').filter({
       has: page.getByRole('heading', { level: 1, name: 'Every component, one journey.' }),
     });
-    expect(await computed(hero.first(), 'background-color')).toBe(
-      byTheme('rgb(241, 242, 240)', 'rgb(36, 40, 43)'),
-    );
+    expect(await computed(hero.first(), 'background-color')).toBe('rgb(241, 242, 240)');
   });
 });
 
