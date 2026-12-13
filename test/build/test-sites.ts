@@ -1,14 +1,15 @@
 /*
- * Builds and copies the test sites in `test/build/`, for the build tests.
+ * Builds and copies the test sites in `test/build/`, and reads what they are
+ * expected to report, for the build tests.
  *
  * Copyright (c) 2026 The Mordoc Authors
  * SPDX-License-Identifier: MIT
  * See the LICENSE and AUTHORS files in the root of this repository.
  */
 
-import type { TestContext } from 'node:test';
+import { after, type TestContext } from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,9 @@ export const cli = fileURLToPath(new URL('../../bin/cli.js', import.meta.url));
  * `level  message` for a problem that isn't about one file.
  */
 const PROBLEM_LINE = /^(?:\S+ {2})?(?:debug|info|warning|error|critical) {2}.+$/;
+
+/** A line of a stack trace. */
+export const STACK_LINE = /^\s+at /m;
 
 /** The problems in what Mordoc printed. */
 export function problemsIn(output: string): string[] {
@@ -51,6 +55,19 @@ export function build(dir: string, options: string[] = []): BuildResult {
 /** A test site in `test/build/`. */
 export const testSite = (name: string): string =>
   fileURLToPath(new URL(`./${name}`, import.meta.url));
+
+/**
+ * Reads the lines a test site is expected to report, from its `expected.txt`,
+ * one per line, whatever the line endings.
+ */
+export function expectedProblems(dir: string): string[] {
+  return readFileSync(path.join(dir, 'expected.txt'), 'utf-8')
+    .split(/\r?\n/)
+    .filter((line) => line !== '');
+}
+
+/** The lines sorted, so the order in which Mordoc reports the problems doesn't matter. */
+export const sorted = (lines: string[]): string[] => [...lines].sort();
 
 /** The cleanups of each running test, in the order they were registered. */
 const cleanups = new WeakMap<TestContext, (() => unknown)[]>();
@@ -83,17 +100,37 @@ export function whenTestEnds(t: TestContext, cleanup: () => unknown): void {
 }
 
 /**
- * Copies a test site, without its build output, to a folder that is removed
- * when the test ends. Gives the folder's real path, as Mordoc sees it: on
- * macOS the temporary folder is a link.
+ * Copies a test site, without its build output, to a new temporary folder.
+ * Gives the folder's real path, as Mordoc sees it: on macOS the temporary
+ * folder is a link.
  */
-export function copySite(t: TestContext, name: string): string {
+function copyToTemporaryFolder(name: string): string {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), `mordoc-${name}-`)));
-  whenTestEnds(t, () => rmSync(dir, { recursive: true, force: true }));
   const skipped = new Set(['dist', 'node_modules']);
   cpSync(testSite(name), dir, {
     recursive: true,
     filter: (source) => !skipped.has(path.basename(source)),
   });
+  return dir;
+}
+
+/** Removes a copied test site. */
+const removeCopy = (dir: string) => rmSync(dir, { recursive: true, force: true });
+
+/** Copies a test site, as `copyToTemporaryFolder` does, for one test; the copy is removed when the test ends. */
+export function copySite(t: TestContext, name: string): string {
+  const dir = copyToTemporaryFolder(name);
+  whenTestEnds(t, () => removeCopy(dir));
+  return dir;
+}
+
+/**
+ * Copies a test site, as `copyToTemporaryFolder` does, for all tests of the
+ * file that calls it; the copy is removed when they have run. Only for tests
+ * that read the copy and change nothing in it.
+ */
+export function copySiteForAllTests(name: string): string {
+  const dir = copyToTemporaryFolder(name);
+  after(() => removeCopy(dir));
   return dir;
 }

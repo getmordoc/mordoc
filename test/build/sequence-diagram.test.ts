@@ -14,6 +14,7 @@ import { theme } from '../../dist/core/content/diagrams/sequence-diagram/theme.j
 
 const NEW_LINE = '\\n'; // the two characters backslash and n, as an author types them
 
+/** Where the first line of a diagram starts, from the top: the height of its actors' header. */
 function lifelineTop(diagram: string): number {
   const scene = computeLayout(parse(diagram));
   for (const primitive of scene.primitives) {
@@ -22,6 +23,7 @@ function lifelineTop(diagram: string): number {
   throw new Error('The diagram has no line.');
 }
 
+/** The lines of text drawn in the header of an actor of a diagram. */
 function actorHeaderLines(diagram: string, actorId: string): string[] {
   const scene = computeLayout(parse(diagram));
   for (const primitive of scene.primitives) {
@@ -44,7 +46,6 @@ test('the drawn actor header has no new line characters', () => {
     'browser',
   );
   assert.deepEqual(lines, ['Merchant client', 'Browser']);
-  assert.ok(lines.every((line) => !line.includes(NEW_LINE)));
 });
 
 test('a name without new line characters is one line, and an undeclared actor uses its id', () => {

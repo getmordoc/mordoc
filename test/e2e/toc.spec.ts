@@ -9,7 +9,7 @@
  */
 
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, openPage } from './helpers.ts';
+import { test, expect, openPage, scrollY } from './helpers.ts';
 
 // The site is `examples/components`, which `playwright.config.ts` builds and
 // serves. In a window 380 pixels tall, the 14 entries of the code page's
@@ -18,6 +18,7 @@ import { test, expect, openPage } from './helpers.ts';
 
 const PAGE = '/guide/code';
 
+/** The table of contents and the box it scrolls in. */
 function tableOfContents(page: Page) {
   const nav = page.getByRole('navigation', { name: 'On this page' });
   return { nav, box: page.locator('aside', { has: nav }) };
@@ -100,13 +101,40 @@ function scrollArticle(page: Page, direction: 1 | -1, stopAt?: string): Promise<
   );
 }
 
+/** How far the box is scrolled down, in pixels. */
 const boxScrollTop = (box: Locator) => box.evaluate((element) => element.scrollTop);
 
+/** Scrolls the box to its end, as a reader does by hand, and gives how far it is scrolled. */
 const scrollBoxToEnd = (box: Locator) =>
   box.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
     return element.scrollTop;
   });
+
+/**
+ * Waits until the box, or the article when no box is given, has stood still
+ * for 10 frames in a row: its smooth scroll has ended, or it never started.
+ * `scrollArticle` waits the same way in the page itself.
+ */
+async function waitUntilStill(page: Page, box?: Locator): Promise<void> {
+  const target = box ? await box.elementHandle() : null;
+  await page.evaluate(
+    (element) =>
+      new Promise<void>((resolve) => {
+        const position = () => (element ? element.scrollTop : window.scrollY);
+        let still = 0;
+        let last = position();
+        const check = () => {
+          still = position() === last ? still + 1 : 0;
+          last = position();
+          if (still >= 10) resolve();
+          else requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      }),
+    target,
+  );
+}
 
 /** The text of the entry that looks marked: the one link whose color differs from the others. */
 function markedEntry(nav: Locator): Promise<string | null> {
@@ -169,14 +197,14 @@ test.describe('the table of contents follows the marked heading', () => {
     expect(marking).toMatchObject({ entry: 'Shown as written', insideBox: true });
     expect(marking?.boxScrollTop).toBeGreaterThan(0);
     // The article is where the scroll put it: the box's scroll didn't move it.
-    expect(await page.evaluate(() => window.scrollY)).toBe(marking?.articleScrollY);
+    expect(await scrollY(page)).toBe(marking?.articleScrollY);
     expect(await boxScrollTop(box)).toBe(marking?.boxScrollTop);
   });
 
   test('a box scrolled by hand stays until another heading is marked', async ({ page }) => {
     const { box } = tableOfContents(page);
     const end = await scrollBoxToEnd(box);
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    await waitUntilStill(page, box);
     expect(await boxScrollTop(box)).toBe(end);
 
     // "JavaScript" is above the box scrolled to its end, so marking it brings it back in sight.
@@ -207,20 +235,7 @@ test.describe('the table of contents follows the marked heading', () => {
     await link.click();
     await expect(page).toHaveURL(/#shown-as-written$/);
     await expect.poll(() => markedEntry(nav)).toBe('Shown as written');
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          let still = 0;
-          let last = window.scrollY;
-          const check = () => {
-            still = window.scrollY === last ? still + 1 : 0;
-            last = window.scrollY;
-            if (still >= 10) resolve();
-            else requestAnimationFrame(check);
-          };
-          check();
-        }),
-    );
+    await waitUntilStill(page);
 
     const samples = await page.evaluate(
       () => (window as unknown as { tocSamples: number[] }).tocSamples,

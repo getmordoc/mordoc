@@ -45,7 +45,7 @@ test('the path of an operation is its route prefix and its operationId in words'
   assert.equal(operationRoutePath('/api/shop', 'payments.create'), '/api/shop/payments-create');
 });
 
-/** Says whether an API with this id and route prefix is right, and gives the recorded errors. */
+/** Says whether an API with this id and route prefix is right, and whether an error was recorded. */
 function checkEntry(id: string, routePrefix?: string): { valid: boolean; failed: boolean } {
   const diagnostics = new Diagnostics(false);
   const valid = validateEntryNames({ id, spec: 'shop.yaml', routePrefix }, diagnostics);
