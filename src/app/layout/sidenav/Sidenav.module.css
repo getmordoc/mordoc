@@ -81,11 +81,6 @@
     background-color 150ms ease;
 }
 
-.groupContent .groupLabelTrigger,
-.menuItem:first-child > .groupLabelTrigger {
-  margin-top: 0;
-}
-
 .groupLabelTrigger:hover {
   background: var(--sidenav-hover-bg);
 }
@@ -115,11 +110,6 @@
   transition:
     color 150ms ease,
     background-color 150ms ease;
-}
-
-.groupContent .linkedGroupLabel,
-.menuItem:first-child > .linkedGroupLabel {
-  margin-top: 0;
 }
 
 .linkedGroupLabel:hover {
@@ -188,6 +178,16 @@
   outline: 2px solid var(--accent-emphasis);
   outline-offset: -2px;
   border-radius: var(--sidenav-row-radius);
+}
+
+/* A category inside a category, or at the top of a list, has no space above
+   its title. */
+
+.groupContent .groupLabelTrigger,
+.groupContent .linkedGroupLabel,
+.menuItem:first-child > .groupLabelTrigger,
+.menuItem:first-child > .linkedGroupLabel {
+  margin-top: 0;
 }
 
 /* The top navigation in the mobile menu, above the side navigation; on a

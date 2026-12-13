@@ -26,10 +26,6 @@
   position: relative;
 }
 
-.heading:hover .anchor {
-  opacity: 1;
-}
-
 .anchor:hover {
   color: var(--accent-emphasis);
 }
@@ -38,6 +34,10 @@
   outline: 2px solid var(--accent-emphasis);
   outline-offset: 2px;
   border-radius: 2px;
+  opacity: 1;
+}
+
+.heading:hover .anchor {
   opacity: 1;
 }
 

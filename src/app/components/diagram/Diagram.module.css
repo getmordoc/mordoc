@@ -251,13 +251,13 @@
   transition: background 150ms ease;
 }
 
-.zoomButton:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18);
-}
-
 .zoomButton:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+.zoomButton:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .zoomLevel {
