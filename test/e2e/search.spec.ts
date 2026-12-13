@@ -1,6 +1,7 @@
 /*
  * Tests of the search window on the components example site: which part of
- * a page each result links to and shows.
+ * a page each result links to and shows, and opening a result with Enter and
+ * with the mouse.
  *
  * Copyright (c) 2026 The Mordoc Authors
  * SPDX-License-Identifier: MIT
@@ -17,6 +18,24 @@ import { test, expect, openSearch } from './helpers.ts';
 
 const SEARCH_TITLES = '/guide/search-titles';
 const SECTION = 'search-titles-in-sections';
+
+/**
+ * Opens the search with a click on the header's search button, so that button
+ * gets focus back when the search closes. The click does nothing until React
+ * has hydrated, so it is repeated every 100 ms until the search shows.
+ */
+async function openSearchByClick(page: Page): Promise<Locator> {
+  const search = page.getByRole('dialog', { name: 'Search' });
+  const field = search.getByRole('combobox', { name: 'Search' });
+  while (!(await field.isVisible())) {
+    await page
+      .locator('header')
+      .getByRole('button', { name: /Search/ })
+      .click();
+    await page.waitForTimeout(100);
+  }
+  return search;
+}
 
 /** Searches the site, and gives the result that leads to `href`, once it is shown. */
 async function findResult(page: Page, query: string, href: string): Promise<Locator> {
@@ -108,5 +127,44 @@ test.describe('the navigation path of a search result', () => {
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(
       /^Home\s*Guide\s*Components\s*Callouts$/,
     );
+  });
+});
+
+test.describe('opening a search result', () => {
+  /** Opens the search with a click and searches for "marina"; gives the search and its first result. */
+  async function searchForMarina(page: Page): Promise<{ search: Locator; first: Locator }> {
+    await page.goto('/');
+    const search = await openSearchByClick(page);
+    await search.getByRole('combobox').fill('marina');
+    const first = search.getByRole('option').first();
+    await expect(first).toHaveAttribute('href', `${SEARCH_TITLES}#${SECTION}`);
+    return { search, first };
+  }
+
+  test('Enter on a result opens its page and closes the search', async ({ page }) => {
+    const { search } = await searchForMarina(page);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${SEARCH_TITLES}#${SECTION}$`));
+    await expect(search).toBeHidden();
+  });
+
+  test('a click on a result opens its page and closes the search', async ({ page }) => {
+    const { search, first } = await searchForMarina(page);
+    await first.click();
+    await expect(page).toHaveURL(new RegExp(`${SEARCH_TITLES}#${SECTION}$`));
+    await expect(search).toBeHidden();
+  });
+
+  test('Enter without results keeps the search open with its query', async ({ page }) => {
+    await page.goto('/');
+    const search = await openSearchByClick(page);
+    const field = search.getByRole('combobox');
+    await field.fill('zzqxv');
+    await expect(search.getByText('No results for “zzqxv”')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(search).toBeVisible();
+    await expect(field).toHaveValue('zzqxv');
+    await expect(field).toBeFocused();
   });
 });
