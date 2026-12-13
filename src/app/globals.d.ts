@@ -35,9 +35,10 @@ interface PagefindWeightedLocation {
 
 /**
  * The matches of a page under one heading. Pagefind splits a page at its
- * h1 to h6, not at other elements with an `id`. Only a part that starts at a
- * heading has an `anchor`; the part before the first heading has none, and
- * no `#fragment` in its `url`.
+ * h1 to h6 that have an `id`, not at other elements with an `id`. Only a
+ * part that starts at such a heading has an `anchor`; the top of the page,
+ * with the title's h1 without an `id` and the text before the first heading,
+ * has none, and no `#fragment` in its `url`.
  */
 interface PagefindSubResult {
   title: string;

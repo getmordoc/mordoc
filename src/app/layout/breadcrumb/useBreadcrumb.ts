@@ -1,5 +1,5 @@
 /*
- * Finds the breadcrumb trail of the current page in the side navigation.
+ * Finds the breadcrumb trail of a page in the side navigation.
  *
  * Copyright (c) 2026 The Mordoc Authors
  * SPDX-License-Identifier: MIT
@@ -59,39 +59,60 @@ function resolveActiveSidenavRaw(
   };
 }
 
+export interface Breadcrumb {
+  /** The trail, with the home page first. */
+  entries: BreadcrumbEntry[];
+  /**
+   * Whether the page itself is in the side navigation. When it isn't, the
+   * trail has only the home page and the page's top navigation section.
+   */
+  inNavigation: boolean;
+}
+
 /**
- * The breadcrumb trail of the current page, with the home page first. An
+ * Gives a function that finds the breadcrumb of any page by its pathname,
+ * such as the current page or a search result, so both use one lookup. An
  * `operation` item already has its `path` in the browser, so an API page is
  * found like any page.
  */
-export function useBreadcrumbEntries(): BreadcrumbEntry[] {
+export function useBreadcrumbFor(): (pathname: string) => Breadcrumb {
   const { site, navigation, language, translations } = useMordocData();
-  const { pathname } = useLocation();
   const t = useUiStrings();
 
-  const currentLang = detectCurrentLang(pathname, language, site.defaultLanguage);
-  const contentPath = stripLangPrefix(pathname, currentLang, site.defaultLanguage);
-  const prefix = buildLangPrefix(currentLang, site.defaultLanguage);
+  return (pathname) => {
+    const currentLang = detectCurrentLang(pathname, language, site.defaultLanguage);
+    const contentPath = stripLangPrefix(pathname, currentLang, site.defaultLanguage);
+    const prefix = buildLangPrefix(currentLang, site.defaultLanguage);
 
-  const { sectionLabel, sectionPath, sidenav } = resolveActiveSidenavRaw(navigation, contentPath);
-  const processedSidenav = applyLangToSidenav(
-    sidenav,
-    prefix,
-    currentLang,
-    site.defaultLanguage,
-    translations,
-  );
+    const { sectionLabel, sectionPath, sidenav } = resolveActiveSidenavRaw(navigation, contentPath);
+    const processedSidenav = applyLangToSidenav(
+      sidenav,
+      prefix,
+      currentLang,
+      site.defaultLanguage,
+      translations,
+    );
 
-  const rawBreadcrumb = findBreadcrumb(processedSidenav, pathname, []) ?? [];
-  const resolvedSectionLabel = sectionLabel
-    ? resolveLabel(sectionLabel, currentLang, site.defaultLanguage, translations)
-    : null;
+    const rawBreadcrumb = findBreadcrumb(processedSidenav, pathname, []);
+    const resolvedSectionLabel = sectionLabel
+      ? resolveLabel(sectionLabel, currentLang, site.defaultLanguage, translations)
+      : null;
 
-  return [
-    { label: t.breadcrumb.home, path: prefix || '/' },
-    ...(resolvedSectionLabel && sectionPath
-      ? [{ label: resolvedSectionLabel, path: `${prefix}${sectionPath}` }]
-      : []),
-    ...rawBreadcrumb,
-  ];
+    return {
+      entries: [
+        { label: t.breadcrumb.home, path: prefix || '/' },
+        ...(resolvedSectionLabel && sectionPath
+          ? [{ label: resolvedSectionLabel, path: `${prefix}${sectionPath}` }]
+          : []),
+        ...(rawBreadcrumb ?? []),
+      ],
+      inNavigation: rawBreadcrumb !== null,
+    };
+  };
+}
+
+/** The breadcrumb trail of the current page, with the home page first. */
+export function useBreadcrumbEntries(): BreadcrumbEntry[] {
+  const { pathname } = useLocation();
+  return useBreadcrumbFor()(pathname).entries;
 }
