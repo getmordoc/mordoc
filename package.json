@@ -42,18 +42,18 @@
   ],
   "license": "MIT",
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@playwright/test": "^1.66.0",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.6.12",
     "@types/prismjs": "^1.26.6",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "typescript": "^7.0.2"
   },
   "dependencies": {
     "@markdoc/markdoc": "^0.7.0",
-    "@redocly/openapi-core": "^2.90.0",
+    "@redocly/openapi-core": "^2.92.0",
     "@vitejs/plugin-react": "^6.3.1",
     "js-yaml": "^5.6.0",
     "pagefind": "^1.5.2",
@@ -61,7 +61,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router": "^8.5.4",
-    "vite": "^8.4.2"
+    "vite": "^8.4.3"
   },
   "allowScripts": {
     "fsevents": false
